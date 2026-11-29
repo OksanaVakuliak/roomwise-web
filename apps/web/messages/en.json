@@ -1920,6 +1920,99 @@
       }
     }
   },
+  "AdminRules": {
+    "title": "Rules",
+    "add": "New rule",
+    "newTitle": "New rule",
+    "editTitle": "Rule: {name}",
+    "empty": {
+      "title": "No rules yet",
+      "text": "Create the first rule to price the estimate."
+    },
+    "groups": {
+      "base": "Base components",
+      "object": "Object rules",
+      "surface": "Surface rules",
+      "category": "Category rules",
+      "materialType": "Material type rules"
+    },
+    "levels": {
+      "OBJECT": "Object",
+      "SURFACE": "Surface",
+      "CATEGORY": "Category",
+      "MATERIAL_TYPE": "Material type"
+    },
+    "levelHints": {
+      "OBJECT": "Cost of the whole object. Mark it as a base component to include it in the base price of a full renovation.",
+      "SURFACE": "Surface preparation, once per room. Cost and optional labor.",
+      "CATEGORY": "Applies to a category. Needs quantity and cost formulas; labor is optional.",
+      "MATERIAL_TYPE": "Overrides the category rule for one material type. Needs quantity and cost formulas; labor is optional."
+    },
+    "surfaces": {
+      "FLOOR": "Floor",
+      "WALLS": "Walls",
+      "CEILING": "Ceiling"
+    },
+    "list": {
+      "loading": "Loading the rules",
+      "loadFailed": "Could not load the rules",
+      "retry": "Retry",
+      "groupEmpty": "No rules in this group.",
+      "orphaned": "Orphaned",
+      "pickedUp": "Picked up {name}, position {position} of {total}.",
+      "movedOver": "{name} moved to position {position} of {total}.",
+      "dropped": "{name} dropped at position {position} of {total}.",
+      "cancelled": "Move of {name} cancelled.",
+      "drag": "Drag {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "instructions": "Press space to pick up a rule, arrow keys to move it, space to drop, escape to cancel."
+    },
+    "missing": {
+      "title": "Categories without an applicable rule",
+      "text": "These categories have no rule, so their products are not priced:"
+    },
+    "orphan": {
+      "title": "This rule is orphaned",
+      "text": "The category or material type it refers to no longer exists, so the rule is never applied."
+    },
+    "form": {
+      "level": "Level",
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "materialType": "Material type",
+      "materialTypePlaceholder": "Choose a material type",
+      "surface": "Surface",
+      "surfacePlaceholder": "Choose a surface",
+      "baseComponent": "Base component",
+      "name": "Row name",
+      "formulas": "Formulas",
+      "preview": "Preview",
+      "lastChanged": "Last changed {time} by {user}",
+      "lastChangedAnon": "Last changed {time}",
+      "loading": "Loading the rule",
+      "loadFailed": "Could not load the rule",
+      "retry": "Retry",
+      "notFoundTitle": "Rule not found",
+      "notFoundText": "It may have been deleted. Go back to the list.",
+      "back": "Back to rules",
+      "deletedElsewhereTitle": "This rule was deleted",
+      "deletedElsewhereText": "It was deleted in another session. You can keep your edits, but saving will fail."
+    },
+    "delete": {
+      "title": "Delete this rule?",
+      "description": "The rule will be deleted permanently. New calculations will no longer use it.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "applicable": {
+      "title": "Applicable rules",
+      "missing": "This category has no rule, so its products are not priced.",
+      "categoryScope": "All material types without their own rule",
+      "materialScope": "Material type: {name}"
+    }
+  },
   "AdminFormula": {
     "editor": {
       "title": "Formulas",

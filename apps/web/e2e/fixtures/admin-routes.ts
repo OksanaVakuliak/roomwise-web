@@ -342,6 +342,7 @@ type Resource<T extends Versioned> = {
   noDelete?: boolean;
   withStatus?: boolean;
   orderKey?: 'ids' | 'styleIds';
+  orderScope?: (item: T) => boolean;
 };
 
 const sortOrderOf = (item: object) =>
@@ -499,10 +500,19 @@ function crud<T extends Versioned>(resource: Resource<T>): Route[] {
         const ids = (input[key] as string[] | undefined) ?? [];
         const items = resource.collection(store.admin);
         const kind = input.kind;
-        const scope = items.filter(
-          (item) =>
-            kind === undefined || (item as { kind?: unknown }).kind === kind,
+        const scope = items.filter((item) =>
+          resource.orderScope
+            ? resource.orderScope(item)
+            : kind === undefined || (item as { kind?: unknown }).kind === kind,
         );
+        if (
+          resource.orderScope &&
+          (new Set(ids).size !== ids.length ||
+            ids.length !== scope.length ||
+            !ids.every((id) => scope.some((item) => item.id === id)))
+        ) {
+          return failure(adminErrors.validation());
+        }
         const slots = scope
           .map((item) => sortOrderOf(item) ?? 0)
           .sort((a, b) => a - b);
@@ -1014,6 +1024,7 @@ const pricingRoutes = (): Route[] => [
         ),
     }),
     orderKey: 'ids',
+    orderScope: (rule) => rule.level === 'OBJECT',
   }),
   ...crud<AdminCoefficient>({
     path: 'pricing/coefficients',

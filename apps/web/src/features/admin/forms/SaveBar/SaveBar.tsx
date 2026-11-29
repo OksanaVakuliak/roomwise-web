@@ -14,6 +14,7 @@ export type SaveBarProps = {
   dirty: boolean;
   saving: boolean;
   onSave: () => void;
+  saveDisabled?: boolean;
   publication?: SaveBarPublication;
   onArchive?: () => void;
   onDelete?: () => void;
@@ -23,6 +24,7 @@ export function SaveBar({
   dirty,
   saving,
   onSave,
+  saveDisabled,
   publication,
   onArchive,
   onDelete,
@@ -58,7 +60,7 @@ export function SaveBar({
           kind="fill"
           loading={saving}
           loadingLabel={t('saving')}
-          disabled={!dirty && !saving}
+          disabled={(!dirty && !saving) || saveDisabled}
           onClick={onSave}
         >
           {t('save')}
