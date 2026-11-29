@@ -40,7 +40,7 @@ test.describe('formula editor', () => {
 
     await cost.fill('quantity * (');
     await expect(cost).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.getByText('^', { exact: true })).toBeVisible();
+    await expect(page.locator('mark[data-error]').first()).toBeAttached();
     await expect(
       page.getByRole('button', { name: editor.goToError }),
     ).toBeVisible();
@@ -48,7 +48,7 @@ test.describe('formula editor', () => {
 
     await cost.fill('quantity * price');
     await expect(cost).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(page.getByText('^', { exact: true })).toHaveCount(0);
+    await expect(page.locator('mark[data-error]')).toHaveCount(0);
 
     await quantity.fill('floorArea * (1 + waste');
     await expect(quantity).toHaveAttribute('aria-invalid', 'true');
@@ -65,15 +65,18 @@ test.describe('formula editor', () => {
     for (let step = 0; step < 'floorArea'.length; step += 1) {
       await quantity.press('ArrowRight');
     }
+    await page
+      .getByRole('button', { name: editor.groupCoefficients, exact: true })
+      .click();
     await page.getByRole('button', { name: /coef\.labor_per_sqm$/ }).click();
 
-    await expect(quantity).toHaveValue('floorAreacoef.labor_per_sqm + 1');
+    await expect(quantity).toHaveValue('floorArea coef.labor_per_sqm + 1');
     await expect(quantity).toBeFocused();
     expect(
       await quantity.evaluate(
-        (input: HTMLInputElement) => input.selectionStart,
+        (input: HTMLTextAreaElement) => input.selectionStart,
       ),
-    ).toBe('floorAreacoef.labor_per_sqm'.length);
+    ).toBe('floorArea coef.labor_per_sqm'.length);
   });
 
   test('previews the result for the default sample', async ({ page }) => {

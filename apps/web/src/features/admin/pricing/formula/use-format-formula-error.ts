@@ -2,11 +2,23 @@ import type { FormulaError } from '@roomwise/calc-engine';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
+const FRAGMENT_LENGTH = 20;
+const FRAGMENT_LEAD = 5;
+
+export function formulaFragment(value: string, position: number) {
+  const start =
+    position >= value.length
+      ? Math.max(0, value.length - FRAGMENT_LENGTH)
+      : Math.max(0, position - FRAGMENT_LEAD);
+  const end = Math.min(value.length, start + FRAGMENT_LENGTH);
+  return `${start > 0 ? '…' : ''}${value.slice(start, end)}${end < value.length ? '…' : ''}`;
+}
+
 export function useFormatFormulaError() {
   const t = useTranslations('AdminFormula.errors');
 
   return useCallback(
-    (error: FormulaError) => {
+    (error: FormulaError, value = '') => {
       const params = error.params ?? {};
       const suggestion = params.suggestion;
       switch (error.code) {
@@ -33,7 +45,13 @@ export function useFormatFormulaError() {
                 variable: String(params.variable ?? ''),
               });
             default:
-              return t('syntax');
+              return error.position >= value.length
+                ? t('syntaxEnd', {
+                    fragment: formulaFragment(value, error.position),
+                  })
+                : t('syntax', {
+                    fragment: formulaFragment(value, error.position),
+                  });
           }
         case 'FORMULA_TOO_COMPLEX':
           return params.limit === 'LENGTH'

@@ -2,7 +2,14 @@
 
 import type { FormulaKind, RuleLevel } from '@roomwise/calc-engine';
 import { useTranslations } from 'next-intl';
-import { type FocusEvent, useCallback, useId, useMemo, useRef } from 'react';
+import {
+  type FocusEvent,
+  useCallback,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Banner,
   Button,
@@ -13,6 +20,7 @@ import {
 } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import styles from './FormulaEditor.module.css';
+import { FORMULA_EXAMPLES } from './formula-examples';
 import type { FormulaValues } from './formula-kinds';
 import { useFormatFormulaError } from './use-format-formula-error';
 import type { FormulaCheck } from './use-formula-check';
@@ -37,12 +45,15 @@ export function FormulaEditor({
   disabled,
   className,
 }: FormulaEditorProps) {
-  const t = useTranslations('AdminFormula.editor');
+  const t = useTranslations('AdminFormula');
   const paletteId = useId();
+  const introId = useId();
   const formatError = useFormatFormulaError();
   const groups = useFormulaPalette(level, check.coefficients);
   const handles = useRef<Handles>({});
-  const lastFocused = useRef<FormulaKind | null>(null);
+  const [focused, setFocused] = useState<FormulaKind | null>(null);
+  const target: FormulaKind =
+    focused && check.kinds.includes(focused) ? focused : 'cost';
 
   const bindings = useMemo(
     () =>
@@ -59,18 +70,14 @@ export function FormulaEditor({
 
   const handleFocus = useCallback((event: FocusEvent<HTMLElement>) => {
     const { kind } = event.currentTarget.dataset;
-    if (kind) lastFocused.current = kind as FormulaKind;
+    if (kind) setFocused(kind as FormulaKind);
   }, []);
 
   const handleInsert = useCallback(
     (token: string, caretBack?: number) => {
-      const target =
-        lastFocused.current && check.kinds.includes(lastFocused.current)
-          ? lastFocused.current
-          : 'cost';
       handles.current[target]?.insert(token, caretBack);
     },
-    [check.kinds],
+    [target],
   );
 
   const handlers = useMemo(
@@ -91,25 +98,44 @@ export function FormulaEditor({
           variant="error"
           action={
             <Button onClick={check.retryCoefficients}>
-              {t('coefficientsRetry')}
+              {t('editor.coefficientsRetry')}
             </Button>
           }
         >
-          {t('coefficientsFailed')}
+          {t('editor.coefficientsFailed')}
         </Banner>
       ) : null}
+      <section className={styles.intro} aria-labelledby={introId}>
+        <h3 id={introId} className={styles.introTitle}>
+          {t('intro.title')}
+        </h3>
+        <p className={styles.introText}>{t(`intro.${level}`)}</p>
+        <dl className={styles.examples}>
+          {check.kinds.map((kind) => {
+            const example = FORMULA_EXAMPLES[level][kind];
+            return example ? (
+              <div key={kind} className={styles.example}>
+                <dt>{t(`editor.${kind}`)}</dt>
+                <dd>
+                  <code className={styles.code}>{example}</code>
+                </dd>
+              </div>
+            ) : null;
+          })}
+        </dl>
+      </section>
       <div className={styles.fields}>
         {check.kinds.map((kind) => (
           <div key={kind} data-kind={kind} onFocus={handleFocus}>
             <FormulaField
               name={kind}
-              label={t(kind)}
-              hint={t(`${kind}Hint`)}
+              label={t(`editor.${kind}`)}
+              hint={t(`editor.${kind}Hint`)}
               value={values[kind]}
               onChange={handlers[kind]}
               errors={check.errors[kind]}
               formatError={formatError}
-              goToErrorLabel={t('goToError')}
+              goToErrorLabel={t('editor.goToError')}
               onInsertRef={bindings[kind]}
               disabled={disabled}
             />
@@ -117,9 +143,20 @@ export function FormulaEditor({
         ))}
       </div>
       <section className={styles.palette} aria-labelledby={paletteId}>
-        <SectionHeader id={paletteId} level={3} title={t('paletteTitle')} />
-        <p className={styles.note}>{t('paletteHint')}</p>
-        <FormulaPalette groups={groups} onInsert={handleInsert} />
+        <SectionHeader
+          id={paletteId}
+          level={3}
+          title={t('editor.paletteTitle')}
+        />
+        <p className={styles.note}>{t('editor.paletteHint')}</p>
+        <FormulaPalette
+          groups={groups}
+          onInsert={handleInsert}
+          searchLabel={t('editor.searchLabel')}
+          clearSearchLabel={t('editor.clearSearch')}
+          emptyLabel={t('editor.paletteEmpty')}
+          targetLabel={t('editor.targetLabel', { name: t(`editor.${target}`) })}
+        />
       </section>
     </div>
   );

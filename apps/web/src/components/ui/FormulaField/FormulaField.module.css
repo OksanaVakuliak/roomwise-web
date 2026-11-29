@@ -2,52 +2,95 @@
   min-width: 0;
 }
 
-.control {
+.box {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--size-target);
-  padding: 0 var(--space-12);
-  border: var(--stroke-1-5) solid var(--line);
-  border-radius: 0;
   background: var(--paper);
-  color: var(--line);
-  font-family: ui-monospace, monospace;
-  font-size: var(--text-body-default-size);
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard),
-    box-shadow var(--duration-fast) var(--ease-standard),
-    opacity var(--duration-fast) var(--ease-standard);
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
-.control:hover {
+.box:hover {
   background: var(--fill-a);
 }
 
-.control[aria-invalid="true"] {
-  border-color: var(--heat);
-  box-shadow: inset var(--stroke-2) 0 0 var(--heat);
-}
-
-.control:disabled {
+.box[data-disabled] {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
   background: var(--fill-a);
 }
 
-.markers {
-  display: flex;
-  flex-direction: column;
-  padding: 0 calc(var(--space-12) + var(--stroke-1-5));
-  overflow-x: auto;
-  color: var(--heat);
+.text {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border: var(--stroke-1-5) solid transparent;
+  border-radius: 0;
   font-family: ui-monospace, monospace;
+  font-weight: var(--text-body-default-weight);
   font-size: var(--text-body-default-size);
-  line-height: 1;
+  line-height: var(--text-body-default-line);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  tab-size: 2;
 }
 
-.marker {
-  white-space: pre;
+.mirror {
+  min-height: calc(
+    var(--rows) *
+    var(--text-body-default-line) +
+    var(--space-16) +
+    var(--stroke-1-5) *
+    2
+  );
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
+}
+
+.control {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  resize: none;
+  overflow: hidden;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--line);
+}
+
+.control:disabled {
+  cursor: not-allowed;
+}
+
+.box[data-invalid] .control {
+  border-color: var(--heat);
+  box-shadow: inset var(--stroke-2) 0 0 var(--heat);
+}
+
+.error {
+  background: color-mix(in srgb, var(--heat) 50%, transparent);
+  color: transparent;
+  text-decoration: underline wavy var(--heat);
+  text-decoration-skip-ink: none;
+}
+
+.flash {
+  color: transparent;
+  animation: flash 1.2s var(--ease-standard);
+}
+
+@keyframes flash {
+  from {
+    background: var(--hair);
+  }
+
+  to {
+    background: transparent;
+  }
 }
 
 .errors {
@@ -71,4 +114,12 @@
   font-weight: var(--text-button-default-weight);
   font-size: var(--text-body-s-size);
   line-height: var(--text-body-s-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .flash {
+    transition: none;
+    animation: none !important;
+  }
 }

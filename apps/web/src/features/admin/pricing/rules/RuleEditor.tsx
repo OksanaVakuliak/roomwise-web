@@ -355,28 +355,30 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
           errors={{ en: form.errors['name.en'], uk: form.errors['name.uk'] }}
         />
       </div>
-      <div className={styles.section}>
-        <SectionHeader
-          title={t('form.formulas')}
-          note={t(`levelHints.${values.level}`)}
-        />
-        <FormulaEditor
-          key={form.resetKey}
-          level={values.level}
-          values={values.formulas}
-          onChange={onFormulaChange}
-          check={check}
-        />
-      </div>
-      <div className={styles.section}>
-        <SectionHeader title={t('form.preview')} />
-        <RulePreview
-          level={values.level}
-          check={check}
-          sample={sample}
-          onSampleChange={updateSample}
-          onReset={resetSample}
-        />
+      <div className={styles.workspace}>
+        <div className={styles.main}>
+          <SectionHeader
+            title={t('form.formulas')}
+            note={t(`levelHints.${values.level}`)}
+          />
+          <FormulaEditor
+            key={form.resetKey}
+            level={values.level}
+            values={values.formulas}
+            onChange={onFormulaChange}
+            check={check}
+          />
+        </div>
+        <aside className={styles.side}>
+          <SectionHeader title={t('form.preview')} />
+          <RulePreview
+            level={values.level}
+            check={check}
+            sample={sample}
+            onSampleChange={updateSample}
+            onReset={resetSample}
+          />
+        </aside>
       </div>
       <SaveBar
         dirty={dirty}

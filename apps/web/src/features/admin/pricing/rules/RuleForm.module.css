@@ -17,8 +17,27 @@
   gap: var(--space-16);
 }
 
-.section {
+.workspace {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-16);
+}
+
+.main {
+  display: flex;
+  flex: 2 1 calc(var(--layout-form-column-min-width) * 1.2);
   flex-direction: column;
   gap: var(--space-12);
+  min-width: 0;
+}
+
+.side {
+  display: flex;
+  position: sticky;
+  top: var(--space-16);
+  flex: 1 1 var(--layout-form-column-min-width);
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
 }

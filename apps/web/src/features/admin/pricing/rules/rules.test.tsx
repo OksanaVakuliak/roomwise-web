@@ -298,7 +298,9 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
   const waitForCoefficients = () =>
     waitFor(() =>
       expect(
-        screen.getByRole('button', { name: /coef\.labor_per_sqm/ }),
+        screen.getByRole('button', {
+          name: formula.editor.groupCoefficients,
+        }),
       ).toBeInTheDocument(),
     );
 

@@ -21,6 +21,7 @@ import {
   useFormulaCheck,
   usePreviewSample,
 } from './index';
+import { formulaFragment } from './use-format-formula-error';
 
 vi.mock('@/lib/api/client', () => ({
   api: { GET: vi.fn(), POST: vi.fn() },
@@ -84,7 +85,7 @@ async function renderHarness(
   );
   await screen.findByRole(
     'button',
-    { name: /coef\.labor_per_sqm/ },
+    { name: texts(locale).editor.groupCoefficients },
     { timeout: 5000 },
   );
   return view;
@@ -108,8 +109,18 @@ beforeEach(() => {
 describe.each(forEachLocale)('FormulaEditor (%s)', (locale) => {
   const t = texts(locale);
   const field = (label: string) => screen.getByLabelText(label);
-  const paletteButton = (token: string) =>
-    screen.getByText(token).closest('button') as HTMLButtonElement;
+  const openGroup = (title: string) => {
+    const toggle = screen.getByRole('button', { name: title });
+    if (toggle.getAttribute('aria-expanded') === 'false')
+      fireEvent.click(toggle);
+  };
+  const paletteButton = (token: string) => {
+    if (token.startsWith('coef.')) openGroup(t.editor.groupCoefficients);
+    if (token.endsWith('()')) openGroup(t.editor.groupFunctions);
+    return within(screen.getByRole('region', { name: t.editor.paletteTitle }))
+      .getByText(token)
+      .closest('button') as HTMLButtonElement;
+  };
 
   it('shows quantity, cost and labor fields for category rules, axe clean', async () => {
     const { container } = await renderHarness(locale);
@@ -155,27 +166,60 @@ describe.each(forEachLocale)('FormulaEditor (%s)', (locale) => {
 
     fireEvent.focus(field(t.editor.quantity));
     fireEvent.click(paletteButton('width'));
-    expect(field(t.editor.quantity)).toHaveValue('floorAreawidth');
+    expect(field(t.editor.quantity)).toHaveValue('floorArea width');
     expect(field(t.editor.labor)).toHaveValue('coef.labor_per_sqm');
+  });
+
+  it('explains the rule level with an example that matches its fields', async () => {
+    await renderHarness(locale);
+
+    const intro = screen.getByRole('region', { name: t.intro.title });
+    expect(intro).toHaveTextContent(t.intro.CATEGORY);
+    expect(within(intro).getByText('floorArea * (1 + waste)')).toBeVisible();
+    expect(within(intro).getByText('quantity * price')).toBeVisible();
+  });
+
+  it.each([
+    ['OBJECT', 'totalArea * 120 + balconyArea * 80'],
+    ['SURFACE', 'surfaceArea * 12'],
+    ['MATERIAL_TYPE', 'wallArea * (1 + waste)'],
+  ] as const)('explains %s rules', async (level, example) => {
+    await renderHarness(locale, level, { cost: 'price' });
+
+    const intro = screen.getByRole('region', { name: t.intro.title });
+    expect(intro).toHaveTextContent(t.intro[level]);
+    expect(within(intro).getByText(example)).toBeInTheDocument();
+  });
+
+  it('names the target field of the palette and follows the focus', async () => {
+    await renderHarness(locale);
+
+    const target = (kind: 'quantity' | 'cost' | 'labor') =>
+      t.editor.targetLabel.replace('{name}', t.editor[kind]);
+    expect(screen.getByText(target('cost'))).toBeInTheDocument();
+    fireEvent.focus(field(t.editor.labor));
+    expect(screen.getByText(target('labor'))).toBeInTheDocument();
+    fireEvent.focus(field(t.editor.quantity));
+    expect(screen.getByText(target('quantity'))).toBeInTheDocument();
   });
 
   it('inserts into the cost field when no field was focused', async () => {
     await renderHarness(locale);
 
     fireEvent.click(paletteButton('quantity'));
-    expect(field(t.editor.cost)).toHaveValue('quantity * pricequantity');
+    expect(field(t.editor.cost)).toHaveValue('quantity * price quantity');
     expect(field(t.editor.quantity)).toHaveValue('floorArea');
   });
 
   it('puts the caret between the parentheses of an inserted function', async () => {
     await renderHarness(locale);
 
-    const cost = field(t.editor.cost) as HTMLInputElement;
+    const cost = field(t.editor.cost) as HTMLTextAreaElement;
     fireEvent.focus(cost);
     cost.setSelectionRange(cost.value.length, cost.value.length);
     fireEvent.click(paletteButton('min()'));
-    expect(cost).toHaveValue('quantity * pricemin()');
-    expect(cost.selectionStart).toBe('quantity * pricemin('.length);
+    expect(cost).toHaveValue('quantity * price min()');
+    expect(cost.selectionStart).toBe('quantity * price min('.length);
   });
 
   it('shows a localized error with the nearest name and blocks saving', async () => {
@@ -351,5 +395,23 @@ describe.each(forEachLocale)('RulePreview (%s)', (locale) => {
 
     expect(screen.getByText(t.incomplete)).toBeInTheDocument();
     expect(screen.queryByText(tEditor.coefficientsFailed)).toBeNull();
+  });
+});
+
+describe('formulaFragment', () => {
+  it('returns short formulas whole', () => {
+    expect(formulaFragment('a + * b', 4)).toBe('a + * b');
+  });
+
+  it('cuts about twenty characters around the position and ellipsizes', () => {
+    const value =
+      'quantity * 0coef.labor_plumbing_fixturecoef.labor_plumbing_fixture';
+    expect(formulaFragment(value, 11)).toBe('…ty * 0coef.labor_plu…');
+  });
+
+  it('shows the tail when the error is at the end', () => {
+    expect(formulaFragment('quantity * price * floorArea * (', 32)).toBe(
+      '…rice * floorArea * (',
+    );
   });
 });

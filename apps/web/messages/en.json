@@ -2028,17 +2028,21 @@
       "laborHint": "Optional. Labor cost in dollars.",
       "goToError": "Go to error",
       "paletteTitle": "Insert into formula",
-      "paletteHint": "An item is inserted at the cursor of the last formula you edited.",
+      "paletteHint": "Click an item to insert it at the cursor. Hover over it to see what it means.",
       "groupVariables": "Variables",
       "groupCoefficients": "Coefficients",
       "groupFunctions": "Functions",
       "coefficientsLoading": "Loading coefficients",
       "coefficientsFailed": "Could not load coefficients, so formulas cannot be checked yet.",
-      "coefficientsRetry": "Retry"
+      "coefficientsRetry": "Retry",
+      "targetLabel": "Insert into: {name}",
+      "searchLabel": "Search the palette",
+      "clearSearch": "Clear search",
+      "paletteEmpty": "Nothing found"
     },
     "errors": {
       "generic": "Formula error",
-      "syntax": "Syntax error",
+      "syntax": "Syntax error near “{fragment}”",
       "typeMismatchNumber": "A number is expected here",
       "typeMismatchBoolean": "A true or false value is expected here",
       "typeMismatch": "The value has the wrong type",
@@ -2055,7 +2059,8 @@
       "variableNotAllowed": "“{variable}” is not available at this rule level",
       "unknownFunction": "Unknown function “{name}”",
       "unknownFunctionSuggest": "Unknown function “{name}”. Did you mean “{suggestion}”?",
-      "quantityNotAllowed": "“quantity” can only be used in cost and labor formulas of category and material type rules"
+      "quantityNotAllowed": "“quantity” can only be used in cost and labor formulas of category and material type rules",
+      "syntaxEnd": "The formula ends unexpectedly after “{fragment}”"
     },
     "preview": {
       "title": "Preview",
@@ -2216,6 +2221,14 @@
         "label": "Round down",
         "hint": "floor(x) rounds down to the previous integer."
       }
+    },
+    "intro": {
+      "title": "How this rule works",
+      "exampleTitle": "Example",
+      "OBJECT": "This rule gives the cost of the whole object, once for the entire renovation. It works with the figures of the object, such as the total area, the balcony area and the number of rooms. Mark it as a base component to include it in the base price of a full renovation.",
+      "SURFACE": "This rule gives the cost of preparing one surface, once in every room where that surface is finished. It works with the surface area and the figures of the room. The result is added to the cost of the room.",
+      "CATEGORY": "This rule applies to every material of the category. The quantity formula tells how much material or work is needed, and the cost formula turns that quantity into money. Labor is optional.",
+      "MATERIAL_TYPE": "This rule replaces the category rule for one material type, so that material is counted differently. It has the same formulas: quantity, cost and optional labor."
     }
   }
 }
