@@ -2213,6 +2213,30 @@
         "hint": "Result of the quantity formula. Available in cost and labor formulas."
       }
     },
+    "readable": {
+      "if": "If",
+      "elseIf": "if",
+      "otherwise": "otherwise",
+      "and": "and",
+      "or": "or",
+      "not": "not",
+      "yes": "yes",
+      "no": "no",
+      "flag": "{label}: {answer}",
+      "is": "is",
+      "isNot": "is not",
+      "unknownCoefficient": "Unknown coefficient {key}",
+      "unreadable": "The formula cannot be shown in plain words.",
+      "coefficientValue": "{value} {unit}",
+      "comparison": {
+        "lt": "is less than",
+        "gt": "is greater than",
+        "le": "is at most",
+        "ge": "is at least",
+        "eq": "equals",
+        "ne": "does not equal"
+      }
+    },
     "functions": {
       "min": {
         "label": "Smallest value",

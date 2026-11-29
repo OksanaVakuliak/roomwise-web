@@ -23,6 +23,7 @@ import {
   type PreviewSample,
 } from './preview-sample';
 import styles from './RulePreview.module.css';
+import { useEnumLabel } from './use-enum-label';
 import type { FormulaCheck } from './use-formula-check';
 
 export type RulePreviewProps = {
@@ -86,17 +87,6 @@ const BOOLEAN_KEYS = Object.keys(
   BOOLEAN_SAMPLE_VARIABLES,
 ) as BooleanSampleKey[];
 
-const FINISH_LABELS: Record<string, string> = {
-  ROUGH: 'finishRough',
-  PRE_FINISH: 'finishPre',
-  LIVED_IN: 'finishLivedIn',
-};
-
-const SCOPE_LABELS: Record<string, string> = {
-  FULL: 'scopeFull',
-  PARTIAL: 'scopePartial',
-};
-
 export function RulePreview({
   level,
   check,
@@ -107,7 +97,7 @@ export function RulePreview({
 }: RulePreviewProps) {
   const t = useTranslations('AdminFormula.preview');
   const tVars = useTranslations('AdminFormula.vars');
-  const tObject = useTranslations('ObjectStep.form');
+  const optionLabel = useEnumLabel();
   const format = useFormatter();
   const locale = useLocale();
   const titleId = useId();
@@ -159,12 +149,6 @@ export function RulePreview({
     },
     [onSampleChange],
   );
-
-  const optionLabel = (value: string) => {
-    if (value in FINISH_LABELS) return tObject(FINISH_LABELS[value] as never);
-    if (value in SCOPE_LABELS) return tObject(SCOPE_LABELS[value] as never);
-    return t(`options.${value}` as never);
-  };
 
   const number = (value: number) =>
     format.number(value, { maximumFractionDigits: 3 });
