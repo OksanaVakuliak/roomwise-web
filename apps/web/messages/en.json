@@ -1324,6 +1324,75 @@
     "quantityRange": "Allowed from {min} to {max}",
     "quantityMin": "At least {min}"
   },
+  "AdminCoefficients": {
+    "title": "Coefficients",
+    "caption": "Coefficients",
+    "search": "Search by key or name",
+    "add": "Add coefficient",
+    "groupFilter": "Group",
+    "allGroups": "All groups",
+    "groups": {
+      "LABOR": "Labor",
+      "PREPARATION": "Preparation",
+      "ROUGH_MATERIAL": "Rough materials",
+      "ENGINEERING": "Engineering",
+      "MATERIAL_EXTRA": "Material extras"
+    },
+    "columns": {
+      "name": "Name",
+      "key": "Key",
+      "value": "Value",
+      "unit": "Unit",
+      "group": "Group",
+      "usage": "Used in"
+    },
+    "empty": {
+      "title": "No coefficients yet",
+      "text": "Add the first coefficient to use it in formulas."
+    },
+    "newTitle": "New coefficient",
+    "editTitle": "Edit {name}",
+    "form": {
+      "key": "Key",
+      "keyHint": "Lowercase Latin letters, digits and underscores, starting with a letter. Used in formulas.",
+      "keyLocked": "The key cannot be changed while the coefficient is used in rules or options.",
+      "name": "Name",
+      "value": "Value",
+      "unit": "Unit",
+      "group": "Group",
+      "lastChanged": "Last changed {time} by {user}",
+      "lastChangedAnon": "Last changed {time}",
+      "loading": "Loading the coefficient",
+      "loadFailed": "Could not load the coefficient",
+      "retry": "Retry",
+      "notFoundTitle": "Coefficient not found",
+      "notFoundText": "It may have been deleted. Go back to the list.",
+      "back": "Back to coefficients",
+      "deletedElsewhereTitle": "This coefficient was deleted",
+      "deletedElsewhereText": "It was deleted in another session. You can keep your edits, but saving will fail."
+    },
+    "usedIn": {
+      "title": "Used in",
+      "rules": "Rules",
+      "options": "Options",
+      "none": "Not used in any rule or option yet."
+    },
+    "delete": {
+      "title": "Delete the coefficient?",
+      "description": "The coefficient will be deleted permanently. This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "inUse": {
+      "title": "The coefficient is in use",
+      "intro": "It cannot be deleted or renamed (key) while these items depend on it. Remove it from them first.",
+      "rule": "Rule: {name}",
+      "option": "Option: {name}",
+      "close": "Close",
+      "understood": "Understood"
+    }
+  },
   "AdminErrors": {
     "unauthenticated": "Your session has expired. Sign in again.",
     "stale": "This item was changed by someone else.",
