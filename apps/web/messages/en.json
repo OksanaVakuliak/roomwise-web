@@ -1780,5 +1780,206 @@
         "back": "Back to room types"
       }
     }
+  },
+  "AdminFormula": {
+    "editor": {
+      "title": "Formulas",
+      "quantity": "Quantity formula",
+      "quantityHint": "How much material or work is needed. The result is rounded to three decimals.",
+      "cost": "Cost formula",
+      "costHint": "Cost in dollars.",
+      "labor": "Labor formula",
+      "laborHint": "Optional. Labor cost in dollars.",
+      "goToError": "Go to error",
+      "paletteTitle": "Insert into formula",
+      "paletteHint": "An item is inserted at the cursor of the last formula you edited.",
+      "groupVariables": "Variables",
+      "groupCoefficients": "Coefficients",
+      "groupFunctions": "Functions",
+      "coefficientsLoading": "Loading coefficients",
+      "coefficientsFailed": "Could not load coefficients, so formulas cannot be checked yet.",
+      "coefficientsRetry": "Retry"
+    },
+    "errors": {
+      "generic": "Formula error",
+      "syntax": "Syntax error",
+      "typeMismatchNumber": "A number is expected here",
+      "typeMismatchBoolean": "A true or false value is expected here",
+      "typeMismatch": "The value has the wrong type",
+      "argumentCount": "Arguments expected: {min}",
+      "argumentCountMin": "Arguments expected: at least {min}",
+      "argumentCountRange": "Arguments expected: from {min} to {max}",
+      "unknownEnumValue": "“{value}” is not a valid value of {variable}",
+      "tooComplex": "The formula is too complex",
+      "tooLong": "The formula is too long, at most {max} characters",
+      "unknownVariable": "Unknown name “{name}”",
+      "unknownVariableSuggest": "Unknown name “{name}”. Did you mean “{suggestion}”?",
+      "unknownCoefficient": "Unknown coefficient “{key}”",
+      "unknownCoefficientSuggest": "Unknown coefficient “{key}”. Did you mean “{suggestion}”?",
+      "variableNotAllowed": "“{variable}” is not available at this rule level",
+      "unknownFunction": "Unknown function “{name}”",
+      "unknownFunctionSuggest": "Unknown function “{name}”. Did you mean “{suggestion}”?",
+      "quantityNotAllowed": "“quantity” can only be used in cost and labor formulas of category and material type rules"
+    },
+    "preview": {
+      "title": "Preview",
+      "sample": "Sample",
+      "reset": "Reset sample",
+      "length": "Room length",
+      "width": "Room width",
+      "height": "Room height",
+      "price": "Product price",
+      "waste": "Waste",
+      "surfaceArea": "Surface area",
+      "totalArea": "Total area of the object",
+      "unitMeters": "m",
+      "unitSquareMeters": "m²",
+      "unitPercent": "%",
+      "unitDollars": "USD",
+      "result": "Result",
+      "quantity": "Quantity",
+      "amount": "Cost",
+      "labor": "Labor cost",
+      "values": "Values used",
+      "coefficients": "Coefficients used",
+      "incomplete": "Fill in the formulas to see the result.",
+      "blocked": "Saving is blocked until this is fixed.",
+      "divisionByZero": "Division by zero: the formula divides by zero for this sample.",
+      "negative": "Negative result: the formula gives a negative number for this sample.",
+      "outOfRange": "The amount is out of the allowed range.",
+      "failed": "The formula cannot be calculated for this sample."
+    },
+    "vars": {
+      "length": {
+        "label": "Room length",
+        "hint": "Length of the room in meters."
+      },
+      "width": {
+        "label": "Room width",
+        "hint": "Width of the room in meters."
+      },
+      "height": {
+        "label": "Room height",
+        "hint": "Height of the room in meters."
+      },
+      "floorArea": {
+        "label": "Floor area",
+        "hint": "Room length times width, in square meters."
+      },
+      "perimeter": {
+        "label": "Room perimeter",
+        "hint": "Sum of the room walls’ lengths, in meters."
+      },
+      "wallArea": {
+        "label": "Wall area",
+        "hint": "Room perimeter times height, in square meters."
+      },
+      "heatedFloor": {
+        "label": "Heated floor",
+        "hint": "True if the room has a heated floor, false otherwise."
+      },
+      "roomType": {
+        "label": "Room type",
+        "hint": "Room type code: LIVING_ROOM, BEDROOM, KITCHEN, KITCHEN_LIVING, BATHROOM, HALLWAY or STORAGE. Compare with a quoted value."
+      },
+      "price": {
+        "label": "Product price",
+        "hint": "Price of the product per unit, in dollars."
+      },
+      "waste": {
+        "label": "Waste allowance",
+        "hint": "Waste allowance as a fraction, for example 0.1 for 10%."
+      },
+      "unit": {
+        "label": "Product unit",
+        "hint": "Unit of the product: SQM, LINEAR_M or PIECE. Compare with a quoted value."
+      },
+      "totalArea": {
+        "label": "Total area",
+        "hint": "Total area of the object, in square meters."
+      },
+      "balconyArea": {
+        "label": "Balcony area",
+        "hint": "Balcony area of the object, in square meters."
+      },
+      "balconyTiles": {
+        "label": "Balcony tiles",
+        "hint": "True if the balcony is tiled, false otherwise."
+      },
+      "finishLevel": {
+        "label": "Finish level",
+        "hint": "Finish level of the object: ROUGH, PRE_FINISH or LIVED_IN. Compare with a quoted value."
+      },
+      "roomsCount": {
+        "label": "Rooms count",
+        "hint": "Number of rooms in the object."
+      },
+      "bathroomsCount": {
+        "label": "Bathrooms count",
+        "hint": "Number of bathrooms in the object."
+      },
+      "scope": {
+        "label": "Renovation scope",
+        "hint": "Scope of the renovation: FULL or PARTIAL. Compare with a quoted value."
+      },
+      "roomsFloorArea": {
+        "label": "Floor area of all rooms",
+        "hint": "Sum of the floor areas of all rooms, in square meters."
+      },
+      "roomsWallArea": {
+        "label": "Wall area of all rooms",
+        "hint": "Sum of the wall areas of all rooms, in square meters."
+      },
+      "roomsPuttyWallArea": {
+        "label": "Puttied wall area of all rooms",
+        "hint": "Sum of the wall areas that need putty, in square meters."
+      },
+      "roomsPerimeter": {
+        "label": "Perimeter of all rooms",
+        "hint": "Sum of the perimeters of all rooms, in meters."
+      },
+      "wetRoomsCount": {
+        "label": "Wet rooms count",
+        "hint": "Number of wet rooms in the object."
+      },
+      "surfaceArea": {
+        "label": "Surface area",
+        "hint": "Area of the surface the rule applies to, in square meters."
+      },
+      "puttyRequired": {
+        "label": "Putty required",
+        "hint": "True if the surface needs putty, false otherwise."
+      },
+      "puttyArea": {
+        "label": "Putty area",
+        "hint": "Area of the surface that needs putty, in square meters."
+      },
+      "quantity": {
+        "label": "Quantity",
+        "hint": "Result of the quantity formula. Available in cost and labor formulas."
+      }
+    },
+    "functions": {
+      "min": {
+        "label": "Smallest value",
+        "hint": "min(a, b, …) returns the smallest of its arguments."
+      },
+      "max": {
+        "label": "Largest value",
+        "hint": "max(a, b, …) returns the largest of its arguments."
+      },
+      "round": {
+        "label": "Round",
+        "hint": "round(x) rounds to the nearest integer."
+      },
+      "ceil": {
+        "label": "Round up",
+        "hint": "ceil(x) rounds up to the next integer."
+      },
+      "floor": {
+        "label": "Round down",
+        "hint": "floor(x) rounds down to the previous integer."
+      }
+    }
   }
 }
