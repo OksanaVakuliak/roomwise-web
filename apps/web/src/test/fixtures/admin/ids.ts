@@ -82,6 +82,7 @@ export const adminIds = {
     materialTile: adminUuid(902),
     surfaceWalls: adminUuid(903),
     orphan: adminUuid(904),
+    surfaceCeiling: adminUuid(905),
   },
   leads: {
     new: adminUuid(1000),

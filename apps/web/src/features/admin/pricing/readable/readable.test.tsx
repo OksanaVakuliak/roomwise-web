@@ -217,13 +217,13 @@ describe.each(forEachLocale)('ReadableFormula (%s)', (locale) => {
     );
     const content = text(container) ?? '';
     if (locale === 'uk') {
-      expect(content).toContain('Якщо Рівень оздоблення — Чорнова: 1');
+      expect(content).toContain('Якщо рівень оздоблення — Чорнова: 1');
       expect(content).toContain(
-        'якщо Рівень оздоблення — Житлова (з ремонтом):',
+        'якщо рівень оздоблення — Житлова (з ремонтом):',
       );
       expect(content).toContain('інакше: 0');
     } else {
-      expect(content).toContain('If Finish level is Rough');
+      expect(content).toContain('If finish level is Rough');
       expect(content).toContain('otherwise: 0');
     }
     expect(await axe(container)).toHaveNoViolations();
@@ -236,7 +236,7 @@ describe.each(forEachLocale)('ReadableFormula (%s)', (locale) => {
     );
     const content = text(container) ?? '';
     expect(content).toContain(
-      locale === 'uk' ? 'Тепла підлога — так' : 'Heated floor: yes',
+      locale === 'uk' ? 'тепла підлога — так' : 'heated floor: yes',
     );
     expect(content).toContain('×');
     expect(content).toContain('+');

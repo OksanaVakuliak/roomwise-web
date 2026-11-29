@@ -64,13 +64,20 @@ export function ReadableFormula({
   const number = (value: number) =>
     format.number(value, { maximumFractionDigits: 4 });
 
-  const variable = (name: string) => (
-    <Tooltip content={tVars(`${name}.hint` as never)}>
-      <span className={styles.variable} tabIndex={0}>
-        {tVars(`${name}.label` as never)}
-      </span>
-    </Tooltip>
-  );
+  const midSentence = (label: string) =>
+    label.charAt(0).toLocaleLowerCase(locale) + label.slice(1);
+
+  const variable = (name: string, lower = false) => {
+    const label = tVars(`${name}.label` as never);
+    const shown = lower ? midSentence(label) : label;
+    return (
+      <Tooltip content={tVars(`${name}.hint` as never)}>
+        <span className={styles.variable} tabIndex={0}>
+          {shown}
+        </span>
+      </Tooltip>
+    );
+  };
 
   const coefficient = (key: string) => {
     const item = byKey.get(key);
@@ -97,15 +104,22 @@ export function ReadableFormula({
     <span className={styles.operator}> {symbol} </span>
   );
 
-  const joined = (nodes: ReadableNode[], separator: ReactNode) =>
+  const joined = (
+    nodes: ReadableNode[],
+    separator: ReactNode,
+    lower: boolean,
+  ) =>
     positioned(nodes).map(({ item: node, position }) => (
       <Fragment key={position}>
         {position > 0 ? separator : null}
-        {render(node)}
+        {render(node, lower)}
       </Fragment>
     ));
 
-  const comparison = (node: Extract<ReadableNode, { kind: 'comparison' }>) => {
+  const comparison = (
+    node: Extract<ReadableNode, { kind: 'comparison' }>,
+    lower: boolean,
+  ) => {
     const side = [node.left, node.right].find((item) => item.kind === 'enum');
     if (
       side?.kind === 'enum' &&
@@ -113,7 +127,7 @@ export function ReadableFormula({
     ) {
       return (
         <>
-          {variable(side.variable)}{' '}
+          {variable(side.variable, lower)}{' '}
           {node.operator === '==' ? t('is') : t('isNot')}{' '}
           <span className={styles.enum}>{enumLabel(side.value)}</span>
         </>
@@ -121,46 +135,48 @@ export function ReadableFormula({
     }
     return (
       <>
-        {render(node.left)}{' '}
+        {render(node.left, lower)}{' '}
         {t(`comparison.${COMPARISON_KEYS[node.operator]}` as never)}{' '}
-        {render(node.right)}
+        {render(node.right, lower)}
       </>
     );
   };
 
-  function render(node: ReadableNode): ReactNode {
+  function render(node: ReadableNode, lower = false): ReactNode {
     switch (node.kind) {
       case 'sum':
         return positioned(node.parts).map(({ item: part, position }) => (
           <Fragment key={position}>
             {position > 0 ? operator(part.sign === '+' ? '+' : '−') : null}
-            {render(part.node)}
+            {render(part.node, lower)}
           </Fragment>
         ));
       case 'product':
-        return joined(node.factors, operator('×'));
+        return joined(node.factors, operator('×'), lower);
       case 'division':
         return (
           <>
-            {render(node.left)}
+            {render(node.left, lower)}
             {operator('÷')}
-            {render(node.right)}
+            {render(node.right, lower)}
           </>
         );
       case 'negate':
         return (
           <>
             <span className={styles.operator}>−</span>
-            {render(node.node)}
+            {render(node.node, lower)}
           </>
         );
       case 'group':
-        return <>({render(node.node)})</>;
+        return <>({render(node.node, lower)})</>;
       case 'variable':
-        return variable(node.name);
+        return variable(node.name, lower);
       case 'flag':
         return t('flag', {
-          label: tVars(`${node.name}.label` as never),
+          label: lower
+            ? midSentence(tVars(`${node.name}.label` as never))
+            : tVars(`${node.name}.label` as never),
           answer: node.value ? t('yes') : t('no'),
         });
       case 'coefficient':
@@ -174,16 +190,17 @@ export function ReadableFormula({
       case 'enum':
         return <span className={styles.enum}>{enumLabel(node.value)}</span>;
       case 'comparison':
-        return comparison(node);
+        return comparison(node, lower);
       case 'logical':
         return joined(
           node.operands,
           <> {t(node.operator === 'and' ? 'and' : 'or')} </>,
+          lower,
         );
       case 'not':
         return (
           <>
-            {t('not')} {render(node.node)}
+            {t('not')} {render(node.node, lower)}
           </>
         );
       case 'condition':
@@ -191,8 +208,8 @@ export function ReadableFormula({
           <span className={styles.condition}>
             {positioned(node.branches).map(({ item: branch, position }) => (
               <span className={styles.branch} key={position}>
-                {position === 0 ? t('if') : t('elseIf')} {render(branch.test)}:{' '}
-                {render(branch.then)}
+                {position === 0 ? t('if') : t('elseIf')}{' '}
+                {render(branch.test, true)}: {render(branch.then)}
               </span>
             ))}
             <span className={styles.branch}>
@@ -204,7 +221,7 @@ export function ReadableFormula({
         return (
           <>
             {tFunctions(`${node.name}.label` as never)}(
-            {joined(node.args, '; ')})
+            {joined(node.args, '; ', lower)})
           </>
         );
     }

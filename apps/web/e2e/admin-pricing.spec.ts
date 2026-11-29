@@ -14,9 +14,6 @@ test.beforeEach(async ({ page }) => {
   await loginAs(page, 'admin');
 });
 
-const field = (page: Page, label: string) =>
-  page.getByRole('textbox', { name: label, exact: true });
-
 const saveButton = (page: Page) =>
   page.getByRole('button', { name: messages().Admin.form.save, exact: true });
 
@@ -28,55 +25,59 @@ const toast = (page: Page, text: string) =>
 
 async function openRule(page: Page, id: string) {
   await page.goto(`/${locale()}/admin/pricing/rules/${id}`);
-  await expect(field(page, messages().AdminFormula.editor.cost)).toBeVisible();
+  await expect(
+    page.getByLabel(messages().AdminRules.builder.material.measure, {
+      exact: true,
+    }),
+  ).toBeVisible();
 }
 
-test.describe('formula editor', () => {
-  test('shows the error position and disables saving', async ({ page }) => {
-    const { editor } = messages().AdminFormula;
+test.describe('rule builder', () => {
+  test('opens a template rule with its values and no formula fields', async ({
+    page,
+  }) => {
+    const { material } = messages().AdminRules.builder;
     await openRule(page, adminIds.rules.categoryLaminate);
-    const cost = field(page, editor.cost);
-    const quantity = field(page, editor.quantity);
 
-    await cost.fill('quantity * (');
-    await expect(cost).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('mark[data-error]').first()).toBeAttached();
     await expect(
-      page.getByRole('button', { name: editor.goToError }),
-    ).toBeVisible();
-    await expect(saveButton(page)).toBeDisabled();
-
-    await cost.fill('quantity * price');
-    await expect(cost).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('mark[data-error]')).toHaveCount(0);
-
-    await quantity.fill('floorArea * (1 + waste');
-    await expect(quantity).toHaveAttribute('aria-invalid', 'true');
+      page.getByLabel(material.measure, { exact: true }),
+    ).toHaveValue('floorArea');
+    await expect(
+      page.getByRole('checkbox', { name: material.waste, exact: true }),
+    ).toBeChecked();
+    await expect(
+      page.getByRole('checkbox', { name: material.laborEnabled, exact: true }),
+    ).toBeChecked();
+    await expect(
+      page.getByLabel(material.laborRate, { exact: true }),
+    ).toHaveValue('labor_per_sqm');
+    await expect(page.getByRole('textbox', { name: /formula/i })).toHaveCount(
+      0,
+    );
     await expect(saveButton(page)).toBeDisabled();
   });
 
-  test('inserts a coefficient at the caret', async ({ page }) => {
-    const { editor } = messages().AdminFormula;
+  test('blocks saving until a surcharge has a coefficient, then saves', async ({
+    page,
+  }) => {
+    const { material } = messages().AdminRules.builder;
+    const { problems } = messages().AdminRules.builder;
     await openRule(page, adminIds.rules.categoryLaminate);
-    const quantity = field(page, editor.quantity);
 
-    await quantity.fill('floorArea + 1');
-    await quantity.press('Home');
-    for (let step = 0; step < 'floorArea'.length; step += 1) {
-      await quantity.press('ArrowRight');
-    }
     await page
-      .getByRole('button', { name: editor.groupCoefficients, exact: true })
+      .getByRole('button', { name: material.addAddon, exact: true })
       .click();
-    await page.getByRole('button', { name: /coef\.labor_per_sqm$/ }).click();
+    await expect(page.getByText(problems.EMPTY_KEY)).toBeVisible();
+    await expect(saveButton(page)).toBeDisabled();
 
-    await expect(quantity).toHaveValue('floorArea coef.labor_per_sqm + 1');
-    await expect(quantity).toBeFocused();
-    expect(
-      await quantity.evaluate(
-        (input: HTMLTextAreaElement) => input.selectionStart,
-      ),
-    ).toBe('floorArea coef.labor_per_sqm'.length);
+    await page
+      .getByLabel(material.addonCoefficient, { exact: true })
+      .selectOption('heated_floor_per_sqm');
+    await expect(page.getByText(problems.EMPTY_KEY)).toHaveCount(0);
+    await expect(saveButton(page)).toBeEnabled();
+
+    await saveButton(page).click();
+    await expect(toast(page, messages().Admin.form.savedCost)).toBeVisible();
   });
 
   test('previews the result for the default sample', async ({ page }) => {
@@ -103,6 +104,26 @@ test.describe('formula editor', () => {
     await expect(result).toContainText(preview.amount);
     await expect(result).toContainText(preview.labor);
     await expect(page.getByText(preview.incomplete)).toHaveCount(0);
+  });
+
+  test('shows a rule outside the templates read-only', async ({ page }) => {
+    const { readOnly, composite } = messages().AdminRules.builder;
+    await page.goto(
+      `/${locale()}/admin/pricing/rules/${adminIds.rules.surfaceCeiling}`,
+    );
+
+    await expect(page.getByText(readOnly.title)).toBeVisible();
+    await expect(page.getByText(readOnly.text)).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: composite.addTerm, exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', {
+        name: messages().Admin.form.delete,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(saveButton(page)).toBeDisabled();
   });
 });
 

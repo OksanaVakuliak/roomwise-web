@@ -1,8 +1,14 @@
 'use client';
 
-import type { FormulaKind, RuleLevel } from '@roomwise/calc-engine';
+import type { RuleLevel } from '@roomwise/calc-engine';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { type ChangeEvent, useCallback, useEffect, useState } from 'react';
+import {
+  type ChangeEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   Banner,
   Checkbox,
@@ -19,12 +25,17 @@ import {
   useLeaveGuard,
   useSaveToast,
 } from '@/features/admin/forms';
+import { defaultTemplate, RuleBuilder } from '@/features/admin/pricing/builder';
 import {
-  FormulaEditor,
   RulePreview,
   useFormulaCheck,
   usePreviewSample,
 } from '@/features/admin/pricing/formula';
+import { ReadableFormula } from '@/features/admin/pricing/readable';
+import {
+  type RuleTemplate,
+  validateTemplate,
+} from '@/features/admin/pricing/templates';
 import { useAdminSession } from '@/features/admin/session';
 import { useRouter } from '@/i18n/navigation';
 import { useCategories, useMaterialTypes } from '@/lib/admin-api/catalog';
@@ -43,6 +54,7 @@ import {
 import styles from './RuleForm.module.css';
 import {
   emptyRuleValues,
+  formulasOf,
   needsCategory,
   RULE_LEVELS,
   RULE_SURFACES,
@@ -108,12 +120,26 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
     update: updateSample,
     reset: resetSample,
   } = usePreviewSample();
-  const check = useFormulaCheck({
-    level: values.level,
-    values: values.formulas,
-    sample,
-  });
+  const { level, template, formulas: storedFormulas } = values;
+  const formulas = useMemo(
+    () =>
+      formulasOf({ level, template, formulas: storedFormulas } as RuleValues),
+    [level, template, storedFormulas],
+  );
+  const check = useFormulaCheck({ level, values: formulas, sample });
   const { checkOnServer, applyServerErrors } = check;
+  const ready = check.coefficientsStatus === 'ready';
+  const problems = useMemo(
+    () =>
+      template && ready
+        ? validateTemplate(
+            level,
+            template,
+            check.coefficients.map((coefficient) => coefficient.key),
+          )
+        : [],
+    [level, template, ready, check.coefficients],
+  );
   const formError = form.error;
 
   useEffect(() => {
@@ -176,6 +202,7 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
         ...current,
         level: event.target.value as RuleLevel,
         baseComponent: false,
+        template: defaultTemplate(event.target.value as RuleLevel),
       })),
     [setValues],
   );
@@ -203,13 +230,9 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
     (name: RuleValues['name']) => setField('name', name),
     [setField],
   );
-  const onFormulaChange = useCallback(
-    (kind: FormulaKind, value: string) =>
-      setValues((current) => ({
-        ...current,
-        formulas: { ...current.formulas, [kind]: value },
-      })),
-    [setValues],
+  const onTemplateChange = useCallback(
+    (next: RuleTemplate) => setField('template', next),
+    [setField],
   );
 
   const failure =
@@ -358,16 +381,41 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
       <div className={styles.workspace}>
         <div className={styles.main}>
           <SectionHeader
-            title={t('form.formulas')}
+            title={t('form.calculation')}
             note={t(`levelHints.${values.level}`)}
           />
-          <FormulaEditor
-            key={form.resetKey}
-            level={values.level}
-            values={values.formulas}
-            onChange={onFormulaChange}
-            check={check}
-          />
+          {template ? (
+            <RuleBuilder
+              level={level}
+              template={template}
+              problems={problems}
+              check={check}
+              onChange={onTemplateChange}
+            />
+          ) : (
+            <>
+              <Banner variant="info" title={t('builder.readOnly.title')}>
+                {t('builder.readOnly.text')}
+              </Banner>
+              <dl className={styles.readOnly}>
+                {check.kinds.map((kind) =>
+                  formulas[kind].trim() === '' ? null : (
+                    <div key={kind} className={styles.readOnlyItem}>
+                      <dt className={styles.readOnlyTerm}>
+                        {t(`builder.summary.${kind}`)}
+                      </dt>
+                      <dd className={styles.readOnlyValue}>
+                        <ReadableFormula
+                          source={formulas[kind]}
+                          coefficients={check.coefficients}
+                        />
+                      </dd>
+                    </div>
+                  ),
+                )}
+              </dl>
+            </>
+          )}
         </div>
         <aside className={styles.side}>
           <RulePreview
@@ -382,7 +430,7 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
       <SaveBar
         dirty={dirty}
         saving={form.saving || check.checking}
-        saveDisabled={!check.canSave}
+        saveDisabled={!check.canSave || problems.length > 0}
         onSave={onSave}
         onDelete={rule ? openDelete : undefined}
       />

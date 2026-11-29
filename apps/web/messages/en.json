@@ -1946,10 +1946,10 @@
       "MATERIAL_TYPE": "Material type"
     },
     "levelHints": {
-      "OBJECT": "Cost of the whole object. Mark it as a base component to include it in the base price of a full renovation.",
-      "SURFACE": "Surface preparation, once per room. Cost and optional labor.",
-      "CATEGORY": "Applies to a category. Needs quantity and cost formulas; labor is optional.",
-      "MATERIAL_TYPE": "Overrides the category rule for one material type. Needs quantity and cost formulas; labor is optional."
+      "OBJECT": "The cost of the whole object is made of parts that depend on the area or the number of rooms. Mark the rule as a base component to include it in the base price of a full renovation.",
+      "SURFACE": "Surface preparation, once per room. The cost is made of parts that depend on the surface area.",
+      "CATEGORY": "Applies to every material of the category: what to count, the price per unit and whether labor is needed.",
+      "MATERIAL_TYPE": "Replaces the category rule for one material type: what to count, the price per unit and whether labor is needed."
     },
     "surfaces": {
       "FLOOR": "Floor",
@@ -1989,7 +1989,7 @@
       "surfacePlaceholder": "Choose a surface",
       "baseComponent": "Base component",
       "name": "Row name",
-      "formulas": "Formulas",
+      "calculation": "Calculation",
       "lastChanged": "Last changed {time} by {user}",
       "lastChangedAnon": "Last changed {time}",
       "loading": "Loading the rule",
@@ -2013,54 +2013,90 @@
       "missing": "This category has no rule, so its products are not priced.",
       "categoryScope": "All material types without their own rule",
       "materialScope": "Material type: {name}"
+    },
+    "builder": {
+      "readOnly": {
+        "title": "This rule is more complex than a template",
+        "text": "A developer changes its formula; prices can be changed through coefficients."
+      },
+      "summary": {
+        "title": "How it is calculated",
+        "quantity": "Quantity",
+        "cost": "Cost",
+        "labor": "Labor"
+      },
+      "coefficient": {
+        "placeholder": "Choose a coefficient",
+        "new": "New coefficient",
+        "option": "{name} ({value} {unit})",
+        "failed": "Could not load coefficients, so the rule cannot be checked yet.",
+        "retry": "Retry"
+      },
+      "material": {
+        "measure": "What to count",
+        "piece": "Piece",
+        "waste": "Waste allowance",
+        "wasteHint": "The waste percentage comes from the product.",
+        "wasteHintPiece": "No waste allowance is added to pieces.",
+        "price": "Price per unit",
+        "priceBase": "Product price",
+        "priceHint": "Surcharges can be added to the product price; they add up.",
+        "addons": "Surcharges",
+        "addon": "Surcharge {n}",
+        "addonKind": "Surcharge type",
+        "addonCoefficient": "Coefficient",
+        "addonCondition": "Depends on a condition",
+        "addonFlag": "Condition",
+        "addonWhenTrue": "If yes",
+        "addonWhenFalse": "If no",
+        "addAddon": "Add a surcharge",
+        "removeAddon": "Remove surcharge {n}",
+        "noAddons": "No surcharges, the price per unit equals the product price.",
+        "labor": "Labor",
+        "laborEnabled": "Count labor",
+        "laborRate": "Labor price per unit",
+        "laborHint": "The labor price is multiplied by the same measure as the material, without the waste allowance.",
+        "laborHintPiece": "The labor price is multiplied by the number of pieces."
+      },
+      "composite": {
+        "terms": "Parts",
+        "intro": "The cost is the sum of parts. Each part is a measure multiplied by the sum of coefficients.",
+        "term": "Part {n}",
+        "measure": "Measure",
+        "coefficients": "Coefficients",
+        "coefficientsHint": "If there are several, they are added up.",
+        "noCoefficients": "No coefficients yet.",
+        "addCoefficient": "Add a coefficient",
+        "removeCoefficient": "Remove coefficient {name}",
+        "factor": "Share",
+        "factorHint": "Optional. The sum of coefficients is multiplied by this coefficient, for example a share.",
+        "noFactor": "No share",
+        "finishLevels": "For finish levels",
+        "flag": "Only if",
+        "always": "Always",
+        "addTerm": "Add a part",
+        "removeTerm": "Remove part {n}",
+        "empty": "No parts, the cost is zero."
+      },
+      "problems": {
+        "title": "To save the rule, fix:",
+        "KIND_MISMATCH": "The template does not fit this rule level.",
+        "UNKNOWN_MEASURE": "The measure “{subject}” is not available at this level.",
+        "MEASURE_NOT_NUMERIC": "“{subject}” cannot be counted as a measure.",
+        "UNKNOWN_FLAG": "The condition “{subject}” is not available at this level.",
+        "FLAG_NOT_BOOLEAN": "“{subject}” cannot be used as a condition.",
+        "EMPTY_KEY": "Choose a coefficient everywhere one is needed.",
+        "EMPTY_COEFFICIENTS": "In the part “{subject}”, add at least one coefficient.",
+        "EMPTY_FINISH_LEVELS": "In the part “{subject}”, choose at least one finish level.",
+        "PIECE_WITH_WASTE": "No waste allowance is added to pieces.",
+        "FORMULA_TOO_LONG": "The rule is too long. Simplify it.",
+        "FORMULA_TOO_COMPLEX": "The rule is too complex. Simplify it.",
+        "FORMULA_INVALID": "A rule could not be built from these settings. Check them."
+      }
     }
   },
   "AdminFormula": {
     "serverRejected": "The server rejected the formulas without pointing to a problem. Check them and try again.",
-    "editor": {
-      "title": "Formulas",
-      "quantity": "Quantity formula",
-      "quantityHint": "How much material or work is needed. The result is rounded to three decimals.",
-      "cost": "Cost formula",
-      "costHint": "Cost in dollars.",
-      "labor": "Labor formula",
-      "laborHint": "Optional. Labor cost in dollars.",
-      "goToError": "Go to error",
-      "paletteTitle": "Insert into formula",
-      "paletteHint": "Click an item to insert it at the cursor. Hover over it to see what it means.",
-      "groupVariables": "Variables",
-      "groupCoefficients": "Coefficients",
-      "groupFunctions": "Functions",
-      "coefficientsLoading": "Loading coefficients",
-      "coefficientsFailed": "Could not load coefficients, so formulas cannot be checked yet.",
-      "coefficientsRetry": "Retry",
-      "targetLabel": "Insert into: {name}",
-      "searchLabel": "Search the palette",
-      "clearSearch": "Clear search",
-      "paletteEmpty": "Nothing found"
-    },
-    "errors": {
-      "generic": "Formula error",
-      "syntax": "Syntax error near “{fragment}”",
-      "typeMismatchNumber": "A number is expected here",
-      "typeMismatchBoolean": "A true or false value is expected here",
-      "typeMismatch": "The value has the wrong type",
-      "argumentCount": "Arguments expected: {min}",
-      "argumentCountMin": "Arguments expected: at least {min}",
-      "argumentCountRange": "Arguments expected: from {min} to {max}",
-      "unknownEnumValue": "“{value}” is not a valid value of {variable}",
-      "tooComplex": "The formula is too complex",
-      "tooLong": "The formula is too long, at most {max} characters",
-      "unknownVariable": "Unknown name “{name}”",
-      "unknownVariableSuggest": "Unknown name “{name}”. Did you mean “{suggestion}”?",
-      "unknownCoefficient": "Unknown coefficient “{key}”",
-      "unknownCoefficientSuggest": "Unknown coefficient “{key}”. Did you mean “{suggestion}”?",
-      "variableNotAllowed": "“{variable}” is not available at this rule level",
-      "unknownFunction": "Unknown function “{name}”",
-      "unknownFunctionSuggest": "Unknown function “{name}”. Did you mean “{suggestion}”?",
-      "quantityNotAllowed": "“quantity” can only be used in cost and labor formulas of category and material type rules",
-      "syntaxEnd": "The formula ends unexpectedly after “{fragment}”"
-    },
     "preview": {
       "title": "Preview",
       "sample": "Sample",
@@ -2258,14 +2294,6 @@
         "label": "Round down",
         "hint": "floor(x) rounds down to the previous integer."
       }
-    },
-    "intro": {
-      "title": "How this rule works",
-      "exampleTitle": "Example",
-      "OBJECT": "This rule gives the cost of the whole object, once for the entire renovation. It works with the figures of the object, such as the total area, the balcony area and the number of rooms. Mark it as a base component to include it in the base price of a full renovation.",
-      "SURFACE": "This rule gives the cost of preparing one surface, once in every room where that surface is finished. It works with the surface area and the figures of the room. The result is added to the cost of the room.",
-      "CATEGORY": "This rule applies to every material of the category. The quantity formula tells how much material or work is needed, and the cost formula turns that quantity into money. Labor is optional.",
-      "MATERIAL_TYPE": "This rule replaces the category rule for one material type, so that material is counted differently. It has the same formulas: quantity, cost and optional labor."
     }
   }
 }

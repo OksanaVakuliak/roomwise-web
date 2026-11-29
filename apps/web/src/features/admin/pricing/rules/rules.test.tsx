@@ -276,6 +276,7 @@ describe.each(forEachLocale)('RuleList (%s)', (locale) => {
 describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
   const { t, formula, form } = texts(locale);
   const lang = locale as 'en' | 'uk';
+  const b = catalogs[lang].AdminRules.builder;
   const saveName = new RegExp(`^${form.save}$`);
   const nameLabel = (language: 'en' | 'uk') =>
     `${t.form.name} (${texts(locale).fields.languages[language]})`;
@@ -295,50 +296,64 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
     );
   };
 
-  const waitForCoefficients = () =>
-    waitFor(() =>
-      expect(
-        screen.getByRole('button', {
-          name: formula.editor.groupCoefficients,
-        }),
-      ).toBeInTheDocument(),
-    );
+  const waitForBuilder = () => screen.findByText(b.summary.title);
+  const rule = (id: string) =>
+    makeAdminRules().items.find((item) => item.id === id) as AdminRule;
+  const pick = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const fillNames = () => {
+    fireEvent.change(screen.getByLabelText(nameLabel('en')), {
+      target: { value: 'Wiring' },
+    });
+    fireEvent.change(screen.getByLabelText(nameLabel('uk')), {
+      target: { value: 'Проводка' },
+    });
+  };
+  const save = () =>
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
 
-  it('shows quantity, cost and labor fields and no base component for category rules, axe clean', async () => {
+  it('shows the material builder and no base component for a new category rule, axe clean', async () => {
     const { container } = renderRule();
-    await waitForCoefficients();
+    await waitForBuilder();
 
-    expect(screen.getByLabelText(formula.editor.quantity)).toBeInTheDocument();
-    expect(screen.getByLabelText(formula.editor.cost)).toBeInTheDocument();
-    expect(screen.getByLabelText(formula.editor.labor)).toBeInTheDocument();
+    expect(screen.getByLabelText(b.material.measure)).toHaveValue('floorArea');
+    expect(screen.getByLabelText(b.material.waste)).toBeChecked();
+    expect(screen.getByLabelText(b.material.laborEnabled)).not.toBeChecked();
+    expect(
+      screen.getByRole('button', { name: b.material.addAddon }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText(t.form.category)).toBeInTheDocument();
     expect(screen.queryByLabelText(t.form.baseComponent)).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /formula/i })).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('adapts the form to every level', async () => {
+  it('gives every level its own default template and resets it when the level changes', async () => {
     renderRule();
-    await waitForCoefficients();
+    await waitForBuilder();
     const level = screen.getByLabelText(t.form.level);
 
+    pick(b.material.measure, 'wallArea');
+    fireEvent.click(screen.getByLabelText(b.material.waste));
     fireEvent.change(level, { target: { value: 'MATERIAL_TYPE' } });
-    expect(screen.getByLabelText(t.form.category)).toBeInTheDocument();
     expect(screen.getByLabelText(t.form.materialType)).toBeInTheDocument();
-    expect(screen.getByLabelText(formula.editor.labor)).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.form.baseComponent)).toBeNull();
+    expect(screen.getByLabelText(b.material.measure)).toHaveValue('floorArea');
+    expect(screen.getByLabelText(b.material.waste)).toBeChecked();
 
     fireEvent.change(level, { target: { value: 'SURFACE' } });
     expect(screen.getByLabelText(t.form.surface)).toBeInTheDocument();
     expect(screen.queryByLabelText(t.form.category)).toBeNull();
-    expect(screen.queryByLabelText(formula.editor.quantity)).toBeNull();
-    expect(screen.queryByLabelText(formula.editor.labor)).toBeNull();
-    expect(screen.queryByLabelText(t.form.baseComponent)).toBeNull();
+    expect(screen.queryByLabelText(b.material.measure)).toBeNull();
+    expect(screen.getByLabelText(b.composite.measure)).toHaveValue(
+      'surfaceArea',
+    );
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(3);
 
     fireEvent.change(level, { target: { value: 'OBJECT' } });
     expect(screen.getByLabelText(t.form.baseComponent)).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.form.category)).toBeNull();
-    expect(screen.queryByLabelText(t.form.surface)).toBeNull();
-    expect(screen.queryByLabelText(formula.editor.quantity)).toBeNull();
+    expect(screen.getByLabelText(b.composite.measure)).toHaveValue(
+      'roomsFloorArea',
+    );
   });
 
   it('creates an object base component after a server formula check', async () => {
@@ -348,26 +363,27 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
         : Promise.resolve(ok(makeAdminRule({ id: adminUuid(990) }))),
     );
     const { router } = renderRule();
-    await waitForCoefficients();
+    await waitForBuilder();
 
     fireEvent.change(screen.getByLabelText(t.form.level), {
       target: { value: 'OBJECT' },
     });
     fireEvent.click(screen.getByLabelText(t.form.baseComponent));
-    fireEvent.change(screen.getByLabelText(nameLabel('en')), {
-      target: { value: 'Wiring' },
-    });
-    fireEvent.change(screen.getByLabelText(nameLabel('uk')), {
-      target: { value: 'Проводка' },
-    });
-    fireEvent.change(screen.getByLabelText(formula.editor.cost), {
-      target: { value: 'totalArea * 10' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    fillNames();
+    pick(b.composite.addCoefficient, 'putty_layers');
+    save();
 
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(rulesUrl, expect.anything()),
     );
+    expect(post).toHaveBeenCalledWith(validateUrl, {
+      body: {
+        level: 'OBJECT',
+        quantityFormula: null,
+        costFormula: 'roomsFloorArea * coef.putty_layers',
+        laborFormula: null,
+      },
+    });
     expect(post).toHaveBeenCalledWith(rulesUrl, {
       body: {
         level: 'OBJECT',
@@ -377,7 +393,7 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
         baseComponent: true,
         name: { en: 'Wiring', uk: 'Проводка' },
         quantityFormula: null,
-        costFormula: 'totalArea * 10',
+        costFormula: 'roomsFloorArea * coef.putty_layers',
         laborFormula: null,
       },
     });
@@ -385,25 +401,39 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
     expect(router.push).toHaveBeenCalled();
   });
 
-  it('blocks saving while a formula has errors', async () => {
+  it('blocks saving while the template has problems and explains them', async () => {
     renderRule();
-    await waitForCoefficients();
+    await waitForBuilder();
 
     fireEvent.change(screen.getByLabelText(t.form.level), {
       target: { value: 'SURFACE' },
     });
-    fireEvent.change(screen.getByLabelText(nameLabel('en')), {
-      target: { value: 'Ceiling' },
-    });
-    fireEvent.change(screen.getByLabelText(formula.editor.cost), {
-      target: { value: 'surfaceArea * (' },
-    });
-
+    fillNames();
     expect(screen.getByRole('button', { name: saveName })).toBeDisabled();
+    const measure = catalogs[lang].AdminFormula.vars.surfaceArea.label;
+    expect(
+      screen.getByText(
+        b.problems.EMPTY_COEFFICIENTS.replace('{subject}', measure),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(b.summary.title)).toBeNull();
+
+    pick(b.composite.addCoefficient, 'putty_layers');
+    expect(screen.getByRole('button', { name: saveName })).toBeEnabled();
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('does not save when the server check rejects the formula', async () => {
+  it('blocks saving while a surcharge has no coefficient', async () => {
+    renderRule();
+    await waitForBuilder();
+    fillNames();
+    fireEvent.click(screen.getByRole('button', { name: b.material.addAddon }));
+
+    expect(screen.getByRole('button', { name: saveName })).toBeDisabled();
+    expect(screen.getByText(b.problems.EMPTY_KEY)).toBeInTheDocument();
+  });
+
+  it('does not save when the server check rejects the formulas', async () => {
     post.mockResolvedValue(
       ok({
         valid: false,
@@ -414,20 +444,13 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
       }),
     );
     renderRule();
-    await waitForCoefficients();
+    await waitForBuilder();
     fireEvent.change(screen.getByLabelText(t.form.level), {
       target: { value: 'OBJECT' },
     });
-    fireEvent.change(screen.getByLabelText(nameLabel('en')), {
-      target: { value: 'A' },
-    });
-    fireEvent.change(screen.getByLabelText(nameLabel('uk')), {
-      target: { value: 'Б' },
-    });
-    fireEvent.change(screen.getByLabelText(formula.editor.cost), {
-      target: { value: 'totalArea' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    fillNames();
+    pick(b.composite.addCoefficient, 'putty_layers');
+    save();
 
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(validateUrl, expect.anything()),
@@ -435,31 +458,167 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
     expect(post).not.toHaveBeenCalledWith(rulesUrl, expect.anything());
   });
 
-  it('shows the target fields disabled and sends the revision when editing', async () => {
-    patch.mockResolvedValue(ok(makeAdminRule()));
-    post.mockResolvedValue(validResponse);
-    const rule = makeAdminRule();
-    renderRule(rule.id);
-    const name = await screen.findByLabelText(nameLabel('en'));
-    await waitForCoefficients();
+  it('opens an existing template rule in the builder with its values', async () => {
+    const laminate = rule(adminIds.rules.categoryLaminate);
+    renderRule(laminate.id);
+    await screen.findByLabelText(nameLabel('en'));
+    await waitForBuilder();
 
     expect(screen.getByLabelText(t.form.level)).toBeDisabled();
     expect(screen.getByLabelText(t.form.category)).toBeDisabled();
-    expect(screen.getByLabelText(t.form.category)).toHaveValue(rule.categoryId);
+    expect(screen.getByLabelText(t.form.category)).toHaveValue(
+      laminate.categoryId,
+    );
+    expect(screen.getByLabelText(b.material.measure)).toHaveValue('floorArea');
+    expect(screen.getByLabelText(b.material.waste)).toBeChecked();
+    expect(screen.getByLabelText(b.material.laborEnabled)).toBeChecked();
+    expect(screen.getByLabelText(b.material.laborRate)).toHaveValue(
+      'labor_per_sqm',
+    );
+    expect(screen.queryByText(b.readOnly.title)).toBeNull();
+
+    const tile = rule(adminIds.rules.materialTile);
+    expect(tile.costFormula).toContain('coef.tile_adhesive_kg_per_sqm');
+  });
+
+  it('opens a material type rule with a surcharge', async () => {
+    renderRule(adminIds.rules.materialTile);
+    await screen.findByLabelText(nameLabel('en'));
+    await waitForBuilder();
+
+    expect(
+      screen.getByRole('group', {
+        name: b.material.addon.replace('{n}', '1'),
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(b.material.addonCoefficient)).toHaveValue(
+      'tile_adhesive_kg_per_sqm',
+    );
+  });
+
+  it('opens a composite rule with its coefficients as chips', async () => {
+    renderRule(adminIds.rules.objectBase);
+    await screen.findByLabelText(nameLabel('en'));
+    await waitForBuilder();
+
+    expect(screen.getByLabelText(b.composite.measure)).toHaveValue('totalArea');
+    expect(
+      screen.getByRole('button', {
+        name: b.composite.removeCoefficient.replace(
+          '{name}',
+          lang === 'uk' ? 'Шари шпаклівки' : 'Putty layers',
+        ),
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('sends the revision and the unchanged formulas when only the name changes', async () => {
+    patch.mockResolvedValue(ok(makeAdminRule()));
+    post.mockResolvedValue(validResponse);
+    const laminate = makeAdminRule();
+    renderRule(laminate.id);
+    const name = await screen.findByLabelText(nameLabel('en'));
+    await waitForBuilder();
+
     fireEvent.change(name, { target: { value: 'Laminate v2' } });
-    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    save();
 
     await waitFor(() => expect(patch).toHaveBeenCalled());
     expect(patch).toHaveBeenCalledWith(itemUrl, {
-      params: { path: { id: rule.id } },
+      params: { path: { id: laminate.id } },
       body: {
-        name: { en: 'Laminate v2', uk: rule.name.uk },
-        quantityFormula: rule.quantityFormula,
-        costFormula: rule.costFormula,
-        laborFormula: rule.laborFormula,
+        name: { en: 'Laminate v2', uk: laminate.name.uk },
+        quantityFormula: laminate.quantityFormula,
+        costFormula: laminate.costFormula,
+        laborFormula: laminate.laborFormula,
         baseComponent: false,
-        revision: rule.revision,
+        revision: laminate.revision,
       },
+    });
+  });
+
+  it('generates the formulas from the builder controls when saving', async () => {
+    const laminate = makeAdminRule();
+    patch.mockResolvedValue(ok(laminate));
+    post.mockResolvedValue(validResponse);
+    renderRule(laminate.id);
+    await screen.findByLabelText(nameLabel('en'));
+    await waitForBuilder();
+
+    fireEvent.click(screen.getByLabelText(b.material.waste));
+    fireEvent.click(screen.getByLabelText(b.material.laborEnabled));
+    fireEvent.click(screen.getByRole('button', { name: b.material.addAddon }));
+    pick(b.material.addonCoefficient, 'heated_floor_per_sqm');
+    save();
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith(validateUrl, {
+      body: {
+        level: 'CATEGORY',
+        quantityFormula: 'floorArea',
+        costFormula: 'quantity * (price + coef.heated_floor_per_sqm)',
+        laborFormula: null,
+      },
+    });
+    expect(patch.mock.calls[0][1].body).toMatchObject({
+      quantityFormula: 'floorArea',
+      costFormula: 'quantity * (price + coef.heated_floor_per_sqm)',
+      laborFormula: null,
+    });
+  });
+
+  it('updates the readable summary live', async () => {
+    renderRule(makeAdminRule().id);
+    await waitForBuilder();
+    const summary = () =>
+      (screen.getByText(b.summary.title).closest('section') as HTMLElement)
+        .textContent;
+
+    expect(summary()).toContain(catalogs[lang].AdminFormula.vars.waste.label);
+    fireEvent.click(screen.getByLabelText(b.material.waste));
+    expect(summary()).not.toContain(
+      catalogs[lang].AdminFormula.vars.waste.label,
+    );
+  });
+
+  it('enables saving only after a builder change', async () => {
+    renderRule(makeAdminRule().id);
+    await waitForBuilder();
+    expect(screen.getByRole('button', { name: saveName })).toBeDisabled();
+
+    fireEvent.click(screen.getByLabelText(b.material.waste));
+    expect(screen.getByRole('button', { name: saveName })).toBeEnabled();
+    fireEvent.click(screen.getByLabelText(b.material.waste));
+    expect(screen.getByRole('button', { name: saveName })).toBeDisabled();
+  });
+
+  it('shows a rule that does not fit a template read-only and saves its formulas unchanged', async () => {
+    const ceiling = rule(adminIds.rules.surfaceCeiling);
+    patch.mockResolvedValue(ok(ceiling));
+    post.mockResolvedValue(validResponse);
+    const { container } = renderRule(ceiling.id);
+    const name = await screen.findByLabelText(nameLabel('en'));
+
+    expect(await screen.findByText(b.readOnly.title)).toBeInTheDocument();
+    expect(screen.getByText(b.readOnly.text)).toBeInTheDocument();
+    expect(screen.queryByLabelText(b.composite.measure)).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: b.composite.addTerm }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: form.delete })).toBeVisible();
+    expect(await axe(container)).toHaveNoViolations();
+
+    fireEvent.change(name, { target: { value: 'Ceiling v2' } });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: saveName })).toBeEnabled(),
+    );
+    save();
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch.mock.calls[0][1].body).toMatchObject({
+      quantityFormula: null,
+      costFormula: ceiling.costFormula,
+      laborFormula: null,
     });
   });
 
@@ -468,9 +627,9 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
     post.mockResolvedValue(validResponse);
     renderRule(makeAdminRule().id);
     const name = await screen.findByLabelText(nameLabel('en'));
-    await waitForCoefficients();
+    await waitForBuilder();
     fireEvent.change(name, { target: { value: 'Changed' } });
-    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    save();
 
     expect(
       await screen.findByRole('button', { name: form.conflict.accept }),
@@ -494,8 +653,8 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
   });
 
   it('opens the reauth dialog when the session expires during the server check and continues the save', async () => {
-    const rule = makeAdminRule();
-    patch.mockResolvedValue(ok(rule));
+    const laminate = makeAdminRule();
+    patch.mockResolvedValue(ok(laminate));
     let validations = 0;
     post.mockImplementation((path: string) => {
       if (path === validateUrl) {
@@ -508,11 +667,11 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
       }
       return Promise.resolve(ok(makeAdminMe()));
     });
-    renderRule(rule.id);
+    renderRule(laminate.id);
     const name = await screen.findByLabelText(nameLabel('en'));
-    await waitForCoefficients();
+    await waitForBuilder();
     fireEvent.change(name, { target: { value: 'Laminate v2' } });
-    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    save();
 
     const dialog = await screen.findByRole('dialog', {
       name: catalogs[lang].Admin.session.reauth.title,
@@ -527,35 +686,7 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
     expect(validations).toBe(2);
   });
 
-  it('trims the quantity and cost formulas before saving', async () => {
-    const rule = makeAdminRule();
-    patch.mockResolvedValue(ok(rule));
-    post.mockResolvedValue(validResponse);
-    renderRule(rule.id);
-    await screen.findByLabelText(nameLabel('en'));
-    await waitForCoefficients();
-    fireEvent.change(screen.getByLabelText(formula.editor.quantity), {
-      target: { value: '  floorArea  ' },
-    });
-    fireEvent.change(screen.getByLabelText(formula.editor.cost), {
-      target: { value: '\n quantity * price ' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: saveName }));
-
-    await waitFor(() => expect(patch).toHaveBeenCalled());
-    expect(post).toHaveBeenCalledWith(validateUrl, {
-      body: expect.objectContaining({
-        quantityFormula: 'floorArea',
-        costFormula: 'quantity * price',
-      }),
-    });
-    expect(patch.mock.calls[0][1].body).toMatchObject({
-      quantityFormula: 'floorArea',
-      costFormula: 'quantity * price',
-    });
-  });
-
-  it('marks the field when saving fails with a formula error from the server', async () => {
+  it('shows a general banner when saving fails with a formula error from the server', async () => {
     post.mockResolvedValue(validResponse);
     patch.mockResolvedValue(
       failure(
@@ -575,18 +706,12 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
     );
     renderRule(makeAdminRule().id);
     const name = await screen.findByLabelText(nameLabel('en'));
-    await waitForCoefficients();
+    await waitForBuilder();
     fireEvent.change(name, { target: { value: 'Laminate v2' } });
-    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    save();
 
-    await waitFor(() =>
-      expect(screen.getByLabelText(formula.editor.cost)).toHaveAttribute(
-        'aria-invalid',
-        'true',
-      ),
-    );
     expect(
-      screen.getByRole('button', { name: formula.editor.goToError }),
+      await screen.findByText(catalogs[lang].AdminErrors.formula),
     ).toBeInTheDocument();
   });
 
@@ -594,12 +719,11 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
     post.mockResolvedValue(
       ok({ valid: false, coefficientKeys: [], errors: [] }),
     );
-    const rule = makeAdminRule();
-    renderRule(rule.id);
+    renderRule(makeAdminRule().id);
     const name = await screen.findByLabelText(nameLabel('en'));
-    await waitForCoefficients();
+    await waitForBuilder();
     fireEvent.change(name, { target: { value: 'Laminate v2' } });
-    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    save();
 
     expect(await screen.findByText(formula.serverRejected)).toBeInTheDocument();
     expect(patch).not.toHaveBeenCalled();

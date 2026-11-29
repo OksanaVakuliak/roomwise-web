@@ -14,14 +14,12 @@ import en from '../../../../../messages/en.json';
 import uk from '../../../../../messages/uk.json';
 import {
   EMPTY_FORMULAS,
-  FormulaEditor,
   type FormulaValues,
   PREVIEW_SAMPLE_STORAGE_KEY,
   RulePreview,
   useFormulaCheck,
   usePreviewSample,
 } from './index';
-import { formulaFragment } from './use-format-formula-error';
 
 vi.mock('@/lib/api/client', () => ({
   api: { GET: vi.fn(), POST: vi.fn() },
@@ -45,18 +43,25 @@ function Harness({
   const { sample, update, reset } = usePreviewSample();
   const check = useFormulaCheck({ level, values, sample });
   const onChange = useCallback(
-    (kind: keyof FormulaValues, value: string) =>
-      setValues((current) => ({ ...current, [kind]: value })),
+    (event: React.ChangeEvent<HTMLInputElement>) =>
+      setValues((current) => ({
+        ...current,
+        [event.target.name]: event.target.value,
+      })),
     [],
   );
   return (
     <>
-      <FormulaEditor
-        level={level}
-        values={values}
-        check={check}
-        onChange={onChange}
-      />
+      {(['quantity', 'cost', 'labor'] as const).map((kind) => (
+        <input
+          key={kind}
+          name={kind}
+          aria-label={kind}
+          value={values[kind]}
+          onChange={onChange}
+        />
+      ))}
+      <output data-testid="coefficients">{check.coefficientsStatus}</output>
       <RulePreview
         level={level}
         check={check}
@@ -83,9 +88,8 @@ async function renderHarness(
       locale,
     },
   );
-  await screen.findByRole(
-    'button',
-    { name: texts(locale).editor.groupCoefficients },
+  await waitFor(
+    () => expect(screen.getByTestId('coefficients')).toHaveTextContent('ready'),
     { timeout: 5000 },
   );
   return view;
@@ -106,165 +110,8 @@ beforeEach(() => {
   );
 });
 
-describe.each(forEachLocale)('FormulaEditor (%s)', (locale) => {
-  const t = texts(locale);
-  const field = (label: string) => screen.getByLabelText(label);
-  const openGroup = (title: string) => {
-    const toggle = screen.getByRole('button', { name: title });
-    if (toggle.getAttribute('aria-expanded') === 'false')
-      fireEvent.click(toggle);
-  };
-  const paletteButton = (token: string) => {
-    if (token.startsWith('coef.')) openGroup(t.editor.groupCoefficients);
-    if (token.endsWith('()')) openGroup(t.editor.groupFunctions);
-    return within(screen.getByRole('region', { name: t.editor.paletteTitle }))
-      .getByText(token)
-      .closest('button') as HTMLButtonElement;
-  };
-
-  it('shows quantity, cost and labor fields for category rules, axe clean', async () => {
-    const { container } = await renderHarness(locale);
-
-    expect(field(t.editor.quantity)).toHaveValue('floorArea');
-    expect(field(t.editor.cost)).toHaveValue('quantity * price');
-    expect(field(t.editor.labor)).toHaveValue('');
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  it('shows only the cost field for object rules', async () => {
-    await renderHarness(locale, 'OBJECT', { cost: 'totalArea * 2' });
-
-    expect(field(t.editor.cost)).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.editor.quantity)).toBeNull();
-    expect(screen.queryByLabelText(t.editor.labor)).toBeNull();
-  });
-
-  it('groups the palette into variables, coefficients and functions', async () => {
-    await renderHarness(locale);
-
-    for (const title of [
-      t.editor.groupVariables,
-      t.editor.groupCoefficients,
-      t.editor.groupFunctions,
-    ]) {
-      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
-    }
-    expect(paletteButton('floorArea')).toHaveTextContent(
-      t.vars.floorArea.label,
-    );
-    expect(paletteButton('coef.putty_layers')).toBeInTheDocument();
-    expect(paletteButton('min()')).toHaveTextContent(t.functions.min.label);
-  });
-
-  it('opens the variables group by default and keeps the others closed', async () => {
-    await renderHarness(locale);
-
-    expect(
-      screen.getByRole('button', { name: t.editor.groupVariables }),
-    ).toHaveAttribute('aria-expanded', 'true');
-    for (const title of [t.editor.groupCoefficients, t.editor.groupFunctions]) {
-      expect(screen.getByRole('button', { name: title })).toHaveAttribute(
-        'aria-expanded',
-        'false',
-      );
-    }
-  });
-
-  it('inserts a palette item into the last focused field', async () => {
-    await renderHarness(locale);
-
-    fireEvent.focus(field(t.editor.labor));
-    fireEvent.click(paletteButton('coef.labor_per_sqm'));
-    expect(field(t.editor.labor)).toHaveValue('coef.labor_per_sqm');
-    expect(field(t.editor.cost)).toHaveValue('quantity * price');
-
-    fireEvent.focus(field(t.editor.quantity));
-    fireEvent.click(paletteButton('width'));
-    expect(field(t.editor.quantity)).toHaveValue('floorArea width');
-    expect(field(t.editor.labor)).toHaveValue('coef.labor_per_sqm');
-  });
-
-  it('explains the rule level with an example that matches its fields', async () => {
-    await renderHarness(locale);
-
-    const intro = screen.getByRole('region', { name: t.intro.title });
-    expect(intro).toHaveTextContent(t.intro.CATEGORY);
-    expect(within(intro).getByText('floorArea * (1 + waste)')).toBeVisible();
-    expect(within(intro).getByText('quantity * price')).toBeVisible();
-  });
-
-  it.each([
-    ['OBJECT', 'totalArea * 120 + balconyArea * 80'],
-    ['SURFACE', 'surfaceArea * 12'],
-    ['MATERIAL_TYPE', 'wallArea * (1 + waste)'],
-  ] as const)('explains %s rules', async (level, example) => {
-    await renderHarness(locale, level, { cost: 'price' });
-
-    const intro = screen.getByRole('region', { name: t.intro.title });
-    expect(intro).toHaveTextContent(t.intro[level]);
-    expect(within(intro).getByText(example)).toBeInTheDocument();
-  });
-
-  it('names the target field of the palette and follows the focus', async () => {
-    await renderHarness(locale);
-
-    const target = (kind: 'quantity' | 'cost' | 'labor') =>
-      t.editor.targetLabel.replace('{name}', t.editor[kind]);
-    expect(screen.getByText(target('cost'))).toBeInTheDocument();
-    fireEvent.focus(field(t.editor.labor));
-    expect(screen.getByText(target('labor'))).toBeInTheDocument();
-    fireEvent.focus(field(t.editor.quantity));
-    expect(screen.getByText(target('quantity'))).toBeInTheDocument();
-  });
-
-  it('inserts into the cost field when no field was focused', async () => {
-    await renderHarness(locale);
-
-    fireEvent.click(paletteButton('quantity'));
-    expect(field(t.editor.cost)).toHaveValue('quantity * price quantity');
-    expect(field(t.editor.quantity)).toHaveValue('floorArea');
-  });
-
-  it('puts the caret between the parentheses of an inserted function', async () => {
-    await renderHarness(locale);
-
-    const cost = field(t.editor.cost) as HTMLTextAreaElement;
-    fireEvent.focus(cost);
-    cost.setSelectionRange(cost.value.length, cost.value.length);
-    fireEvent.click(paletteButton('min()'));
-    expect(cost).toHaveValue('quantity * price min()');
-    expect(cost.selectionStart).toBe('quantity * price min('.length);
-  });
-
-  it('shows a localized error with the nearest name and blocks saving', async () => {
-    const { container } = await renderHarness(locale, 'CATEGORY', {
-      quantity: 'floorArea',
-      cost: 'quantity * prise',
-    });
-
-    const message =
-      locale === 'en'
-        ? 'Unknown name “prise”. Did you mean “price”?'
-        : 'Невідоме ім’я «prise». Можливо, ви мали на увазі «price»?';
-    expect(screen.getByText(message)).toBeInTheDocument();
-    expect(field(t.editor.cost)).toHaveAttribute('aria-invalid', 'true');
-    expect(
-      screen.getByRole('button', { name: t.editor.goToError }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('can-save')).toHaveTextContent('false');
-    expect(await axe(container)).toHaveNoViolations();
-
-    fireEvent.change(field(t.editor.cost), {
-      target: { value: 'quantity * price' },
-    });
-    expect(screen.queryByText(message)).toBeNull();
-    expect(screen.getByTestId('can-save')).toHaveTextContent('true');
-  });
-});
-
 describe.each(forEachLocale)('RulePreview (%s)', (locale) => {
   const t = texts(locale).preview;
-  const tEditor = texts(locale).editor;
   const resultOf = (label: string) => {
     const block = screen.getByRole('heading', { name: t.result })
       .parentElement as HTMLElement;
@@ -509,24 +356,5 @@ describe.each(forEachLocale)('RulePreview (%s)', (locale) => {
     await renderHarness(locale, 'CATEGORY', {});
 
     expect(screen.getByText(t.incomplete)).toBeInTheDocument();
-    expect(screen.queryByText(tEditor.coefficientsFailed)).toBeNull();
-  });
-});
-
-describe('formulaFragment', () => {
-  it('returns short formulas whole', () => {
-    expect(formulaFragment('a + * b', 4)).toBe('a + * b');
-  });
-
-  it('cuts about twenty characters around the position and ellipsizes', () => {
-    const value =
-      'quantity * 0coef.labor_plumbing_fixturecoef.labor_plumbing_fixture';
-    expect(formulaFragment(value, 11)).toBe('…ty * 0coef.labor_plu…');
-  });
-
-  it('shows the tail when the error is at the end', () => {
-    expect(formulaFragment('quantity * price * floorArea * (', 32)).toBe(
-      '…rice * floorArea * (',
-    );
   });
 });

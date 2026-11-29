@@ -1,8 +1,14 @@
 import type { RuleLevel } from '@roomwise/calc-engine';
+import { defaultTemplate } from '@/features/admin/pricing/builder/default-template';
 import {
   type FormulaValues,
   formulaKindsFor,
 } from '@/features/admin/pricing/formula';
+import {
+  buildFormulas,
+  type RuleTemplate,
+  recognizeTemplate,
+} from '@/features/admin/pricing/templates';
 import {
   type AdminRule,
   type CreateRuleBody,
@@ -19,6 +25,7 @@ export type RuleValues = {
   surface: RuleSurface | '';
   baseComponent: boolean;
   name: { en: string; uk: string };
+  template: RuleTemplate | null;
   formulas: FormulaValues;
 };
 
@@ -70,6 +77,7 @@ export const emptyRuleValues: RuleValues = {
   surface: '',
   baseComponent: false,
   name: { en: '', uk: '' },
+  template: defaultTemplate('CATEGORY'),
   formulas: { quantity: '', cost: '', labor: '' },
 };
 
@@ -80,12 +88,27 @@ export const toRuleValues = (rule: AdminRule): RuleValues => ({
   surface: rule.surface ?? '',
   baseComponent: rule.baseComponent,
   name: { en: rule.name.en, uk: rule.name.uk },
+  template: recognizeTemplate(rule.level, {
+    quantityFormula: rule.quantityFormula ?? null,
+    costFormula: rule.costFormula,
+    laborFormula: rule.laborFormula ?? null,
+  }),
   formulas: {
     quantity: rule.quantityFormula ?? '',
     cost: rule.costFormula,
     labor: rule.laborFormula ?? '',
   },
 });
+
+export function formulasOf(values: RuleValues): FormulaValues {
+  if (values.template === null) return values.formulas;
+  const built = buildFormulas(values.level, values.template);
+  return {
+    quantity: built.quantityFormula ?? '',
+    cost: built.costFormula,
+    labor: built.laborFormula ?? '',
+  };
+}
 
 export const needsCategory = (level: RuleLevel) =>
   level === 'CATEGORY' || level === 'MATERIAL_TYPE';
@@ -121,13 +144,14 @@ export function toUpdateBody(
 ): UpdateRuleBody {
   requireTargets(values);
   const kinds = formulaKindsFor(values.level);
-  const labor = values.formulas.labor.trim();
+  const formulas = formulasOf(values);
+  const labor = formulas.labor.trim();
   return {
     name: values.name,
     quantityFormula: kinds.includes('quantity')
-      ? values.formulas.quantity.trim()
+      ? formulas.quantity.trim()
       : null,
-    costFormula: values.formulas.cost.trim(),
+    costFormula: formulas.cost.trim(),
     laborFormula: kinds.includes('labor') && labor !== '' ? labor : null,
     baseComponent: values.level === 'OBJECT' && values.baseComponent,
     revision,
@@ -145,7 +169,7 @@ export function toCreateBody(values: RuleValues): CreateRuleBody {
     surface:
       values.level === 'SURFACE' ? (values.surface as RuleSurface) : null,
     name: values.name,
-    costFormula: values.formulas.cost.trim(),
+    costFormula: formulasOf(values).cost.trim(),
     baseComponent: values.level === 'OBJECT' && values.baseComponent,
   };
 }
