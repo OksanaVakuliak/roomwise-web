@@ -1,18 +1,27 @@
 'use client';
 
-import type { RuleLevel } from '@roomwise/calc-engine';
+import { FORMULA_VARIABLES, type RuleLevel } from '@roomwise/calc-engine';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useCallback, useId, useState } from 'react';
 import {
   Banner,
   Button,
+  Checkbox,
   KeyValueGrid,
   NumberField,
   SectionHeader,
+  Select,
 } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import { moneyMinor } from '@/lib/format';
-import type { PreviewSample } from './preview-sample';
+import {
+  BOOLEAN_SAMPLE_VARIABLES,
+  type BooleanSampleKey,
+  ENUM_SAMPLE_VARIABLES,
+  type EnumSampleKey,
+  enumValuesOf,
+  type PreviewSample,
+} from './preview-sample';
 import styles from './RulePreview.module.css';
 import type { FormulaCheck } from './use-formula-check';
 
@@ -72,6 +81,22 @@ const SAMPLE_FIELDS: readonly SampleField[] = [
   },
 ];
 
+const ENUM_KEYS = Object.keys(ENUM_SAMPLE_VARIABLES) as EnumSampleKey[];
+const BOOLEAN_KEYS = Object.keys(
+  BOOLEAN_SAMPLE_VARIABLES,
+) as BooleanSampleKey[];
+
+const FINISH_LABELS: Record<string, string> = {
+  ROUGH: 'finishRough',
+  PRE_FINISH: 'finishPre',
+  LIVED_IN: 'finishLivedIn',
+};
+
+const SCOPE_LABELS: Record<string, string> = {
+  FULL: 'scopeFull',
+  PARTIAL: 'scopePartial',
+};
+
 export function RulePreview({
   level,
   check,
@@ -82,6 +107,7 @@ export function RulePreview({
 }: RulePreviewProps) {
   const t = useTranslations('AdminFormula.preview');
   const tVars = useTranslations('AdminFormula.vars');
+  const tObject = useTranslations('ObjectStep.form');
   const format = useFormatter();
   const locale = useLocale();
   const titleId = useId();
@@ -113,6 +139,33 @@ export function RulePreview({
     onReset();
   }, [onReset]);
 
+  const levelVariables = new Set(
+    FORMULA_VARIABLES[level].map((variable) => variable.name),
+  );
+  const enumVariables = new Set(Object.values(ENUM_SAMPLE_VARIABLES));
+
+  const handleSelect = useCallback(
+    (event: React.ChangeEvent<HTMLSelectElement>) => {
+      const { name, value } = event.currentTarget;
+      onSampleChange({ [name]: value } as Partial<PreviewSample>);
+    },
+    [onSampleChange],
+  );
+
+  const handleCheckbox = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const { name, checked } = event.currentTarget;
+      onSampleChange({ [name]: checked } as Partial<PreviewSample>);
+    },
+    [onSampleChange],
+  );
+
+  const optionLabel = (value: string) => {
+    if (value in FINISH_LABELS) return tObject(FINISH_LABELS[value] as never);
+    if (value in SCOPE_LABELS) return tObject(SCOPE_LABELS[value] as never);
+    return t(`options.${value}` as never);
+  };
+
   const number = (value: number) =>
     format.number(value, { maximumFractionDigits: 3 });
 
@@ -137,12 +190,18 @@ export function RulePreview({
       ].filter((item) => item !== false)
     : [];
 
+  const displayValue = (name: string, value: number | boolean | string) => {
+    if (typeof value === 'number') return number(value);
+    if (typeof value === 'boolean') return value ? t('yes') : t('no');
+    return enumVariables.has(name) ? optionLabel(value) : value;
+  };
+
   const valueItems = preview
     ? [
         ...Object.entries(preview.variables).map(([name, value]) => ({
           key: `var-${name}`,
           label: tVars(`${name}.label` as never),
-          value: typeof value === 'number' ? number(value) : String(value),
+          value: displayValue(name, value),
         })),
         ...Object.entries(preview.coefficients).map(([key, value]) => ({
           key: `coef-${key}`,
@@ -184,6 +243,36 @@ export function RulePreview({
               />
             ),
           )}
+          {ENUM_KEYS.filter((key) =>
+            levelVariables.has(ENUM_SAMPLE_VARIABLES[key]),
+          ).map((key) => (
+            <Select
+              key={key}
+              name={key}
+              label={tVars(`${ENUM_SAMPLE_VARIABLES[key]}.label` as never)}
+              value={sample[key]}
+              onChange={handleSelect}
+            >
+              {enumValuesOf(key).map((value) => (
+                <option key={value} value={value}>
+                  {optionLabel(value)}
+                </option>
+              ))}
+            </Select>
+          ))}
+        </div>
+        <div className={styles.flags}>
+          {BOOLEAN_KEYS.filter((key) =>
+            levelVariables.has(BOOLEAN_SAMPLE_VARIABLES[key]),
+          ).map((key) => (
+            <Checkbox
+              key={key}
+              name={key}
+              label={tVars(`${BOOLEAN_SAMPLE_VARIABLES[key]}.label` as never)}
+              checked={sample[key]}
+              onChange={handleCheckbox}
+            />
+          ))}
         </div>
         <Button onClick={handleReset}>{t('reset')}</Button>
       </fieldset>

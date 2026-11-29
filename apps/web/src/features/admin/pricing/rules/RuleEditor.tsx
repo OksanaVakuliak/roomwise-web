@@ -370,7 +370,6 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
           />
         </div>
         <aside className={styles.side}>
-          <SectionHeader title={t('form.preview')} />
           <RulePreview
             level={values.level}
             check={check}

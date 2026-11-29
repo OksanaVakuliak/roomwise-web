@@ -156,6 +156,20 @@ describe.each(forEachLocale)('FormulaEditor (%s)', (locale) => {
     expect(paletteButton('min()')).toHaveTextContent(t.functions.min.label);
   });
 
+  it('opens the variables group by default and keeps the others closed', async () => {
+    await renderHarness(locale);
+
+    expect(
+      screen.getByRole('button', { name: t.editor.groupVariables }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    for (const title of [t.editor.groupCoefficients, t.editor.groupFunctions]) {
+      expect(screen.getByRole('button', { name: title })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+    }
+  });
+
   it('inserts a palette item into the last focused field', async () => {
     await renderHarness(locale);
 
@@ -365,6 +379,107 @@ describe.each(forEachLocale)('RulePreview (%s)', (locale) => {
     expect(screen.getByLabelText(t.totalArea)).toBeInTheDocument();
     expect(screen.queryByLabelText(t.price)).toBeNull();
     expect(screen.queryByLabelText(t.surfaceArea)).toBeNull();
+  });
+
+  it('exercises an enum variable through a select with human labels', async () => {
+    await renderHarness(locale, 'OBJECT', {
+      cost: "finishLevel == 'LIVED_IN' ? roomsFloorArea * 10 : 0",
+    });
+    const finish = screen.getByLabelText(texts(locale).vars.finishLevel.label);
+    const labels = locale === 'uk' ? 'Чорнова' : 'Rough';
+
+    expect(finish).toHaveValue('ROUGH');
+    expect(within(finish).getByText(labels)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(resultOf(t.amount).getByText(/^\D*0\D*$/)).toBeInTheDocument(),
+    );
+
+    fireEvent.change(finish, { target: { value: 'LIVED_IN' } });
+
+    await waitFor(() =>
+      expect(resultOf(t.amount).getByText(/140/)).toBeInTheDocument(),
+    );
+    expect(
+      JSON.parse(
+        window.sessionStorage.getItem(PREVIEW_SAMPLE_STORAGE_KEY) ?? '{}',
+      ),
+    ).toMatchObject({ finishLevel: 'LIVED_IN' });
+  });
+
+  it('shows enum and boolean values in the used values with labels', async () => {
+    await renderHarness(locale, 'OBJECT', {
+      cost: "balconyTiles && finishLevel == 'ROUGH' ? 100 : 0",
+    });
+    const values = screen.getByRole('heading', { name: t.values })
+      .parentElement as HTMLElement;
+    const yes = locale === 'uk' ? 'Так' : 'Yes';
+    const no = locale === 'uk' ? 'Ні' : 'No';
+
+    await waitFor(() =>
+      expect(within(values).getByText(no)).toBeInTheDocument(),
+    );
+    expect(
+      within(values).getByText(locale === 'uk' ? 'Чорнова' : 'Rough'),
+    ).toBeInTheDocument();
+    expect(within(values).queryByText('ROUGH')).toBeNull();
+
+    fireEvent.click(
+      screen.getByLabelText(texts(locale).vars.balconyTiles.label),
+    );
+
+    await waitFor(() =>
+      expect(within(values).getByText(yes)).toBeInTheDocument(),
+    );
+    expect(resultOf(t.amount).getByText(/100/)).toBeInTheDocument();
+  });
+
+  it('shows the room and product controls only for the levels that have them', async () => {
+    const vars = texts(locale).vars;
+    await renderHarness(locale, 'OBJECT', { cost: 'roomsWallArea' });
+    expect(screen.queryByLabelText(vars.roomType.label)).toBeNull();
+    expect(screen.queryByLabelText(vars.unit.label)).toBeNull();
+    expect(screen.queryByLabelText(vars.heatedFloor.label)).toBeNull();
+    expect(screen.getByLabelText(vars.scope.label)).toBeInTheDocument();
+  });
+
+  it('shows the room, product and object controls for category rules', async () => {
+    const vars = texts(locale).vars;
+    await renderHarness(locale);
+    expect(screen.getByLabelText(vars.roomType.label)).toBeInTheDocument();
+    expect(screen.getByLabelText(vars.unit.label)).toBeInTheDocument();
+    expect(screen.getByLabelText(vars.heatedFloor.label)).toBeInTheDocument();
+    expect(screen.getByLabelText(vars.finishLevel.label)).toBeInTheDocument();
+  });
+
+  it('falls back to the defaults for stored enum and boolean values that are not valid', async () => {
+    window.sessionStorage.setItem(
+      PREVIEW_SAMPLE_STORAGE_KEY,
+      JSON.stringify({
+        lengthM: 6,
+        widthM: 2,
+        heightM: 2.5,
+        priceUsd: 10,
+        wastePercent: 5,
+        surfaceArea: 12,
+        totalAreaSqm: 12,
+        finishLevel: 'GOLD_PLATED',
+        scope: 'PARTIAL',
+        balconyTiles: 'yes',
+      }),
+    );
+
+    await renderHarness(locale, 'OBJECT', { cost: 'roomsWallArea' });
+
+    await waitFor(() => expect(screen.getByLabelText(t.length)).toHaveValue(6));
+    expect(
+      screen.getByLabelText(texts(locale).vars.finishLevel.label),
+    ).toHaveValue('ROUGH');
+    expect(screen.getByLabelText(texts(locale).vars.scope.label)).toHaveValue(
+      'PARTIAL',
+    );
+    expect(
+      screen.getByLabelText(texts(locale).vars.balconyTiles.label),
+    ).not.toBeChecked();
   });
 
   it('reports division by zero and says that saving is blocked', async () => {

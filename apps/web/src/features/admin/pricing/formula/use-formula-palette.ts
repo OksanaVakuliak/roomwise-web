@@ -22,6 +22,7 @@ export function useFormulaPalette(
     return [
       {
         title: t('editor.groupVariables'),
+        defaultOpen: true,
         items: names.map((name) => ({
           token: name,
           label: t(`vars.${name}.label` as never),

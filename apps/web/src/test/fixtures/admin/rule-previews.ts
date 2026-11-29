@@ -20,6 +20,7 @@ const sample: PreviewRuleBody['sample'] = {
   },
   product: { priceCents: 2500, unit: 'SQM', wastePercent: 10 },
   surfaceArea: 14,
+  puttyRequired: false,
   object: {
     scope: 'FULL',
     totalAreaSqm: 14,
