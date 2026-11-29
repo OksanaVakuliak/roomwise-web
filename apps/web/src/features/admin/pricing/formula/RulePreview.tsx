@@ -189,7 +189,10 @@ export function RulePreview({
         })),
         ...Object.entries(preview.coefficients).map(([key, value]) => ({
           key: `coef-${key}`,
-          label: key,
+          label:
+            check.coefficients.find((item) => item.key === key)?.name[
+              locale as 'en' | 'uk'
+            ] ?? key,
           value: number(value),
         })),
       ]
