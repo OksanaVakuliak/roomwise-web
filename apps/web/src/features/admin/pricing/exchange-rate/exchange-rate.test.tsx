@@ -104,7 +104,15 @@ describe.each(forEachLocale)('ExchangeRate (%s)', (locale) => {
   it('rejects an invalid manual rate without calling the API', async () => {
     renderPage(locale, makeNbuExchangeRate());
     const input = await screen.findByLabelText(t.form.label);
-    for (const bad of ['', '0', 'abc', '41.12345', '-3']) {
+    for (const bad of [
+      '',
+      '0',
+      'abc',
+      '41.12345',
+      '-3',
+      '123456789',
+      '123456789.5',
+    ]) {
       fireEvent.change(input, { target: { value: bad } });
       fireEvent.click(screen.getByRole('button', { name: t.form.submit }));
       expect(await screen.findByText(t.form.invalid)).toBeInTheDocument();
@@ -127,6 +135,45 @@ describe.each(forEachLocale)('ExchangeRate (%s)', (locale) => {
     expect(
       await screen.findByRole('button', { name: t.cancel.button }),
     ).toBeInTheDocument();
+  });
+
+  it('disables both actions while setting a manual rate', async () => {
+    renderPage(locale, makeManualExchangeRate());
+    put.mockReturnValue(new Promise(() => undefined));
+    const input = await screen.findByLabelText(t.form.label);
+    fireEvent.change(input, { target: { value: '42' } });
+    fireEvent.click(screen.getByRole('button', { name: t.form.submit }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: t.cancel.button }),
+      ).toBeDisabled(),
+    );
+    expect(
+      screen.getByRole('button', { name: new RegExp(t.form.submit) }),
+    ).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('disables setting a manual rate while cancelling it', async () => {
+    renderPage(locale, makeManualExchangeRate());
+    del.mockReturnValue(new Promise(() => undefined));
+    fireEvent.click(
+      await screen.findByRole('button', { name: t.cancel.button }),
+    );
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: t.cancel.confirm,
+      }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: t.form.submit }),
+      ).toBeDisabled(),
+    );
+    expect(
+      screen.getByRole('button', { name: t.cancel.button }),
+    ).toBeDisabled();
   });
 
   it('cancels the manual rate only after confirmation', async () => {

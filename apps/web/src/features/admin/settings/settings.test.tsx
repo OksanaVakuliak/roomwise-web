@@ -137,6 +137,25 @@ describe.each(forEachLocale)('AdminSettings (%s)', (locale) => {
     expect(patch).not.toHaveBeenCalled();
   });
 
+  it('shows the server error under the field', async () => {
+    renderPage(locale);
+    patch.mockResolvedValue(
+      failure(
+        makeAdminFailure(400, 'VALIDATION_FAILED', {
+          fields: [{ path: 'calculationValidityDays', code: 'INVALID_VALUE' }],
+        }),
+      ),
+    );
+    const input = await screen.findByLabelText(new RegExp(t.validity.label));
+    fireEvent.change(input, { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    expect(
+      await screen.findByText(catalog.AdminErrors.field.INVALID_VALUE),
+    ).toBeInTheDocument();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('saves the term with the revision', async () => {
     const settings = makeAdminSettings();
     renderPage(locale, makeAdminMe(), settings);

@@ -63,12 +63,12 @@ export function FormulaEditor({
   }, []);
 
   const handleInsert = useCallback(
-    (token: string) => {
+    (token: string, caretBack?: number) => {
       const target =
         lastFocused.current && check.kinds.includes(lastFocused.current)
           ? lastFocused.current
-          : check.kinds[0];
-      handles.current[target]?.insert(token);
+          : 'cost';
+      handles.current[target]?.insert(token, caretBack);
     },
     [check.kinds],
   );

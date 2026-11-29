@@ -6,6 +6,7 @@ export type FormulaPaletteItem = {
   token: string;
   label: string;
   hint: string;
+  caretBack?: number;
 };
 
 export type FormulaPaletteGroup = {
@@ -15,7 +16,7 @@ export type FormulaPaletteGroup = {
 
 export type FormulaPaletteProps = {
   groups: FormulaPaletteGroup[];
-  onInsert: (token: string) => void;
+  onInsert: (token: string, caretBack?: number) => void;
   className?: string;
 };
 
@@ -32,8 +33,13 @@ export function FormulaPalette({
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
-      const { token } = event.currentTarget.dataset;
-      if (token !== undefined) onInsert(token);
+      const { token, caretBack } = event.currentTarget.dataset;
+      if (token !== undefined) {
+        onInsert(
+          token,
+          caretBack === undefined ? undefined : Number(caretBack),
+        );
+      }
     },
     [onInsert],
   );
@@ -60,6 +66,7 @@ export function FormulaPalette({
                     aria-describedby={`${titleId}-${itemIndex}`}
                     onMouseDown={keepFocus}
                     data-token={item.token}
+                    data-caret-back={item.caretBack}
                     onClick={handleClick}
                   >
                     <span className={styles.label}>{item.label}</span>

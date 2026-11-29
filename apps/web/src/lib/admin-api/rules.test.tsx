@@ -202,7 +202,7 @@ describe('rules', () => {
   it('validates formulas without a write gate', async () => {
     const data = {
       valid: true,
-      coefficientKeys: ['LABOR_PER_SQM'],
+      coefficientKeys: ['labor_per_sqm'],
       errors: [],
     };
     post.mockResolvedValue({ data, response: { status: 200 } });

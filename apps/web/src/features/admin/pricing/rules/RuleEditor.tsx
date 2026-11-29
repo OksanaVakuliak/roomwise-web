@@ -2,7 +2,7 @@
 
 import type { FormulaKind, RuleLevel } from '@roomwise/calc-engine';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { type ChangeEvent, useCallback, useState } from 'react';
+import { type ChangeEvent, useCallback, useEffect, useState } from 'react';
 import {
   Banner,
   Checkbox,
@@ -113,7 +113,12 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
     values: values.formulas,
     sample,
   });
-  const { checkOnServer } = check;
+  const { checkOnServer, applyServerErrors } = check;
+  const formError = form.error;
+
+  useEffect(() => {
+    if (formError?.kind === 'formula') applyServerErrors(formError.errors);
+  }, [formError, applyServerErrors]);
 
   const persist = useCallback(
     async (current: RuleValues, revision: string | null) => {

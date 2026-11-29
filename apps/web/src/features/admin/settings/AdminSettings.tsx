@@ -214,7 +214,11 @@ function SettingsEditor({ settings }: EditorProps) {
           step={1}
           value={values.calculationValidityDays}
           disabled={!can.allowed}
-          error={invalid ? t('validity.invalid') : undefined}
+          error={
+            invalid
+              ? t('validity.invalid')
+              : form.errors.calculationValidityDays
+          }
           onChange={onChange}
         />
         {can.allowed ? (

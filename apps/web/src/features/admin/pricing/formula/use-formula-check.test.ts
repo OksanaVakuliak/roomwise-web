@@ -4,7 +4,11 @@ import { createElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/lib/api/client';
 import { resetWarmup, useWarmup } from '@/lib/warmup';
-import { makeAdminCoefficients } from '@/test/fixtures/admin/coefficients';
+import {
+  makeAdminCoefficient,
+  makeAdminCoefficients,
+} from '@/test/fixtures/admin/coefficients';
+import { adminUuid } from '@/test/fixtures/admin/ids';
 import { makeRulePreviewCases } from '@/test/fixtures/admin/rule-previews';
 import { createTestQueryClient } from '@/test/render-with-providers';
 import {
@@ -76,7 +80,7 @@ beforeEach(() => {
 describe('useFormulaCheck', () => {
   it('allows saving valid formulas', async () => {
     const { result } = await setup(
-      categoryInput({ labor: 'quantity * coef.LABOR_PER_SQM' }),
+      categoryInput({ labor: 'quantity * coef.labor_per_sqm' }),
     );
 
     expect(result.current.errors).toEqual({
@@ -91,7 +95,7 @@ describe('useFormulaCheck', () => {
   it('shows only the formulas that the level has', async () => {
     const { result } = await setup({
       level: 'SURFACE',
-      values: formulas({ cost: 'surfaceArea * coef.PUTTY_LAYERS' }),
+      values: formulas({ cost: 'surfaceArea * coef.putty_layers' }),
       sample: DEFAULT_PREVIEW_SAMPLE,
     });
 
@@ -123,7 +127,7 @@ describe('useFormulaCheck', () => {
     const { result } = await setup(
       categoryInput({
         quantity: 'rond(floorArea)',
-        labor: 'quantity * coef.LABOR_PER_SQN',
+        labor: 'quantity * coef.labor_per_sqn',
       }),
     );
 
@@ -133,7 +137,7 @@ describe('useFormulaCheck', () => {
     });
     expect(result.current.errors.labor[0]).toMatchObject({
       code: 'UNKNOWN_COEFFICIENT',
-      params: { key: 'LABOR_PER_SQN', suggestion: 'LABOR_PER_SQM' },
+      params: { key: 'labor_per_sqn', suggestion: 'labor_per_sqm' },
     });
   });
 
@@ -187,6 +191,69 @@ describe('useFormulaCheck', () => {
     rerender(categoryInput({ cost: 'quantity * price + 1' }));
     expect(result.current.errors.cost).toEqual([]);
     expect(result.current.canSave).toBe(true);
+  });
+
+  it('drops a server unknown-coefficient error once the coefficient exists', async () => {
+    const { result } = await setup(
+      categoryInput({ cost: 'quantity * coef.later_added' }),
+    );
+    const [clientError] = result.current.errors.cost;
+    expect(clientError.code).toBe('UNKNOWN_COEFFICIENT');
+    post.mockResolvedValueOnce(
+      ok({
+        valid: false,
+        coefficientKeys: [],
+        errors: [{ formula: 'cost', ...clientError }],
+      }),
+    );
+    await act(async () => {
+      await result.current.checkOnServer();
+    });
+    expect(result.current.canSave).toBe(false);
+
+    const base = makeAdminCoefficients();
+    get.mockImplementation((path: string) =>
+      path === coefficientsUrl
+        ? Promise.resolve(
+            ok({
+              ...base,
+              items: [
+                ...base.items,
+                makeAdminCoefficient({
+                  id: adminUuid(991),
+                  key: 'later_added',
+                }),
+              ],
+            }),
+          )
+        : Promise.reject(new Error(`unexpected GET ${path}`)),
+    );
+    await act(async () => {
+      result.current.retryCoefficients();
+    });
+
+    await waitFor(() => expect(result.current.errors.cost).toEqual([]));
+    expect(result.current.canSave).toBe(true);
+  });
+
+  it('shows errors that the server returned when saving and shifts them for whitespace', async () => {
+    const { result, rerender } = await setup(
+      categoryInput({ cost: '\n  quantity * price ' }),
+    );
+
+    act(() => {
+      result.current.applyServerErrors([
+        { formula: 'cost', code: 'FORMULA_SYNTAX', position: 3, length: 1 },
+      ]);
+    });
+
+    expect(result.current.errors.cost).toEqual([
+      { code: 'FORMULA_SYNTAX', position: 6, length: 1 },
+    ]);
+    expect(result.current.canSave).toBe(false);
+
+    rerender(categoryInput({ cost: 'quantity * price' }));
+    expect(result.current.errors.cost).toEqual([]);
   });
 
   it('sends trimmed formulas and keeps server error positions aligned with the field', async () => {

@@ -40,6 +40,7 @@ export function useFormulaPalette(
         title: t('editor.groupFunctions'),
         items: [...FORMULA_FUNCTION_TABLE.keys()].map((name) => ({
           token: `${name}()`,
+          caretBack: 1,
           label: t(`functions.${name}.label` as never),
           hint: t(`functions.${name}.hint` as never),
         })),

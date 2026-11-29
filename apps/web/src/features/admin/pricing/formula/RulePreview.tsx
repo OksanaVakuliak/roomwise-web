@@ -39,14 +39,13 @@ type SampleField = {
   levels: readonly RuleLevel[];
 };
 
-const ROOM_LEVELS = ['CATEGORY', 'MATERIAL_TYPE', 'SURFACE'] as const;
 const PRODUCT_LEVELS = ['CATEGORY', 'MATERIAL_TYPE'] as const;
 const ALL_LEVELS = ['OBJECT', 'CATEGORY', 'MATERIAL_TYPE', 'SURFACE'] as const;
 
 const SAMPLE_FIELDS: readonly SampleField[] = [
-  { key: 'lengthM', label: 'length', unit: 'unitMeters', levels: ROOM_LEVELS },
-  { key: 'widthM', label: 'width', unit: 'unitMeters', levels: ROOM_LEVELS },
-  { key: 'heightM', label: 'height', unit: 'unitMeters', levels: ROOM_LEVELS },
+  { key: 'lengthM', label: 'length', unit: 'unitMeters', levels: ALL_LEVELS },
+  { key: 'widthM', label: 'width', unit: 'unitMeters', levels: ALL_LEVELS },
+  { key: 'heightM', label: 'height', unit: 'unitMeters', levels: ALL_LEVELS },
   {
     key: 'priceUsd',
     label: 'price',

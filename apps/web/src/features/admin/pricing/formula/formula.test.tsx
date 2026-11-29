@@ -84,7 +84,7 @@ async function renderHarness(
   );
   await screen.findByRole(
     'button',
-    { name: /coef\.LABOR_PER_SQM/ },
+    { name: /coef\.labor_per_sqm/ },
     { timeout: 5000 },
   );
   return view;
@@ -141,7 +141,7 @@ describe.each(forEachLocale)('FormulaEditor (%s)', (locale) => {
     expect(paletteButton('floorArea')).toHaveTextContent(
       t.vars.floorArea.label,
     );
-    expect(paletteButton('coef.PUTTY_LAYERS')).toBeInTheDocument();
+    expect(paletteButton('coef.putty_layers')).toBeInTheDocument();
     expect(paletteButton('min()')).toHaveTextContent(t.functions.min.label);
   });
 
@@ -149,14 +149,33 @@ describe.each(forEachLocale)('FormulaEditor (%s)', (locale) => {
     await renderHarness(locale);
 
     fireEvent.focus(field(t.editor.labor));
-    fireEvent.click(paletteButton('coef.LABOR_PER_SQM'));
-    expect(field(t.editor.labor)).toHaveValue('coef.LABOR_PER_SQM');
+    fireEvent.click(paletteButton('coef.labor_per_sqm'));
+    expect(field(t.editor.labor)).toHaveValue('coef.labor_per_sqm');
     expect(field(t.editor.cost)).toHaveValue('quantity * price');
 
     fireEvent.focus(field(t.editor.quantity));
     fireEvent.click(paletteButton('width'));
     expect(field(t.editor.quantity)).toHaveValue('floorAreawidth');
-    expect(field(t.editor.labor)).toHaveValue('coef.LABOR_PER_SQM');
+    expect(field(t.editor.labor)).toHaveValue('coef.labor_per_sqm');
+  });
+
+  it('inserts into the cost field when no field was focused', async () => {
+    await renderHarness(locale);
+
+    fireEvent.click(paletteButton('quantity'));
+    expect(field(t.editor.cost)).toHaveValue('quantity * pricequantity');
+    expect(field(t.editor.quantity)).toHaveValue('floorArea');
+  });
+
+  it('puts the caret between the parentheses of an inserted function', async () => {
+    await renderHarness(locale);
+
+    const cost = field(t.editor.cost) as HTMLInputElement;
+    fireEvent.focus(cost);
+    cost.setSelectionRange(cost.value.length, cost.value.length);
+    fireEvent.click(paletteButton('min()'));
+    expect(cost).toHaveValue('quantity * pricemin()');
+    expect(cost.selectionStart).toBe('quantity * pricemin('.length);
   });
 
   it('shows a localized error with the nearest name and blocks saving', async () => {
@@ -291,6 +310,17 @@ describe.each(forEachLocale)('RulePreview (%s)', (locale) => {
 
     expect(screen.getByLabelText(t.surfaceArea)).toBeInTheDocument();
     expect(screen.queryByLabelText(t.price)).toBeNull();
+  });
+
+  it('shows the room size fields for object rules', async () => {
+    await renderHarness(locale, 'OBJECT', { cost: 'roomsWallArea * 2' });
+
+    expect(screen.getByLabelText(t.length)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.width)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.height)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.totalArea)).toBeInTheDocument();
+    expect(screen.queryByLabelText(t.price)).toBeNull();
+    expect(screen.queryByLabelText(t.surfaceArea)).toBeNull();
   });
 
   it('reports division by zero and says that saving is blocked', async () => {

@@ -17,7 +17,7 @@ import { FormField } from '../FormField/FormField';
 import styles from './FormulaField.module.css';
 
 export type FormulaFieldHandle = {
-  insert: (token: string) => void;
+  insert: (token: string, caretBack?: number) => void;
 };
 
 export type FormulaFieldProps = {
@@ -61,11 +61,11 @@ export function FormulaField({
   useImperativeHandle(
     onInsertRef,
     () => ({
-      insert(token) {
+      insert(token, caretBack = 0) {
         const input = inputRef.current;
         const start = input?.selectionStart ?? value.length;
         const end = input?.selectionEnd ?? start;
-        pendingCaret.current = start + token.length;
+        pendingCaret.current = start + token.length - caretBack;
         onChange(value.slice(0, start) + token + value.slice(end));
       },
     }),

@@ -664,7 +664,10 @@ const roomTypeView = (
 
 const formulaKeys = (item: AdminRule) =>
   [item.quantityFormula, item.costFormula, item.laborFormula].flatMap(
-    (formula) => formula?.match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g) ?? [],
+    (formula) =>
+      [...(formula?.matchAll(/\bcoef\.([a-z][a-z0-9_]*)/g) ?? [])].map(
+        (match) => match[1],
+      ),
   );
 
 const coefficientKeysOf = (item: AdminRule, state: AdminState) => {
@@ -1091,10 +1094,8 @@ const pricingRoutes = (): Route[] => [
               length: 0,
             });
           }
-          for (const match of formula.matchAll(
-            /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g,
-          )) {
-            known.add(match[0]);
+          for (const match of formula.matchAll(/\bcoef\.([a-z][a-z0-9_]*)/g)) {
+            known.add(match[1]);
           }
           return found;
         },

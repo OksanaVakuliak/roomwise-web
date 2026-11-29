@@ -29,7 +29,7 @@ import { rateDate } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import styles from './ExchangeRate.module.css';
 
-const RATE_PATTERN = /^\d+(?:[.,]\d{1,4})?$/;
+const RATE_PATTERN = /^\d{1,8}(?:[.,]\d{1,4})?$/;
 
 const normalize = (raw: string) => raw.trim().replace(',', '.');
 
@@ -101,6 +101,7 @@ export function ExchangeRate() {
   );
 
   const status = query.data;
+  const busy = setManual.isPending || clearManual.isPending;
 
   const items = useMemo<KeyValueItem[]>(() => {
     if (!status) return [];
@@ -210,17 +211,14 @@ export function ExchangeRate() {
           <Button
             type="submit"
             kind="fill"
+            disabled={clearManual.isPending}
             loading={setManual.isPending}
             loadingLabel={t('form.submitting')}
           >
             {t('form.submit')}
           </Button>
           {status.manual ? (
-            <Button
-              kind="outline"
-              disabled={clearManual.isPending}
-              onClick={openConfirm}
-            >
+            <Button kind="outline" disabled={busy} onClick={openConfirm}>
               {t('cancel.button')}
             </Button>
           ) : null}

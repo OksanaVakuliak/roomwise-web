@@ -46,8 +46,13 @@ const fail = (fields: FieldFailure[]) =>
     error: { code: 'VALIDATION_FAILED', fields },
   });
 
+const stripTrailingZeros = (text: string) =>
+  /^\d+[.,]\d+$/.test(text)
+    ? text.replace(/0+$/, '').replace(/[.,]$/, '')
+    : text;
+
 function checkValue(raw: string): number | FieldFailure {
-  const text = raw.trim();
+  const text = stripTrailingZeros(raw.trim());
   if (/^-\d+(?:[.,]\d+)?$/.test(text)) {
     return { path: 'value', code: 'TOO_SMALL', params: { min: 0 } };
   }

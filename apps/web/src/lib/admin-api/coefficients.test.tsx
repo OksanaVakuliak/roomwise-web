@@ -109,7 +109,7 @@ describe('coefficients', () => {
       () => useCoefficient(adminIds.coefficients.puttyLayers),
       { wrapper },
     );
-    await waitFor(() => expect(result.current.data?.key).toBe('PUTTY_LAYERS'));
+    await waitFor(() => expect(result.current.data?.key).toBe('putty_layers'));
   });
 
   it('does not fetch a coefficient without an id', () => {

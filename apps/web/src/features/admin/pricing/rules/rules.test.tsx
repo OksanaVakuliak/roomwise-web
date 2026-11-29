@@ -298,7 +298,7 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
   const waitForCoefficients = () =>
     waitFor(() =>
       expect(
-        screen.getByRole('button', { name: /coef\.LABOR_PER_SQM/ }),
+        screen.getByRole('button', { name: /coef\.labor_per_sqm/ }),
       ).toBeInTheDocument(),
     );
 
@@ -551,6 +551,41 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
       quantityFormula: 'floorArea',
       costFormula: 'quantity * price',
     });
+  });
+
+  it('marks the field when saving fails with a formula error from the server', async () => {
+    post.mockResolvedValue(validResponse);
+    patch.mockResolvedValue(
+      failure(
+        makeAdminFailure(422, 'FORMULA_INVALID', {
+          params: {
+            errors: [
+              {
+                formula: 'cost',
+                code: 'FORMULA_SYNTAX',
+                position: 2,
+                length: 1,
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    renderRule(makeAdminRule().id);
+    const name = await screen.findByLabelText(nameLabel('en'));
+    await waitForCoefficients();
+    fireEvent.change(name, { target: { value: 'Laminate v2' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(formula.editor.cost)).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      ),
+    );
+    expect(
+      screen.getByRole('button', { name: formula.editor.goToError }),
+    ).toBeInTheDocument();
   });
 
   it('shows a general error when the server rejects the formulas without details', async () => {

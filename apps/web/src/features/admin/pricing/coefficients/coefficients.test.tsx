@@ -461,6 +461,13 @@ describe('coefficient value validation', () => {
     expect(outcome({ value: '7,5' })).toBe(7.5);
   });
 
+  it('ignores trailing zeros after the fourth decimal', () => {
+    expect(outcome({ value: '2.50000' })).toBe(2.5);
+    expect(outcome({ value: '1.00000' })).toBe(1);
+    expect(outcome({ value: '3,120000' })).toBe(3.12);
+    expect(outcome({ value: '1.234500' })).toBe(1.2345);
+  });
+
   it('rejects too many decimals, negatives and out of range values', () => {
     expect(outcome({ value: '1.23456' })).toEqual(['value:NOT_MULTIPLE_OF']);
     expect(outcome({ value: '-1' })).toEqual(['value:TOO_SMALL']);

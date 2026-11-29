@@ -65,15 +65,15 @@ test.describe('formula editor', () => {
     for (let step = 0; step < 'floorArea'.length; step += 1) {
       await quantity.press('ArrowRight');
     }
-    await page.getByRole('button', { name: /coef\.LABOR_PER_SQM$/ }).click();
+    await page.getByRole('button', { name: /coef\.labor_per_sqm$/ }).click();
 
-    await expect(quantity).toHaveValue('floorAreacoef.LABOR_PER_SQM + 1');
+    await expect(quantity).toHaveValue('floorAreacoef.labor_per_sqm + 1');
     await expect(quantity).toBeFocused();
     expect(
       await quantity.evaluate(
         (input: HTMLInputElement) => input.selectionStart,
       ),
-    ).toBe('floorAreacoef.LABOR_PER_SQM'.length);
+    ).toBe('floorAreacoef.labor_per_sqm'.length);
   });
 
   test('previews the result for the default sample', async ({ page }) => {

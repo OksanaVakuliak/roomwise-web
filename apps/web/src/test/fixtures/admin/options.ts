@@ -29,7 +29,7 @@ export function makeAdminOption(
       adminIds.roomTypes.KITCHEN,
       adminIds.roomTypes.HALLWAY,
     ],
-    priceCoefficientKeys: ['HEATED_FLOOR_PER_SQM'],
+    priceCoefficientKeys: ['heated_floor_per_sqm'],
     scopes: ['FULL', 'PARTIAL'],
     sortOrder: 0,
     status: 'PUBLISHED',

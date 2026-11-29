@@ -19,7 +19,14 @@ const groups: FormulaPaletteGroup[] = [
   },
   {
     title: 'Functions',
-    items: [{ token: 'ceil()', label: 'Round up', hint: 'Next integer' }],
+    items: [
+      {
+        token: 'ceil()',
+        label: 'Round up',
+        hint: 'Next integer',
+        caretBack: 1,
+      },
+    ],
   },
 ];
 
@@ -27,7 +34,8 @@ function Harness({ initial }: { initial: string }) {
   const [value, setValue] = useState(initial);
   const handle = useRef<FormulaFieldHandle>(null);
   const insert = useCallback(
-    (token: string) => handle.current?.insert(token),
+    (token: string, caretBack?: number) =>
+      handle.current?.insert(token, caretBack),
     [],
   );
   return (
@@ -62,7 +70,25 @@ describe('FormulaPalette', () => {
     const onInsert = vi.fn();
     renderWithProviders(<FormulaPalette groups={groups} onInsert={onInsert} />);
     fireEvent.click(screen.getByRole('button', { name: /Wall area/ }));
-    expect(onInsert).toHaveBeenCalledWith('wallArea');
+    expect(onInsert).toHaveBeenCalledWith('wallArea', undefined);
+  });
+
+  it('reports the caret offset of an item that has one', () => {
+    const onInsert = vi.fn();
+    renderWithProviders(<FormulaPalette groups={groups} onInsert={onInsert} />);
+    fireEvent.click(screen.getByRole('button', { name: /Round up/ }));
+    expect(onInsert).toHaveBeenCalledWith('ceil()', 1);
+  });
+
+  it('puts the caret between the parentheses of an inserted function', () => {
+    renderWithProviders(<Harness initial="a + b" />);
+    const input = screen.getByLabelText<HTMLInputElement>('Formula');
+    input.focus();
+    input.setSelectionRange(5, 5);
+    fireEvent.click(screen.getByRole('button', { name: /Round up/ }));
+    expect(input).toHaveValue('a + bceil()');
+    expect(input.selectionStart).toBe('a + bceil('.length);
+    expect(input.selectionEnd).toBe('a + bceil('.length);
   });
 
   it('inserts the token at the caret of the field and restores focus', () => {

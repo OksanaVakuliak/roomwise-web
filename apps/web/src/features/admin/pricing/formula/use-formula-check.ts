@@ -14,6 +14,7 @@ import {
   type AdminCoefficient,
   useCoefficients,
 } from '@/lib/admin-api/coefficients';
+import type { FormulaError as ServerFormulaError } from '@/lib/admin-api/errors';
 import { useValidateFormulas } from '@/lib/admin-api/rules';
 import {
   type FormulaValues,
@@ -45,6 +46,7 @@ export type FormulaCheck = {
   checking: boolean;
   serverRejected: boolean;
   checkOnServer: () => Promise<boolean>;
+  applyServerErrors: (errors: readonly ServerFormulaError[]) => void;
 };
 
 const NO_COEFFICIENTS: AdminCoefficient[] = [];
@@ -55,6 +57,21 @@ function emptyErrors(): FormulaErrors {
 
 function errorKey(error: FormulaError) {
   return `${error.code}:${error.position}:${error.length}`;
+}
+
+function placeServerErrors(
+  errors: readonly ServerFormulaError[],
+  values: FormulaValues,
+) {
+  const placed = emptyErrors();
+  for (const { formula, ...error } of errors) {
+    const shift = values[formula].length - values[formula].trimStart().length;
+    placed[formula].push({
+      ...error,
+      position: error.position + shift,
+    } as FormulaError);
+  }
+  return placed;
 }
 
 function mergeErrors(client: FormulaError[], server: FormulaError[]) {
@@ -127,7 +144,11 @@ export function useFormulaCheck({
     () => coefficients.map((coefficient) => coefficient.key),
     [coefficients],
   );
-  const snapshot = JSON.stringify([level, kinds.map((kind) => values[kind])]);
+  const snapshot = JSON.stringify([
+    level,
+    kinds.map((kind) => values[kind]),
+    coefficientKeys,
+  ]);
 
   const clientErrors = useMemo(() => {
     const result = emptyErrors();
@@ -204,14 +225,7 @@ export function useFormulaCheck({
       costFormula: values.cost.trim(),
       laborFormula: kinds.includes('labor') && labor !== '' ? labor : null,
     });
-    const fromServer = emptyErrors();
-    for (const { formula, ...error } of result.errors) {
-      const shift = values[formula].length - values[formula].trimStart().length;
-      fromServer[formula].push({
-        ...error,
-        position: error.position + shift,
-      } as FormulaError);
-    }
+    const fromServer = placeServerErrors(result.errors, values);
     setServerResult({ snapshot, errors: fromServer });
     const passed =
       result.valid &&
@@ -223,6 +237,14 @@ export function useFormulaCheck({
     setRejectedSnapshot(!passed && !shown ? snapshot : null);
     return passed;
   }, [level, kinds, values, snapshot, clientErrors, mutateAsync]);
+
+  const applyServerErrors = useCallback(
+    (errors: readonly ServerFormulaError[]) => {
+      setServerResult({ snapshot, errors: placeServerErrors(errors, values) });
+      setRejectedSnapshot(null);
+    },
+    [snapshot, values],
+  );
 
   const retryCoefficients = useCallback(() => void refetch(), [refetch]);
 
@@ -239,5 +261,6 @@ export function useFormulaCheck({
     checking: isPending,
     serverRejected: rejectedSnapshot === snapshot,
     checkOnServer,
+    applyServerErrors,
   };
 }
