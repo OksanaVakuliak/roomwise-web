@@ -189,6 +189,58 @@ describe('useFormulaCheck', () => {
     expect(result.current.canSave).toBe(true);
   });
 
+  it('sends trimmed formulas and keeps server error positions aligned with the field', async () => {
+    const { result } = await setup(
+      categoryInput({
+        quantity: '  floorArea ',
+        cost: '\n  quantity * price ',
+      }),
+    );
+    post.mockResolvedValueOnce(
+      ok({
+        valid: false,
+        coefficientKeys: [],
+        errors: [
+          { formula: 'cost', code: 'FORMULA_SYNTAX', position: 3, length: 1 },
+        ],
+      }),
+    );
+
+    await act(async () => {
+      await result.current.checkOnServer();
+    });
+
+    expect(post).toHaveBeenCalledWith(validateUrl, {
+      body: {
+        level: 'CATEGORY',
+        quantityFormula: 'floorArea',
+        costFormula: 'quantity * price',
+        laborFormula: null,
+      },
+    });
+    expect(result.current.errors.cost[0]).toMatchObject({ position: 6 });
+  });
+
+  it('reports a general rejection when the server refuses without a visible error', async () => {
+    const { result, rerender } = await setup(
+      categoryInput({ cost: 'quantity * price' }),
+    );
+    post.mockResolvedValueOnce(
+      ok({ valid: false, coefficientKeys: [], errors: [] }),
+    );
+
+    let valid: boolean | undefined;
+    await act(async () => {
+      valid = await result.current.checkOnServer();
+    });
+
+    expect(valid).toBe(false);
+    expect(result.current.serverRejected).toBe(true);
+
+    rerender(categoryInput({ cost: 'quantity * price + 1' }));
+    expect(result.current.serverRejected).toBe(false);
+  });
+
   it('does not repeat an error that both the client and the server found', async () => {
     const { result } = await setup(categoryInput({ cost: 'quantity * prise' }));
     post.mockResolvedValueOnce(

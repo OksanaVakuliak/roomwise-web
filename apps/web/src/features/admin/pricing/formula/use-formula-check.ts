@@ -43,6 +43,7 @@ export type FormulaCheck = {
   complete: boolean;
   canSave: boolean;
   checking: boolean;
+  serverRejected: boolean;
   checkOnServer: () => Promise<boolean>;
 };
 
@@ -116,6 +117,8 @@ export function useFormulaCheck({
     errors: FormulaErrors;
   } | null>(null);
 
+  const [rejectedSnapshot, setRejectedSnapshot] = useState<string | null>(null);
+
   const coefficients = query.data ?? NO_COEFFICIENTS;
   const coefficientsStatus: CoefficientsStatus =
     query.data !== undefined ? 'ready' : query.isError ? 'error' : 'loading';
@@ -168,8 +171,10 @@ export function useFormulaCheck({
     const labor = values.labor.trim();
     return previewRule({
       level,
-      quantityFormula: kinds.includes('quantity') ? values.quantity : null,
-      costFormula: values.cost,
+      quantityFormula: kinds.includes('quantity')
+        ? values.quantity.trim()
+        : null,
+      costFormula: values.cost.trim(),
       laborFormula: kinds.includes('labor') && labor !== '' ? labor : null,
       coefficients: Object.fromEntries(
         coefficients.map(({ key, value }) => [key, value]),
@@ -193,20 +198,30 @@ export function useFormulaCheck({
     const labor = values.labor.trim();
     const result = await mutateAsync({
       level,
-      quantityFormula: kinds.includes('quantity') ? values.quantity : null,
-      costFormula: values.cost,
+      quantityFormula: kinds.includes('quantity')
+        ? values.quantity.trim()
+        : null,
+      costFormula: values.cost.trim(),
       laborFormula: kinds.includes('labor') && labor !== '' ? labor : null,
     });
     const fromServer = emptyErrors();
     for (const { formula, ...error } of result.errors) {
-      fromServer[formula].push(error as FormulaError);
+      const shift = values[formula].length - values[formula].trimStart().length;
+      fromServer[formula].push({
+        ...error,
+        position: error.position + shift,
+      } as FormulaError);
     }
     setServerResult({ snapshot, errors: fromServer });
-    return (
+    const passed =
       result.valid &&
       result.errors.length === 0 &&
-      kinds.every((kind) => clientErrors[kind].length === 0)
+      kinds.every((kind) => clientErrors[kind].length === 0);
+    const shown = kinds.some(
+      (kind) => fromServer[kind].length > 0 || clientErrors[kind].length > 0,
     );
+    setRejectedSnapshot(!passed && !shown ? snapshot : null);
+    return passed;
   }, [level, kinds, values, snapshot, clientErrors, mutateAsync]);
 
   const retryCoefficients = useCallback(() => void refetch(), [refetch]);
@@ -222,6 +237,7 @@ export function useFormulaCheck({
     complete,
     canSave: ready && complete && !hasErrors && previewProblem === null,
     checking: isPending,
+    serverRejected: rejectedSnapshot === snapshot,
     checkOnServer,
   };
 }

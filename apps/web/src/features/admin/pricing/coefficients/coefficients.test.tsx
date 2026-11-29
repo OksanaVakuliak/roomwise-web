@@ -3,6 +3,7 @@ import type { Locale } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminSessionProvider } from '@/features/admin/session';
 import { api } from '@/lib/api/client';
+import { ApiRequestError } from '@/lib/api/request-error';
 import { toast, useToasts } from '@/lib/toast';
 import { resetWarmup, useWarmup } from '@/lib/warmup';
 import { axe } from '@/test/axe';
@@ -20,6 +21,11 @@ import {
 } from '@/test/render-with-providers';
 import en from '../../../../../messages/en.json';
 import uk from '../../../../../messages/uk.json';
+import {
+  type CoefficientValues,
+  emptyValues,
+  validate,
+} from './coefficient-values';
 import { CoefficientForm, CoefficientList } from './index';
 
 vi.setConfig({ testTimeout: 15_000 });
@@ -205,9 +211,7 @@ describe.each(forEachLocale)('CoefficientForm (%s)', (locale) => {
     expect(
       await screen.findByText(errors.field.INVALID_FORMAT),
     ).toBeInTheDocument();
-    expect(screen.getAllByText(errors.field.TRANSLATION_MISSING)).toHaveLength(
-      2,
-    );
+    expect(screen.getAllByText(errors.field.INVALID_TYPE)).toHaveLength(2);
     expect(screen.getByText(errors.field.NOT_MULTIPLE_OF)).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
 
@@ -431,5 +435,43 @@ describe.each(forEachLocale)('CoefficientForm (%s)', (locale) => {
         name: t.editTitle.replace('{name}', labor.name[lang]),
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('coefficient value validation', () => {
+  const base = {
+    ...emptyValues,
+    key: 'tile_waste',
+    name: { en: 'Tile', uk: 'Плитка' },
+  };
+  const outcome = (patch: Partial<CoefficientValues>) => {
+    try {
+      return validate({ ...base, ...patch }, false);
+    } catch (failure) {
+      const { fields } = (failure as ApiRequestError).apiError as {
+        fields?: { path: string; code: string }[];
+      };
+      return fields?.map((field) => `${field.path}:${field.code}`);
+    }
+  };
+
+  it('accepts large values with four decimals', () => {
+    expect(outcome({ value: '9559087.8996' })).toBe(9559087.8996);
+    expect(outcome({ value: '99999999.9999' })).toBe(99999999.9999);
+    expect(outcome({ value: '7,5' })).toBe(7.5);
+  });
+
+  it('rejects too many decimals, negatives and out of range values', () => {
+    expect(outcome({ value: '1.23456' })).toEqual(['value:NOT_MULTIPLE_OF']);
+    expect(outcome({ value: '-1' })).toEqual(['value:TOO_SMALL']);
+    expect(outcome({ value: '100000000' })).toEqual(['value:TOO_BIG']);
+    expect(outcome({ value: '' })).toEqual(['value:INVALID_TYPE']);
+    expect(outcome({ value: 'abc' })).toEqual(['value:INVALID_TYPE']);
+  });
+
+  it('uses the type error for an empty name', () => {
+    expect(outcome({ name: { en: '', uk: 'x' }, value: '1' })).toEqual([
+      'name.en:INVALID_TYPE',
+    ]);
   });
 });

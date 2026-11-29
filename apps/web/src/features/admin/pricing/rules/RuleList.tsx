@@ -106,6 +106,23 @@ export function RuleList() {
   );
   const message = failure ? adminErrorMessage(failure) : null;
 
+  const missing = query.data?.categoriesWithoutRule ?? [];
+  const missingBanner =
+    missing.length > 0 ? (
+      <Banner variant="warning" title={t('missing.title')}>
+        <p>{t('missing.text')}</p>
+        <ul className={styles.missing}>
+          {missing.map((category) => (
+            <li key={category.id}>
+              <Link href={`/admin/catalog/categories/${category.id}`}>
+                {category.name[locale]}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Banner>
+    ) : null;
+
   let body;
   if (query.error && !query.data) {
     const error = adminErrorMessage(toAdminError(query.error));
@@ -129,30 +146,19 @@ export function RuleList() {
     );
   } else if (query.data.items.length === 0) {
     body = (
-      <EmptyState
-        title={t('empty.title')}
-        text={t('empty.text')}
-        action={addLink}
-      />
+      <>
+        {missingBanner}
+        <EmptyState
+          title={t('empty.title')}
+          text={t('empty.text')}
+          action={addLink}
+        />
+      </>
     );
   } else {
-    const missing = query.data.categoriesWithoutRule;
     body = (
       <>
-        {missing.length > 0 ? (
-          <Banner variant="warning" title={t('missing.title')}>
-            <p>{t('missing.text')}</p>
-            <ul className={styles.missing}>
-              {missing.map((category) => (
-                <li key={category.id}>
-                  <Link href={`/admin/catalog/categories/${category.id}`}>
-                    {category.name[locale]}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Banner>
-        ) : null}
+        {missingBanner}
         {message ? (
           <Banner variant="error">
             {tRoot(

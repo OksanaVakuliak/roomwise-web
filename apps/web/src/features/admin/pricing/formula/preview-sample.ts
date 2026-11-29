@@ -67,7 +67,8 @@ function readSample(): PreviewSample | null {
       (stored as Record<string, unknown>)[key],
     ]);
     const valid = entries.every(
-      ([, value]) => typeof value === 'number' && Number.isFinite(value),
+      ([, value]) =>
+        typeof value === 'number' && Number.isFinite(value) && value >= 0,
     );
     return valid ? (Object.fromEntries(entries) as PreviewSample) : null;
   } catch {

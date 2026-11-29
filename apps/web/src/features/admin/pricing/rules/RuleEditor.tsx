@@ -62,6 +62,7 @@ export type RuleEditorProps = {
 export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
   const t = useTranslations('AdminRules');
   const tFields = useTranslations('Admin.fields');
+  const tFormula = useTranslations('AdminFormula');
   const tRoot = useTranslations();
   const locale = useLocale() as 'en' | 'uk';
   const format = useFormatter();
@@ -133,7 +134,7 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
   const onSave = useCallback(async () => {
     setSideError(null);
     try {
-      if (!(await checkOnServer())) return;
+      if (!(await withReauth(() => checkOnServer()))) return;
     } catch (failure) {
       setSideError(toAdminError(failure));
       return;
@@ -142,7 +143,7 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
     if (!ok) return;
     notify({ affectsCost: true });
     if (!id) router.push(LIST_HREF);
-  }, [checkOnServer, submit, persist, notify, id, router]);
+  }, [checkOnServer, withReauth, submit, persist, notify, id, router]);
 
   const openDelete = useCallback(() => setConfirmingDelete(true), []);
   const closeDelete = useCallback(() => setConfirmingDelete(false), []);
@@ -159,7 +160,7 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
       setSideError(toAdminError(failure));
       return;
     }
-    notify();
+    notify({ affectsCost: true });
     allowLeave();
     router.replace(LIST_HREF);
   }, [id, withReauth, removeAsync, notify, router, allowLeave, onDeleting]);
@@ -254,6 +255,8 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
             message.values as never,
           )}
         </Banner>
+      ) : check.serverRejected ? (
+        <Banner variant="error">{tFormula('serverRejected')}</Banner>
       ) : null}
       <div className={styles.form}>
         <Select

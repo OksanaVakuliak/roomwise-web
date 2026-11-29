@@ -125,9 +125,9 @@ export function toUpdateBody(
   return {
     name: values.name,
     quantityFormula: kinds.includes('quantity')
-      ? values.formulas.quantity
+      ? values.formulas.quantity.trim()
       : null,
-    costFormula: values.formulas.cost,
+    costFormula: values.formulas.cost.trim(),
     laborFormula: kinds.includes('labor') && labor !== '' ? labor : null,
     baseComponent: values.level === 'OBJECT' && values.baseComponent,
     revision,
@@ -145,7 +145,7 @@ export function toCreateBody(values: RuleValues): CreateRuleBody {
     surface:
       values.level === 'SURFACE' ? (values.surface as RuleSurface) : null,
     name: values.name,
-    costFormula: values.formulas.cost,
+    costFormula: values.formulas.cost.trim(),
     baseComponent: values.level === 'OBJECT' && values.baseComponent,
   };
 }

@@ -9,6 +9,7 @@ import { axe } from '@/test/axe';
 import { adminErrors, makeAdminFailure } from '@/test/fixtures/admin/errors';
 import { makeAdminMe, makeDemoMe } from '@/test/fixtures/admin/me';
 import { makeAdminSettings } from '@/test/fixtures/admin/settings';
+import { makePricingData } from '@/test/fixtures/pricing-data';
 import {
   forEachLocale,
   renderWithProviders,
@@ -43,6 +44,7 @@ function renderPage(
   locale: Locale,
   me = makeAdminMe(),
   settings = makeAdminSettings(),
+  pricing?: false,
 ) {
   get.mockImplementation((path: string) =>
     path === settingsUrl
@@ -55,7 +57,7 @@ function renderPage(
     <AdminSessionProvider>
       <AdminSettings />
     </AdminSessionProvider>,
-    { locale, url: '/admin/settings' },
+    { locale, url: '/admin/settings', pricing },
   );
 }
 
@@ -90,6 +92,40 @@ describe.each(forEachLocale)('AdminSettings (%s)', (locale) => {
       screen.queryByLabelText(new RegExp(t.limits.totalArea)),
     ).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('loads the limits itself when the pricing data is not in the store yet', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(makePricingData()), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    renderPage(locale, makeAdminMe(), makeAdminSettings(), false);
+    await screen.findByLabelText(new RegExp(t.validity.label));
+    expect(await screen.findByText(t.limits.totalArea)).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it('shows an error with a retry when the limits fail to load', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('{}', { status: 500 }))
+      .mockResolvedValue(
+        new Response(JSON.stringify(makePricingData()), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    renderPage(locale, makeAdminMe(), makeAdminSettings(), false);
+    expect(await screen.findByText(t.limits.loadFailed)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: t.limits.retry }));
+
+    expect(await screen.findByText(t.limits.totalArea)).toBeInTheDocument();
+    expect(screen.queryByText(t.limits.loadFailed)).toBeNull();
+    fetchSpy.mockRestore();
   });
 
   it.each(['0', '366', '1.5', ''])('rejects %j', async (bad) => {

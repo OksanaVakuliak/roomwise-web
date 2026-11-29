@@ -244,6 +244,48 @@ describe.each(forEachLocale)('RulePreview (%s)', (locale) => {
     await waitFor(() => expect(screen.getByLabelText(t.length)).toHaveValue(6));
   });
 
+  it('keeps the previous sample when a field is cleared or set negative', async () => {
+    await renderHarness(locale);
+    const length = screen.getByLabelText(t.length);
+    const stored = () =>
+      JSON.parse(
+        window.sessionStorage.getItem(PREVIEW_SAMPLE_STORAGE_KEY) ?? '{}',
+      );
+
+    fireEvent.change(length, { target: { value: '' } });
+    expect(length).toHaveValue(null);
+    expect(stored().lengthM).toBe(4);
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fireEvent.change(length, { target: { value: '-3' } });
+    expect(stored().lengthM).toBe(4);
+
+    fireEvent.change(length, { target: { value: '6' } });
+    await waitFor(() => expect(stored().lengthM).toBe(6));
+    fireEvent.blur(length);
+    expect(length).toHaveValue(6);
+  });
+
+  it('falls back to the defaults when the stored sample has a negative value', async () => {
+    window.sessionStorage.setItem(
+      PREVIEW_SAMPLE_STORAGE_KEY,
+      JSON.stringify({
+        lengthM: -6,
+        widthM: 2,
+        heightM: 2.5,
+        priceUsd: 10,
+        wastePercent: 5,
+        surfaceArea: 12,
+        totalAreaSqm: 12,
+      }),
+    );
+
+    await renderHarness(locale);
+
+    expect(screen.getByLabelText(t.length)).toHaveValue(4);
+    expect(screen.getByLabelText(t.width)).toHaveValue(3.5);
+  });
+
   it('shows the product sample only where the level has a product', async () => {
     await renderHarness(locale, 'SURFACE', { cost: 'surfaceArea * 2' });
 

@@ -22,7 +22,6 @@ export const GROUPS: readonly CoefficientGroup[] = [
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{1,40}$/;
 const VALUE_MAX = 99_999_999.9999;
-const VALUE_STEP = 10_000;
 
 export const emptyValues: CoefficientValues = {
   key: '',
@@ -48,16 +47,19 @@ const fail = (fields: FieldFailure[]) =>
   });
 
 function checkValue(raw: string): number | FieldFailure {
-  const value = raw.trim() === '' ? Number.NaN : Number(raw.replace(',', '.'));
-  if (Number.isNaN(value)) return { path: 'value', code: 'INVALID_TYPE' };
-  if (value < 0) {
+  const text = raw.trim();
+  if (/^-\d+(?:[.,]\d+)?$/.test(text)) {
     return { path: 'value', code: 'TOO_SMALL', params: { min: 0 } };
   }
+  if (/^\d+[.,]\d{5,}$/.test(text)) {
+    return { path: 'value', code: 'NOT_MULTIPLE_OF' };
+  }
+  if (!/^\d+(?:[.,]\d{1,4})?$/.test(text)) {
+    return { path: 'value', code: 'INVALID_TYPE' };
+  }
+  const value = Number(text.replace(',', '.'));
   if (value > VALUE_MAX) {
     return { path: 'value', code: 'TOO_BIG', params: { max: VALUE_MAX } };
-  }
-  if (Math.abs(value * VALUE_STEP - Math.round(value * VALUE_STEP)) > 1e-6) {
-    return { path: 'value', code: 'NOT_MULTIPLE_OF' };
   }
   return value;
 }
@@ -72,7 +74,7 @@ export function validate(
   }
   for (const language of ['en', 'uk'] as const) {
     if (values.name[language].trim() === '') {
-      failures.push({ path: `name.${language}`, code: 'TRANSLATION_MISSING' });
+      failures.push({ path: `name.${language}`, code: 'INVALID_TYPE' });
     }
   }
   const value = checkValue(values.value);

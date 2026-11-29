@@ -115,6 +115,15 @@ describe.each(forEachLocale)('RuleList (%s)', (locale) => {
       { locale, url: '/admin/pricing/rules' },
     );
   };
+  const renderEmptyList = () => {
+    mockGets([]);
+    return renderWithProviders(
+      <AdminSessionProvider>
+        <RuleList />
+      </AdminSessionProvider>,
+      { locale, url: '/admin/pricing/rules' },
+    );
+  };
   const group = (name: string) =>
     screen.getByRole('region', { name }) as HTMLElement;
 
@@ -179,6 +188,16 @@ describe.each(forEachLocale)('RuleList (%s)', (locale) => {
         expect.stringContaining(`/admin/catalog/categories/${item.id}`),
       );
     }
+  });
+
+  it('shows the categories without a rule when there are no rules at all', async () => {
+    renderEmptyList();
+    await screen.findByText(t.empty.title);
+    expect(screen.getByText(t.missing.title)).toBeInTheDocument();
+    const expected = makeAdminRules().categoriesWithoutRule;
+    expect(
+      screen.getByRole('link', { name: expected[0].name[lang] }),
+    ).toBeInTheDocument();
   });
 
   it('sends every object rule id when an object group is reordered', async () => {
@@ -470,6 +489,97 @@ describe.each(forEachLocale)('RuleForm (%s)', (locale) => {
     expect(
       await screen.findByText(catalogs[lang].AdminErrors.inUse),
     ).toBeInTheDocument();
+  });
+
+  it('opens the reauth dialog when the session expires during the server check and continues the save', async () => {
+    const rule = makeAdminRule();
+    patch.mockResolvedValue(ok(rule));
+    let validations = 0;
+    post.mockImplementation((path: string) => {
+      if (path === validateUrl) {
+        validations += 1;
+        return Promise.resolve(
+          validations === 1
+            ? failure(adminErrors.unauthenticated())
+            : validResponse,
+        );
+      }
+      return Promise.resolve(ok(makeAdminMe()));
+    });
+    renderRule(rule.id);
+    const name = await screen.findByLabelText(nameLabel('en'));
+    await waitForCoefficients();
+    fireEvent.change(name, { target: { value: 'Laminate v2' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: catalogs[lang].Admin.session.reauth.title,
+    });
+    const inputs = dialog.querySelectorAll('input');
+    fireEvent.change(inputs[1] as HTMLInputElement, {
+      target: { value: 'secret' },
+    });
+    fireEvent.submit(dialog.querySelector('form') as HTMLFormElement);
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(validations).toBe(2);
+  });
+
+  it('trims the quantity and cost formulas before saving', async () => {
+    const rule = makeAdminRule();
+    patch.mockResolvedValue(ok(rule));
+    post.mockResolvedValue(validResponse);
+    renderRule(rule.id);
+    await screen.findByLabelText(nameLabel('en'));
+    await waitForCoefficients();
+    fireEvent.change(screen.getByLabelText(formula.editor.quantity), {
+      target: { value: '  floorArea  ' },
+    });
+    fireEvent.change(screen.getByLabelText(formula.editor.cost), {
+      target: { value: '\n quantity * price ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith(validateUrl, {
+      body: expect.objectContaining({
+        quantityFormula: 'floorArea',
+        costFormula: 'quantity * price',
+      }),
+    });
+    expect(patch.mock.calls[0][1].body).toMatchObject({
+      quantityFormula: 'floorArea',
+      costFormula: 'quantity * price',
+    });
+  });
+
+  it('shows a general error when the server rejects the formulas without details', async () => {
+    post.mockResolvedValue(
+      ok({ valid: false, coefficientKeys: [], errors: [] }),
+    );
+    const rule = makeAdminRule();
+    renderRule(rule.id);
+    const name = await screen.findByLabelText(nameLabel('en'));
+    await waitForCoefficients();
+    fireEvent.change(name, { target: { value: 'Laminate v2' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    expect(await screen.findByText(formula.serverRejected)).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('notifies that the cost is affected after deleting a rule', async () => {
+    del.mockResolvedValue({ response: { status: 204 } });
+    renderRule(makeAdminRule().id);
+    await screen.findByLabelText(nameLabel('en'));
+
+    fireEvent.click(screen.getByRole('button', { name: form.delete }));
+    const confirm = await screen.findByRole('dialog');
+    fireEvent.click(
+      within(confirm).getByRole('button', { name: t.delete.confirm }),
+    );
+
+    await waitFor(() => expect(toastMessages()).toContain(form.savedCost));
   });
 
   it('marks an orphaned rule on its page', async () => {

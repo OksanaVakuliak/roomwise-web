@@ -2,7 +2,7 @@
 
 import type { RuleLevel } from '@roomwise/calc-engine';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useCallback, useId } from 'react';
+import { useCallback, useId, useState } from 'react';
 import {
   Banner,
   Button,
@@ -87,17 +87,32 @@ export function RulePreview({
   const locale = useLocale();
   const titleId = useId();
   const { preview, previewProblem } = check;
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   const handleChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const { name, value } = event.currentTarget;
+      setDrafts((current) => ({ ...current, [name]: value }));
       const parsed = Number(value);
-      if (Number.isFinite(parsed)) {
+      if (value.trim() !== '' && Number.isFinite(parsed) && parsed >= 0) {
         onSampleChange({ [name]: parsed } as Partial<PreviewSample>);
       }
     },
     [onSampleChange],
   );
+
+  const handleBlur = useCallback(
+    (event: React.FocusEvent<HTMLInputElement>) => {
+      const { name } = event.currentTarget;
+      setDrafts(({ [name]: _dropped, ...rest }) => rest);
+    },
+    [],
+  );
+
+  const handleReset = useCallback(() => {
+    setDrafts({});
+    onReset();
+  }, [onReset]);
 
   const number = (value: number) =>
     format.number(value, { maximumFractionDigits: 3 });
@@ -164,13 +179,14 @@ export function RulePreview({
                 unit={t(field.unit)}
                 min={0}
                 step="any"
-                value={sample[field.key]}
+                value={drafts[field.key] ?? sample[field.key]}
                 onChange={handleChange}
+                onBlur={handleBlur}
               />
             ),
           )}
         </div>
-        <Button onClick={onReset}>{t('reset')}</Button>
+        <Button onClick={handleReset}>{t('reset')}</Button>
       </fieldset>
       {problem ? (
         <Banner

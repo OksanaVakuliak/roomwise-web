@@ -1601,6 +1601,9 @@
       "submit": "Save"
     },
     "limits": {
+      "loading": "Loading the limits",
+      "loadFailed": "The limits could not be loaded",
+      "retry": "Try again",
       "title": "Parameter limits",
       "note": "Set by the server, view only",
       "totalArea": "Total area",
@@ -2014,6 +2017,7 @@
     }
   },
   "AdminFormula": {
+    "serverRejected": "The server rejected the formulas without pointing to a problem. Check them and try again.",
     "editor": {
       "title": "Formulas",
       "quantity": "Quantity formula",

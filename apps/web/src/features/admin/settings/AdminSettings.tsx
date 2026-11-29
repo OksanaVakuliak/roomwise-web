@@ -26,7 +26,8 @@ import {
   useSettings,
   useUpdateSettings,
 } from '@/lib/admin-api/settings';
-import { usePricingData } from '@/stores/pricing-data';
+import { checkPricingData, usePricingData } from '@/stores/pricing-data';
+import { usePricingDataSync } from '@/stores/use-pricing-data-sync';
 import styles from './AdminSettings.module.css';
 
 type Values = { calculationValidityDays: string };
@@ -52,6 +53,79 @@ const fetchLatest = async () => {
   };
 };
 
+function LimitsSection() {
+  const t = useTranslations('AdminSettings');
+  const format = useFormatter();
+  usePricingDataSync();
+  const limits = usePricingData((state) => state.data?.limits ?? null);
+  const status = usePricingData((state) => state.status);
+  const retry = useCallback(() => void checkPricingData(), []);
+
+  const range = (
+    key: 'areaRange' | 'countRange' | 'lengthRange',
+    bounds: { min: number; max: number },
+  ) =>
+    t(`limits.${key}`, {
+      min: format.number(bounds.min),
+      max: format.number(bounds.max),
+    });
+
+  let body;
+  if (limits) {
+    body = (
+      <>
+        <p className={styles.note}>{t('limits.note')}</p>
+        <KeyValueGrid
+          items={[
+            {
+              key: 'totalArea',
+              label: t('limits.totalArea'),
+              value: range('areaRange', limits.totalAreaSqm),
+            },
+            {
+              key: 'rooms',
+              label: t('limits.rooms'),
+              value: range('countRange', limits.rooms),
+            },
+            {
+              key: 'roomSide',
+              label: t('limits.roomSide'),
+              value: range('lengthRange', limits.roomSideM),
+            },
+            {
+              key: 'roomHeight',
+              label: t('limits.roomHeight'),
+              value: range('lengthRange', limits.roomHeightM),
+            },
+          ]}
+        />
+      </>
+    );
+  } else if (status === 'error') {
+    body = (
+      <Banner
+        variant="error"
+        action={<Button onClick={retry}>{t('limits.retry')}</Button>}
+      >
+        {t('limits.loadFailed')}
+      </Banner>
+    );
+  } else {
+    body = (
+      <div role="status" aria-label={t('limits.loading')}>
+        <Skeleton variant="block" height="3rem" />
+      </div>
+    );
+  }
+
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.heading}>{t('limits.title')}</h2>
+      {body}
+    </section>
+  );
+}
+
 type EditorProps = { settings: AdminSettingsData };
 
 function SettingsEditor({ settings }: EditorProps) {
@@ -62,7 +136,6 @@ function SettingsEditor({ settings }: EditorProps) {
   const can = useCan('settings');
   const { withReauth } = useAdminSession();
   const update = useUpdateSettings();
-  const limits = usePricingData((state) => state.data?.limits ?? null);
   const form = useAdminForm<Values>({
     initial: toValues(settings),
     revision: settings.revision,
@@ -108,40 +181,6 @@ function SettingsEditor({ settings }: EditorProps) {
     form.error && form.error.kind !== 'stale'
       ? adminErrorMessage(form.error)
       : null;
-  const range = (
-    key: 'areaRange' | 'countRange' | 'lengthRange',
-    bounds: { min: number; max: number },
-  ) =>
-    t(`limits.${key}`, {
-      min: format.number(bounds.min),
-      max: format.number(bounds.max),
-    });
-
-  const limitItems = limits
-    ? [
-        {
-          key: 'totalArea',
-          label: t('limits.totalArea'),
-          value: range('areaRange', limits.totalAreaSqm),
-        },
-        {
-          key: 'rooms',
-          label: t('limits.rooms'),
-          value: range('countRange', limits.rooms),
-        },
-        {
-          key: 'roomSide',
-          label: t('limits.roomSide'),
-          value: range('lengthRange', limits.roomSideM),
-        },
-        {
-          key: 'roomHeight',
-          label: t('limits.roomHeight'),
-          value: range('lengthRange', limits.roomHeightM),
-        },
-      ]
-    : [];
-
   return (
     <div className={styles.root}>
       <PageTitle>{t('title')}</PageTitle>
@@ -186,13 +225,7 @@ function SettingsEditor({ settings }: EditorProps) {
           </DisabledReason>
         )}
       </section>
-      {limits ? (
-        <section className={styles.section}>
-          <h2 className={styles.heading}>{t('limits.title')}</h2>
-          <p className={styles.note}>{t('limits.note')}</p>
-          <KeyValueGrid items={limitItems} />
-        </section>
-      ) : null}
+      <LimitsSection />
       {dialog}
     </div>
   );
