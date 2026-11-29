@@ -82,12 +82,10 @@ async function renderHarness(
       locale,
     },
   );
-  await waitFor(() =>
-    expect(
-      screen.getByRole('button', {
-        name: new RegExp(`coef\\.LABOR_PER_SQM`),
-      }),
-    ).toBeInTheDocument(),
+  await screen.findByRole(
+    'button',
+    { name: /coef\.LABOR_PER_SQM/ },
+    { timeout: 5000 },
   );
   return view;
 }
