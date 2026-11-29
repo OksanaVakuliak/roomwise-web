@@ -1542,6 +1542,76 @@
     "submitting": "Changing password",
     "changed": "Password changed"
   },
+  "AdminPricing": {
+    "exchangeRate": {
+      "title": "Exchange rate",
+      "loading": "Loading the exchange rate",
+      "loadFailed": "The exchange rate could not be loaded",
+      "retry": "Try again",
+      "unit": "UAH per 1 USD",
+      "summaryTitle": "Current rate",
+      "active": "Applied rate",
+      "official": "NBU rate",
+      "manual": "Manual rate",
+      "notSet": "Not set",
+      "noRate": "No rate yet",
+      "lastAttempt": "Last NBU request",
+      "lastSuccess": "Last successful NBU update",
+      "never": "Never",
+      "source": {
+        "NBU": "NBU",
+        "MANUAL": "Manual"
+      },
+      "onDate": "{rate} on {date}",
+      "staleTitle": "The NBU rate is out of date",
+      "staleText": "The NBU rate has not been updated since {date}. The last known rate is used.",
+      "errorText": "Last error: {error}",
+      "form": {
+        "title": "Manual rate",
+        "description": "The manual rate applies until you cancel it.",
+        "label": "UAH per 1 USD",
+        "hint": "A positive number, up to 4 decimal places",
+        "submit": "Set manual rate",
+        "submitting": "Saving the rate",
+        "invalid": "Enter a positive number with up to 4 decimal places",
+        "saved": "Manual rate set"
+      },
+      "cancel": {
+        "button": "Cancel manual rate",
+        "title": "Cancel the manual rate?",
+        "description": "The NBU rate will apply again.",
+        "confirm": "Cancel manual rate",
+        "dismiss": "Keep it",
+        "close": "Close",
+        "done": "Manual rate cancelled"
+      }
+    }
+  },
+  "AdminSettings": {
+    "title": "Settings",
+    "loading": "Loading the settings",
+    "loadFailed": "The settings could not be loaded",
+    "retry": "Try again",
+    "validity": {
+      "title": "Calculation validity",
+      "label": "Validity term",
+      "unit": "days",
+      "hint": "How long a saved calculation stays valid, from 1 to 365 days",
+      "invalid": "Enter a whole number of days from 1 to 365",
+      "submit": "Save"
+    },
+    "limits": {
+      "title": "Parameter limits",
+      "note": "Set by the server, view only",
+      "totalArea": "Total area",
+      "rooms": "Rooms",
+      "roomSide": "Room side",
+      "roomHeight": "Room height",
+      "areaRange": "{min}–{max} m²",
+      "countRange": "{min}–{max}",
+      "lengthRange": "{min}–{max} m"
+    }
+  },
   "AdminNav": {
     "label": "Admin sections",
     "menu": "Menu",
