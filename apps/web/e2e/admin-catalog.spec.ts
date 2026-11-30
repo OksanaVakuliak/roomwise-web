@@ -79,7 +79,28 @@ async function expectPersistedSecond(page: Page, name: string) {
   await expect(rows.last()).not.toContainText(name);
 }
 
-async function dragWithMouse(page: Page, source: Locator, target: Locator) {
+function announced(
+  page: Page,
+  key: 'movedOver' | 'dropped',
+  name: string,
+  position: number,
+) {
+  const template = messages().AdminCatalog.roomTypes.form[key];
+  const [lead, rest] = template.split('{name}');
+  const [middle, tail] = rest.split('{position}');
+  const text = new RegExp(
+    `${escapeRegExp(lead)}${escapeRegExp(name)}[^,.]*${escapeRegExp(middle)}` +
+      `${position}${escapeRegExp(tail.split('{total}')[0])}`,
+  );
+  return expect(page.getByText(text)).toBeAttached();
+}
+
+async function dragWithMouse(
+  page: Page,
+  name: string,
+  source: Locator,
+  target: Locator,
+) {
   await source.scrollIntoViewIfNeeded();
   const from = await source.boundingBox();
   const to = await target.boundingBox();
@@ -87,7 +108,9 @@ async function dragWithMouse(page: Page, source: Locator, target: Locator) {
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2, from.y - 4, { steps: 3 });
+  await expect(source).toHaveAttribute('aria-pressed', 'true');
   await page.mouse.move(to.x + to.width / 2, to.y + 2, { steps: 15 });
+  await announced(page, 'movedOver', name, 2);
   await page.mouse.up();
 }
 
@@ -104,6 +127,7 @@ test.describe('room type category order', () => {
     expect(await rows.count()).toBeGreaterThan(2);
     await dragWithMouse(
       page,
+      name,
       handleOf(page, name),
       rows.nth(1).getByRole('button', { name: /^Drag / }),
     );
@@ -119,10 +143,13 @@ test.describe('room type category order', () => {
     expect(total).toBeGreaterThan(2);
     await handleOf(page, name).focus();
     await page.keyboard.press('Space');
-    for (let step = 0; step < total - 2; step += 1) {
+    await expect(handleOf(page, name)).toHaveAttribute('aria-pressed', 'true');
+    for (let position = total - 1; position >= 2; position -= 1) {
       await page.keyboard.press('ArrowUp');
+      await announced(page, 'movedOver', name, position);
     }
     await page.keyboard.press('Space');
+    await announced(page, 'dropped', name, 2);
     await expect(rows.nth(1)).toContainText(name);
     await expectPersistedSecond(page, name);
   });
