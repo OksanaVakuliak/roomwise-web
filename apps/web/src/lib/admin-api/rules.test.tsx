@@ -58,14 +58,17 @@ beforeEach(() => {
 
 describe('rules', () => {
   it('lists rules with the categories that have none', async () => {
+    const rules = makeAdminRules();
     get.mockResolvedValue({
-      data: makeAdminRules(),
+      data: rules,
       response: { status: 200 },
     });
     const { queryClient, wrapper } = setup();
 
     const { result } = renderHook(() => useRules(), { wrapper });
-    await waitFor(() => expect(result.current.data?.items).toHaveLength(5));
+    await waitFor(() =>
+      expect(result.current.data?.items).toHaveLength(rules.items.length),
+    );
 
     expect(get).toHaveBeenCalledWith('/api/v1/admin/pricing/rules');
     expect(result.current.data?.categoriesWithoutRule.length).toBeGreaterThan(

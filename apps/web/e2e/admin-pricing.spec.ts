@@ -95,6 +95,7 @@ test.describe('rule builder', () => {
     );
 
     const result = page
+      .getByRole('region', { name: preview.title, exact: true })
       .locator('dl')
       .filter({ has: page.getByText(preview.amount, { exact: true }) });
     const number = new Intl.NumberFormat(locale(), {
