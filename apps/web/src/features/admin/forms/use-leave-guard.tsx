@@ -96,7 +96,6 @@ export function useLeaveGuard(
 
   useEffect(() => {
     if (!dirty) return;
-    leaving.current = false;
     guardedUrl.current = window.location.href;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -137,14 +136,19 @@ export function useLeaveGuard(
 
   const replaceWith = useCallback(
     (href: string) => {
-      leaving.current = true;
       if (!onSentinel()) {
         localeRouter.replace(href);
         return;
       }
-      window.addEventListener('popstate', () => localeRouter.replace(href), {
-        once: true,
-      });
+      leaving.current = true;
+      window.addEventListener(
+        'popstate',
+        () => {
+          leaving.current = false;
+          localeRouter.replace(href);
+        },
+        { once: true },
+      );
       window.history.back();
     },
     [localeRouter],
