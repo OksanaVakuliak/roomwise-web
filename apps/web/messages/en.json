@@ -2320,6 +2320,81 @@
       "moveDown": "Move {name} down",
       "instructions": "Press space to pick up a style, arrow keys to move it, space to drop, escape to cancel.",
       "reorderFailed": "Could not save the new order"
+    },
+    "form": {
+      "title": "Style",
+      "newTitle": "New style",
+      "editTitle": "Style: {name}",
+      "name": "Name",
+      "description": "Description",
+      "sections": {
+        "details": "Details",
+        "image": "Image"
+      },
+      "lastChanged": "Last changed {time} by {user}",
+      "lastChangedAnon": "Last changed {time}",
+      "materialsAfterCreate": "Save the style to set its default materials.",
+      "loading": "Loading the style",
+      "loadFailed": "Could not load the style",
+      "retry": "Retry",
+      "notFoundTitle": "Style not found",
+      "notFoundText": "It may have been deleted.",
+      "back": "Back to styles",
+      "deletedElsewhereTitle": "This style was deleted",
+      "deletedElsewhereText": "Someone deleted it while you were editing. You can still see the last loaded version.",
+      "delete": {
+        "title": "Delete this style?",
+        "description": "The style and its default materials will be removed. This cannot be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel",
+        "close": "Close"
+      },
+      "image": {
+        "label": "Image",
+        "add": "Choose image",
+        "empty": "No image yet",
+        "list": "Style image",
+        "primary": "Cover",
+        "progress": "Uploading",
+        "previewAlt": "Style image",
+        "remove": "Remove the image",
+        "drag": "Drag the image",
+        "moveUp": "Move the image up",
+        "moveDown": "Move the image down",
+        "wrongType": "{name}: use a JPEG, PNG or WebP image",
+        "tooLarge": "{name}: the file is larger than {max} MB",
+        "instructions": "Press space to pick up the image, use the arrow keys to move it, press space again to drop it.",
+        "announce": {
+          "start": "Picked up the image",
+          "over": "Over a new position",
+          "end": "Dropped the image",
+          "cancel": "Move of the image cancelled"
+        },
+        "unfinished": "The image is still uploading or failed. Wait for it or remove it before saving."
+      }
+    },
+    "matrix": {
+      "title": "Default materials",
+      "hint": "The product each room type gets in this style, one per category.",
+      "caption": "Default materials by room type and category",
+      "roomType": "Room type",
+      "notSet": "Not set",
+      "unavailable": "Unavailable: the product is not published",
+      "notLinked": "Category is not used in this room type",
+      "empty": "No room type and category pairs yet."
+    },
+    "picker": {
+      "title": "Default material: {category}",
+      "search": "Search products",
+      "clearSearch": "Clear the search",
+      "clear": "Clear the selection",
+      "selected": "Selected",
+      "empty": "No published products in this category.",
+      "noResults": "No published products match the search.",
+      "loading": "Loading the products",
+      "loadFailed": "Could not load the products",
+      "retry": "Retry",
+      "close": "Close"
     }
   }
 }
