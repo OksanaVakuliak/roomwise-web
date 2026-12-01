@@ -2295,5 +2295,31 @@
         "hint": "floor(x) rounds down to the previous integer."
       }
     }
+  },
+  "AdminStyles": {
+    "title": "Interior styles",
+    "add": "New style",
+    "empty": {
+      "title": "No styles yet",
+      "text": "Create the first style to set its default materials."
+    },
+    "list": {
+      "loading": "Loading the styles",
+      "loadFailed": "Could not load the styles",
+      "retry": "Retry",
+      "fill": "{percent}% filled",
+      "unfilled": "{count, plural, one {# pair not set} other {# pairs not set}}",
+      "complete": "All pairs set",
+      "unavailable": "{count, plural, one {# unavailable product} other {# unavailable products}}",
+      "pickedUp": "Picked up {name}, position {position} of {total}.",
+      "movedOver": "{name} moved to position {position} of {total}.",
+      "dropped": "{name} dropped at position {position} of {total}.",
+      "cancelled": "Move of {name} cancelled.",
+      "drag": "Drag {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "instructions": "Press space to pick up a style, arrow keys to move it, space to drop, escape to cancel.",
+      "reorderFailed": "Could not save the new order"
+    }
   }
 }
