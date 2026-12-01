@@ -1,0 +1,67 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.meta {
+  margin: 0;
+  color: var(--line-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.workspace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-16);
+}
+
+.main {
+  display: flex;
+  flex: 2 1 calc(var(--layout-form-column-min-width) * 1.2);
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.side {
+  display: flex;
+  position: sticky;
+  top: var(--space-16);
+  flex: 1 1 var(--layout-form-column-min-width);
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.readOnly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+}
+
+.readOnlyItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.readOnlyTerm {
+  color: var(--line);
+  font-family: var(--text-button-default-family);
+  font-weight: var(--text-button-default-weight);
+  font-size: var(--text-label-size);
+}
+
+.readOnlyValue {
+  margin: 0;
+}

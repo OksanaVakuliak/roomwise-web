@@ -12,7 +12,7 @@ export function makeAdminCoefficient(
 ): AdminCoefficient {
   return {
     id: adminIds.coefficients.laborRate,
-    key: 'LABOR_PER_SQM',
+    key: 'labor_per_sqm',
     name: { en: 'Labor per square meter', uk: 'Робота за квадратний метр' },
     value: 12.5,
     unit: { en: 'USD/sqm', uk: 'USD/м²' },
@@ -35,7 +35,7 @@ export function makeAdminCoefficients(): AdminCoefficientsResponse {
       makeAdminCoefficient(),
       makeAdminCoefficient({
         id: adminIds.coefficients.puttyLayers,
-        key: 'PUTTY_LAYERS',
+        key: 'putty_layers',
         name: { en: 'Putty layers', uk: 'Шари шпаклівки' },
         value: 2,
         unit: { en: 'layers', uk: 'шарів' },
@@ -53,7 +53,7 @@ export function makeAdminCoefficients(): AdminCoefficientsResponse {
       }),
       makeAdminCoefficient({
         id: adminIds.coefficients.adhesive,
-        key: 'TILE_ADHESIVE_KG_PER_SQM',
+        key: 'tile_adhesive_kg_per_sqm',
         name: { en: 'Tile adhesive', uk: 'Клей для плитки' },
         value: 4.5,
         unit: { en: 'kg/sqm', uk: 'кг/м²' },
@@ -67,7 +67,7 @@ export function makeAdminCoefficients(): AdminCoefficientsResponse {
       }),
       makeAdminCoefficient({
         id: adminIds.coefficients.cablePerRoom,
-        key: 'HEATED_FLOOR_PER_SQM',
+        key: 'heated_floor_per_sqm',
         name: { en: 'Heated floor price', uk: 'Ціна теплої підлоги' },
         value: 38,
         unit: { en: 'USD/sqm', uk: 'USD/м²' },
@@ -82,7 +82,7 @@ export function makeAdminCoefficients(): AdminCoefficientsResponse {
       }),
       makeAdminCoefficient({
         id: adminIds.coefficients.unusedExtra,
-        key: 'UNUSED_EXTRA',
+        key: 'unused_extra',
         name: { en: 'Unused extra', uk: 'Невикористана надбавка' },
         value: 1,
         unit: { en: 'pcs', uk: 'шт' },

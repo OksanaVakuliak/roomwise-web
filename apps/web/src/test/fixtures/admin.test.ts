@@ -1,3 +1,4 @@
+import { validateFormula } from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
 import {
   adminErrors,
@@ -59,6 +60,27 @@ describe('admin fixtures', () => {
     expect(new Set(items.map((rule) => rule.level)).size).toBe(4);
     expect(items.some((rule) => rule.baseComponent)).toBe(true);
     expect(items.some((rule) => rule.orphaned)).toBe(true);
+  });
+
+  it('keeps every rule formula valid for the calc engine', () => {
+    const coefficientKeys = makeAdminCoefficients().items.map(({ key }) => key);
+    for (const rule of makeAdminRules().items) {
+      const formulas = [
+        ['quantity', rule.quantityFormula],
+        ['cost', rule.costFormula],
+        ['labor', rule.laborFormula],
+      ] as const;
+      for (const [kind, source] of formulas) {
+        if (source === null) continue;
+        expect(
+          validateFormula({ level: rule.level, kind, source, coefficientKeys })
+            .errors,
+        ).toEqual([]);
+      }
+      expect(rule.quantityFormula === null).toBe(
+        rule.level === 'OBJECT' || rule.level === 'SURFACE',
+      );
+    }
   });
 
   it('references existing rules from coefficients', () => {

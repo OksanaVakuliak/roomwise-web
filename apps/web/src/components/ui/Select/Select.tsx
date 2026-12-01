@@ -7,6 +7,7 @@ import {
   type MouseEvent,
   useCallback,
   useRef,
+  useSyncExternalStore,
 } from 'react';
 import { mergeControl } from '@/lib/form';
 import { FormField } from '../FormField/FormField';
@@ -23,6 +24,21 @@ export type SelectProps = Omit<ComponentProps<'select'>, 'children'> & {
   loadingLabel?: string;
   children: ComponentProps<'select'>['children'];
 };
+
+const subscribe = () => () => {};
+let customSelectSupport: boolean | undefined;
+const supportsCustomSelect = () => {
+  if (customSelectSupport === undefined) {
+    const probe = document.createElement('select');
+    const group = document.createElement('div');
+    group.append(document.createElement('option'));
+    probe.append(group);
+    customSelectSupport =
+      probe.options.length === 1 && CSS.supports('appearance', 'base-select');
+  }
+  return customSelectSupport;
+};
+const onServer = () => false;
 
 export function Select({
   label,
@@ -48,6 +64,12 @@ export function Select({
     value === undefined && defaultValue === undefined && placeholder
       ? ''
       : defaultValue;
+
+  const customSelect = useSyncExternalStore(
+    subscribe,
+    supportsCustomSelect,
+    onServer,
+  );
 
   const lastValue = useRef(String(value ?? defaultValue ?? ''));
   if (value !== undefined) {
@@ -112,12 +134,25 @@ export function Select({
             onChange={handleChange}
             className={styles.control}
           >
-            {placeholder ? (
-              <option value="" disabled>
-                {placeholder}
-              </option>
-            ) : null}
-            {children}
+            {customSelect ? (
+              <div className={styles.scroller}>
+                {placeholder ? (
+                  <option value="" disabled>
+                    {placeholder}
+                  </option>
+                ) : null}
+                {children}
+              </div>
+            ) : (
+              <>
+                {placeholder ? (
+                  <option value="" disabled>
+                    {placeholder}
+                  </option>
+                ) : null}
+                {children}
+              </>
+            )}
           </select>
           <Icon name="chevronDown" className={styles.chevron} />
         </span>

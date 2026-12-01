@@ -85,7 +85,8 @@
     background: var(--paper);
     color: var(--line);
     box-shadow: none;
-    max-block-size: none;
+    max-block-size: stretch;
+    overflow: hidden;
     position-try-order: most-block-size;
     opacity: 0;
     clip-path: inset(0 0 100% 0);
@@ -97,6 +98,8 @@
   }
 
   .control:open::picker(select) {
+    display: flex;
+    flex-direction: column;
     opacity: 1;
     clip-path: inset(0);
   }
@@ -106,6 +109,13 @@
       opacity: 0;
       clip-path: inset(0 0 100% 0);
     }
+  }
+
+  .scroller {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .control option {

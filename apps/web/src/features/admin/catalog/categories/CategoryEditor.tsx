@@ -20,6 +20,7 @@ import {
   useSaveToast,
 } from '@/features/admin/forms';
 import { isEqual } from '@/features/admin/forms/is-equal';
+import { ApplicableRules } from '@/features/admin/pricing/rules';
 import { useAdminSession } from '@/features/admin/session';
 import { useRouter } from '@/i18n/navigation';
 import {
@@ -380,6 +381,7 @@ export function CategoryEditor({ category, onDeleting }: CategoryEditorProps) {
           onChange={onPuttyChange}
         />
       </div>
+      {category ? <ApplicableRules categoryId={category.id} /> : null}
       <SaveBar
         dirty={dirty}
         saving={form.saving}

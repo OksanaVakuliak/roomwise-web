@@ -1,0 +1,11 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.link {
+  align-self: flex-start;
+  font-size: var(--text-label-size);
+}

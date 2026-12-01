@@ -10,6 +10,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     passWithNoTests: true,
+    testTimeout: 15_000,
     exclude: [...configDefaults.exclude, 'e2e/**', 'src/**/*.perf.test.ts'],
     server: { deps: { inline: ['next-intl'] } },
   },

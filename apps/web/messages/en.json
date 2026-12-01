@@ -1324,6 +1324,75 @@
     "quantityRange": "Allowed from {min} to {max}",
     "quantityMin": "At least {min}"
   },
+  "AdminCoefficients": {
+    "title": "Coefficients",
+    "caption": "Coefficients",
+    "search": "Search by key or name",
+    "add": "Add coefficient",
+    "groupFilter": "Group",
+    "allGroups": "All groups",
+    "groups": {
+      "LABOR": "Labor",
+      "PREPARATION": "Preparation",
+      "ROUGH_MATERIAL": "Rough materials",
+      "ENGINEERING": "Engineering",
+      "MATERIAL_EXTRA": "Material extras"
+    },
+    "columns": {
+      "name": "Name",
+      "key": "Key",
+      "value": "Value",
+      "unit": "Unit",
+      "group": "Group",
+      "usage": "Used in"
+    },
+    "empty": {
+      "title": "No coefficients yet",
+      "text": "Add the first coefficient to use it in formulas."
+    },
+    "newTitle": "New coefficient",
+    "editTitle": "Edit {name}",
+    "form": {
+      "key": "Key",
+      "keyHint": "Lowercase Latin letters, digits and underscores, starting with a letter. Used in formulas.",
+      "keyLocked": "The key cannot be changed while the coefficient is used in rules or options.",
+      "name": "Name",
+      "value": "Value",
+      "unit": "Unit",
+      "group": "Group",
+      "lastChanged": "Last changed {time} by {user}",
+      "lastChangedAnon": "Last changed {time}",
+      "loading": "Loading the coefficient",
+      "loadFailed": "Could not load the coefficient",
+      "retry": "Retry",
+      "notFoundTitle": "Coefficient not found",
+      "notFoundText": "It may have been deleted. Go back to the list.",
+      "back": "Back to coefficients",
+      "deletedElsewhereTitle": "This coefficient was deleted",
+      "deletedElsewhereText": "It was deleted in another session. You can keep your edits, but saving will fail."
+    },
+    "usedIn": {
+      "title": "Used in",
+      "rules": "Rules",
+      "options": "Options",
+      "none": "Not used in any rule or option yet."
+    },
+    "delete": {
+      "title": "Delete the coefficient?",
+      "description": "The coefficient will be deleted permanently. This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "inUse": {
+      "title": "The coefficient is in use",
+      "intro": "It cannot be deleted or renamed (key) while these items depend on it. Remove it from them first.",
+      "rule": "Rule: {name}",
+      "option": "Option: {name}",
+      "close": "Close",
+      "understood": "Understood"
+    }
+  },
   "AdminErrors": {
     "unauthenticated": "Your session has expired. Sign in again.",
     "stale": "This item was changed by someone else.",
@@ -1472,6 +1541,79 @@
     "submit": "Change password",
     "submitting": "Changing password",
     "changed": "Password changed"
+  },
+  "AdminPricing": {
+    "exchangeRate": {
+      "title": "Exchange rate",
+      "loading": "Loading the exchange rate",
+      "loadFailed": "The exchange rate could not be loaded",
+      "retry": "Try again",
+      "unit": "UAH per 1 USD",
+      "summaryTitle": "Current rate",
+      "active": "Applied rate",
+      "official": "NBU rate",
+      "manual": "Manual rate",
+      "notSet": "Not set",
+      "noRate": "No rate yet",
+      "lastAttempt": "Last NBU request",
+      "lastSuccess": "Last successful NBU update",
+      "never": "Never",
+      "source": {
+        "NBU": "NBU",
+        "MANUAL": "Manual"
+      },
+      "onDate": "{rate} on {date}",
+      "staleTitle": "The NBU rate is out of date",
+      "staleText": "The NBU rate has not been updated since {date}. The last known rate is used.",
+      "errorText": "Last error: {error}",
+      "form": {
+        "title": "Manual rate",
+        "description": "The manual rate applies until you cancel it.",
+        "label": "UAH per 1 USD",
+        "hint": "A positive number, up to 4 decimal places",
+        "submit": "Set manual rate",
+        "submitting": "Saving the rate",
+        "invalid": "Enter a positive number with up to 4 decimal places",
+        "saved": "Manual rate set"
+      },
+      "cancel": {
+        "button": "Cancel manual rate",
+        "title": "Cancel the manual rate?",
+        "description": "The NBU rate will apply again.",
+        "confirm": "Cancel manual rate",
+        "dismiss": "Keep it",
+        "close": "Close",
+        "done": "Manual rate cancelled"
+      }
+    }
+  },
+  "AdminSettings": {
+    "title": "Settings",
+    "loading": "Loading the settings",
+    "loadFailed": "The settings could not be loaded",
+    "retry": "Try again",
+    "validity": {
+      "title": "Calculation validity",
+      "label": "Validity term",
+      "unit": "days",
+      "hint": "How long a saved calculation stays valid, from 1 to 365 days",
+      "invalid": "Enter a whole number of days from 1 to 365",
+      "submit": "Save"
+    },
+    "limits": {
+      "loading": "Loading the limits",
+      "loadFailed": "The limits could not be loaded",
+      "retry": "Try again",
+      "title": "Parameter limits",
+      "note": "Set by the server, view only",
+      "totalArea": "Total area",
+      "rooms": "Rooms",
+      "roomSide": "Room side",
+      "roomHeight": "Room height",
+      "areaRange": "{min}–{max} m²",
+      "countRange": "{min}–{max}",
+      "lengthRange": "{min}–{max} m"
+    }
   },
   "AdminNav": {
     "label": "Admin sections",
@@ -1778,6 +1920,379 @@
         "notFoundTitle": "Room type not found",
         "notFoundText": "Check the address or go back to the list.",
         "back": "Back to room types"
+      }
+    }
+  },
+  "AdminRules": {
+    "title": "Rules",
+    "add": "New rule",
+    "newTitle": "New rule",
+    "editTitle": "Rule: {name}",
+    "empty": {
+      "title": "No rules yet",
+      "text": "Create the first rule to price the estimate."
+    },
+    "groups": {
+      "base": "Base components",
+      "object": "Object rules",
+      "surface": "Surface rules",
+      "category": "Category rules",
+      "materialType": "Material type rules"
+    },
+    "levels": {
+      "OBJECT": "Object",
+      "SURFACE": "Surface",
+      "CATEGORY": "Category",
+      "MATERIAL_TYPE": "Material type"
+    },
+    "levelHints": {
+      "OBJECT": "The cost of the whole object is made of parts that depend on the area or the number of rooms. Mark the rule as a base component to include it in the base price of a full renovation.",
+      "SURFACE": "Surface preparation, once per room. The cost is made of parts that depend on the surface area.",
+      "CATEGORY": "Applies to every material of the category: what to count, the price per unit and whether labor is needed.",
+      "MATERIAL_TYPE": "Replaces the category rule for one material type: what to count, the price per unit and whether labor is needed."
+    },
+    "surfaces": {
+      "FLOOR": "Floor",
+      "WALLS": "Walls",
+      "CEILING": "Ceiling"
+    },
+    "list": {
+      "loading": "Loading the rules",
+      "loadFailed": "Could not load the rules",
+      "retry": "Retry",
+      "groupEmpty": "No rules in this group.",
+      "orphaned": "Orphaned",
+      "pickedUp": "Picked up {name}, position {position} of {total}.",
+      "movedOver": "{name} moved to position {position} of {total}.",
+      "dropped": "{name} dropped at position {position} of {total}.",
+      "cancelled": "Move of {name} cancelled.",
+      "drag": "Drag {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "instructions": "Press space to pick up a rule, arrow keys to move it, space to drop, escape to cancel."
+    },
+    "missing": {
+      "title": "Categories without an applicable rule",
+      "text": "These categories have no rule, so their products are not priced:"
+    },
+    "orphan": {
+      "title": "This rule is orphaned",
+      "text": "The category or material type it refers to no longer exists, so the rule is never applied."
+    },
+    "form": {
+      "level": "Level",
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "materialType": "Material type",
+      "materialTypePlaceholder": "Choose a material type",
+      "surface": "Surface",
+      "surfacePlaceholder": "Choose a surface",
+      "baseComponent": "Base component",
+      "name": "Row name",
+      "calculation": "Calculation",
+      "lastChanged": "Last changed {time} by {user}",
+      "lastChangedAnon": "Last changed {time}",
+      "loading": "Loading the rule",
+      "loadFailed": "Could not load the rule",
+      "retry": "Retry",
+      "notFoundTitle": "Rule not found",
+      "notFoundText": "It may have been deleted. Go back to the list.",
+      "back": "Back to rules",
+      "deletedElsewhereTitle": "This rule was deleted",
+      "deletedElsewhereText": "It was deleted in another session. You can keep your edits, but saving will fail."
+    },
+    "delete": {
+      "title": "Delete this rule?",
+      "description": "The rule will be deleted permanently. New calculations will no longer use it.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "applicable": {
+      "title": "Applicable rules",
+      "missing": "This category has no rule, so its products are not priced.",
+      "categoryScope": "All material types without their own rule",
+      "materialScope": "Material type: {name}"
+    },
+    "builder": {
+      "readOnly": {
+        "title": "This rule is more complex than a template",
+        "text": "A developer changes its formula; prices can be changed through coefficients."
+      },
+      "summary": {
+        "title": "How it is calculated",
+        "quantity": "Quantity",
+        "cost": "Cost",
+        "labor": "Labor"
+      },
+      "coefficient": {
+        "placeholder": "Choose a coefficient",
+        "new": "New coefficient",
+        "option": "{name} ({value} {unit})",
+        "failed": "Could not load coefficients, so the rule cannot be checked yet.",
+        "retry": "Retry"
+      },
+      "material": {
+        "measure": "What to count",
+        "piece": "Piece",
+        "waste": "Waste allowance",
+        "wasteHint": "The waste percentage comes from the product.",
+        "wasteHintPiece": "No waste allowance is added to pieces.",
+        "price": "Price per unit",
+        "priceBase": "Product price",
+        "priceHint": "Surcharges can be added to the product price; they add up.",
+        "addons": "Surcharges",
+        "addon": "Surcharge {n}",
+        "addonKind": "Surcharge type",
+        "addonCoefficient": "Coefficient",
+        "addonCondition": "Depends on a condition",
+        "addonFlag": "Condition",
+        "addonWhenTrue": "If yes",
+        "addonWhenFalse": "If no",
+        "addAddon": "Add a surcharge",
+        "removeAddon": "Remove surcharge {n}",
+        "noAddons": "No surcharges, the price per unit equals the product price.",
+        "labor": "Labor",
+        "laborEnabled": "Count labor",
+        "laborRate": "Labor price per unit",
+        "laborHint": "The labor price is multiplied by the same measure as the material, without the waste allowance.",
+        "laborHintPiece": "The labor price is multiplied by the number of pieces."
+      },
+      "composite": {
+        "terms": "Parts",
+        "intro": "The cost is the sum of parts. Each part is a measure multiplied by the sum of coefficients.",
+        "term": "Part {n}",
+        "measure": "Measure",
+        "coefficients": "Coefficients",
+        "coefficientsHint": "If there are several, they are added up.",
+        "noCoefficients": "No coefficients yet.",
+        "addCoefficient": "Add a coefficient",
+        "removeCoefficient": "Remove coefficient {name}",
+        "factor": "Share",
+        "factorHint": "Optional. The sum of coefficients is multiplied by this coefficient, for example a share.",
+        "noFactor": "No share",
+        "finishLevels": "For finish levels",
+        "flag": "Only if",
+        "always": "Always",
+        "addTerm": "Add a part",
+        "removeTerm": "Remove part {n}",
+        "empty": "No parts, the cost is zero."
+      },
+      "problems": {
+        "title": "To save the rule, fix:",
+        "KIND_MISMATCH": "The template does not fit this rule level.",
+        "UNKNOWN_MEASURE": "The measure “{subject}” is not available at this level.",
+        "MEASURE_NOT_NUMERIC": "“{subject}” cannot be counted as a measure.",
+        "UNKNOWN_FLAG": "The condition “{subject}” is not available at this level.",
+        "FLAG_NOT_BOOLEAN": "“{subject}” cannot be used as a condition.",
+        "EMPTY_KEY": "Choose a coefficient everywhere one is needed.",
+        "EMPTY_COEFFICIENTS": "In the part “{subject}”, add at least one coefficient.",
+        "EMPTY_FINISH_LEVELS": "In the part “{subject}”, choose at least one finish level.",
+        "PIECE_WITH_WASTE": "No waste allowance is added to pieces.",
+        "FORMULA_TOO_LONG": "The rule is too long. Simplify it.",
+        "FORMULA_TOO_COMPLEX": "The rule is too complex. Simplify it.",
+        "FORMULA_INVALID": "A rule could not be built from these settings. Check them."
+      }
+    }
+  },
+  "AdminFormula": {
+    "serverRejected": "The server rejected the formulas without pointing to a problem. Check them and try again.",
+    "preview": {
+      "title": "Preview",
+      "sample": "Sample",
+      "reset": "Reset sample",
+      "length": "Room length",
+      "width": "Room width",
+      "height": "Room height",
+      "price": "Product price",
+      "waste": "Waste",
+      "surfaceArea": "Surface area",
+      "totalArea": "Total area of the object",
+      "unitMeters": "m",
+      "unitSquareMeters": "m²",
+      "unitPercent": "%",
+      "unitDollars": "USD",
+      "yes": "Yes",
+      "no": "No",
+      "options": {
+        "LIVING_ROOM": "Living room",
+        "BEDROOM": "Bedroom",
+        "KITCHEN": "Kitchen",
+        "KITCHEN_LIVING": "Kitchen-living room",
+        "BATHROOM": "Bathroom",
+        "HALLWAY": "Hallway",
+        "STORAGE": "Storage room",
+        "SQM": "Square meter",
+        "LINEAR_M": "Linear meter",
+        "PIECE": "Piece"
+      },
+      "result": "Result",
+      "quantity": "Quantity",
+      "amount": "Cost",
+      "labor": "Labor cost",
+      "values": "Values used",
+      "coefficients": "Coefficients used",
+      "incomplete": "Fill in the formulas to see the result.",
+      "blocked": "Saving is blocked until this is fixed.",
+      "divisionByZero": "Division by zero: the formula divides by zero for this sample.",
+      "negative": "Negative result: the formula gives a negative number for this sample.",
+      "outOfRange": "The amount is out of the allowed range.",
+      "failed": "The formula cannot be calculated for this sample."
+    },
+    "vars": {
+      "length": {
+        "label": "Room length",
+        "hint": "Length of the room in meters."
+      },
+      "width": {
+        "label": "Room width",
+        "hint": "Width of the room in meters."
+      },
+      "height": {
+        "label": "Room height",
+        "hint": "Height of the room in meters."
+      },
+      "floorArea": {
+        "label": "Floor area",
+        "hint": "Room length times width, in square meters."
+      },
+      "perimeter": {
+        "label": "Room perimeter",
+        "hint": "Sum of the room walls’ lengths, in meters."
+      },
+      "wallArea": {
+        "label": "Wall area",
+        "hint": "Room perimeter times height, in square meters."
+      },
+      "heatedFloor": {
+        "label": "Heated floor",
+        "hint": "True if the room has a heated floor, false otherwise."
+      },
+      "roomType": {
+        "label": "Room type",
+        "hint": "Room type code: LIVING_ROOM, BEDROOM, KITCHEN, KITCHEN_LIVING, BATHROOM, HALLWAY or STORAGE. Compare with a quoted value."
+      },
+      "price": {
+        "label": "Product price",
+        "hint": "Price of the product per unit, in dollars."
+      },
+      "waste": {
+        "label": "Waste allowance",
+        "hint": "Waste allowance as a fraction, for example 0.1 for 10%."
+      },
+      "unit": {
+        "label": "Product unit",
+        "hint": "Unit of the product: SQM, LINEAR_M or PIECE. Compare with a quoted value."
+      },
+      "totalArea": {
+        "label": "Total area",
+        "hint": "Total area of the object, in square meters."
+      },
+      "balconyArea": {
+        "label": "Balcony area",
+        "hint": "Balcony area of the object, in square meters."
+      },
+      "balconyTiles": {
+        "label": "Balcony tiles",
+        "hint": "True if the balcony is tiled, false otherwise."
+      },
+      "finishLevel": {
+        "label": "Finish level",
+        "hint": "Finish level of the object: ROUGH, PRE_FINISH or LIVED_IN. Compare with a quoted value."
+      },
+      "roomsCount": {
+        "label": "Rooms count",
+        "hint": "Number of rooms in the object."
+      },
+      "bathroomsCount": {
+        "label": "Bathrooms count",
+        "hint": "Number of bathrooms in the object."
+      },
+      "scope": {
+        "label": "Renovation scope",
+        "hint": "Scope of the renovation: FULL or PARTIAL. Compare with a quoted value."
+      },
+      "roomsFloorArea": {
+        "label": "Floor area of all rooms",
+        "hint": "Sum of the floor areas of all rooms, in square meters."
+      },
+      "roomsWallArea": {
+        "label": "Wall area of all rooms",
+        "hint": "Sum of the wall areas of all rooms, in square meters."
+      },
+      "roomsPuttyWallArea": {
+        "label": "Puttied wall area of all rooms",
+        "hint": "Sum of the wall areas that need putty, in square meters."
+      },
+      "roomsPerimeter": {
+        "label": "Perimeter of all rooms",
+        "hint": "Sum of the perimeters of all rooms, in meters."
+      },
+      "wetRoomsCount": {
+        "label": "Wet rooms count",
+        "hint": "Number of wet rooms in the object."
+      },
+      "surfaceArea": {
+        "label": "Surface area",
+        "hint": "Area of the surface the rule applies to, in square meters."
+      },
+      "puttyRequired": {
+        "label": "Putty required",
+        "hint": "True if the surface needs putty, false otherwise."
+      },
+      "puttyArea": {
+        "label": "Putty area",
+        "hint": "Area of the surface that needs putty, in square meters."
+      },
+      "quantity": {
+        "label": "Quantity",
+        "hint": "Result of the quantity formula. Available in cost and labor formulas."
+      }
+    },
+    "readable": {
+      "if": "If",
+      "elseIf": "if",
+      "otherwise": "otherwise",
+      "and": "and",
+      "or": "or",
+      "not": "not",
+      "yes": "yes",
+      "no": "no",
+      "flag": "{label}: {answer}",
+      "is": "is",
+      "isNot": "is not",
+      "unknownCoefficient": "Unknown coefficient {key}",
+      "unreadable": "The formula cannot be shown in plain words.",
+      "coefficientValue": "{value} {unit}",
+      "comparison": {
+        "lt": "is less than",
+        "gt": "is greater than",
+        "le": "is at most",
+        "ge": "is at least",
+        "eq": "equals",
+        "ne": "does not equal"
+      }
+    },
+    "functions": {
+      "min": {
+        "label": "Smallest value",
+        "hint": "min(a, b, …) returns the smallest of its arguments."
+      },
+      "max": {
+        "label": "Largest value",
+        "hint": "max(a, b, …) returns the largest of its arguments."
+      },
+      "round": {
+        "label": "Round",
+        "hint": "round(x) rounds to the nearest integer."
+      },
+      "ceil": {
+        "label": "Round up",
+        "hint": "ceil(x) rounds up to the next integer."
+      },
+      "floor": {
+        "label": "Round down",
+        "hint": "floor(x) rounds down to the previous integer."
       }
     }
   }
