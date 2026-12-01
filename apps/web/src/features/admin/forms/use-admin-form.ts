@@ -55,6 +55,8 @@ export type AdminForm<T extends object> = {
   revealConflict: () => void;
   acceptLatest: () => void;
   dismissConflict: () => void;
+  adoptRevision: (revision: string) => void;
+  loadConflict: () => Promise<void>;
 };
 
 type Baseline<T> = { initial: T; revision: string | null };
@@ -145,6 +147,15 @@ export function useAdminForm<T extends object>({
     setResetKey((key) => key + 1);
   }, [baseline]);
 
+  const loadConflict = useCallback(async () => {
+    try {
+      setConflict(await fetchLatest());
+      setConflictRevealed(false);
+    } catch (latestFailure) {
+      setError(toAdminError(latestFailure));
+    }
+  }, [fetchLatest]);
+
   const submit = useCallback(
     async (save: AdminFormSave<T>) => {
       if (busy.current) return false;
@@ -164,12 +175,7 @@ export function useAdminForm<T extends object>({
       } catch (failure) {
         const adminError = toAdminError(failure);
         if (adminError.kind === 'stale') {
-          try {
-            setConflict(await fetchLatest());
-            setConflictRevealed(false);
-          } catch (latestFailure) {
-            setError(toAdminError(latestFailure));
-          }
+          await loadConflict();
         } else if (adminError.kind === 'validation') {
           setError(adminError);
           setErrors(
@@ -195,7 +201,7 @@ export function useAdminForm<T extends object>({
         setSaving(false);
       }
     },
-    [values, currentRevision, fetchLatest, t],
+    [values, currentRevision, loadConflict, t],
   );
 
   const revealConflict = useCallback(() => {
@@ -221,6 +227,11 @@ export function useAdminForm<T extends object>({
     setConflictRevealed(false);
   }, []);
 
+  const adoptRevision = useCallback((next: string) => {
+    setBaseline((current) => ({ ...current, revision: next }));
+    setCurrentRevision(next);
+  }, []);
+
   return {
     values,
     initial: baseline.initial,
@@ -242,5 +253,7 @@ export function useAdminForm<T extends object>({
     revealConflict,
     acceptLatest,
     dismissConflict,
+    adoptRevision,
+    loadConflict,
   };
 }

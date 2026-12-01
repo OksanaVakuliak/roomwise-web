@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useCallback, useId, useRef, useState } from 'react';
 import {
@@ -26,6 +27,7 @@ import {
   adminErrorMessage,
   toAdminError,
 } from '@/lib/admin-api/errors';
+import { adminKeys } from '@/lib/admin-api/keys';
 import {
   type AdminStyle,
   fetchStyle,
@@ -70,13 +72,13 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
   const detailsId = useId();
   const imageId = useId();
   const notify = useSaveToast();
+  const queryClient = useQueryClient();
   const create = useCreateStyle();
   const update = useUpdateStyle();
   const changeStatus = useChangeStyleStatus();
   const remove = useDeleteStyle();
   const { withReauth } = useAdminSession();
   const applied = useRef<Applied | null>(null);
-  const matrixRevision = useRef<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<AdminError | null>(null);
   const [blocked, setBlocked] = useState(false);
@@ -100,7 +102,7 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
     revision: style?.revision ?? null,
     fetchLatest,
   });
-  const { dialog, allowLeave } = useLeaveGuard(form.dirty, {
+  const { dialog, allowLeave, replaceWith } = useLeaveGuard(form.dirty, {
     fallbackHref: LIST_HREF,
   });
   const { values, dirty, setField, submit } = form;
@@ -137,8 +139,7 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
   const clearImage = useCallback(() => setField('image', null), [setField]);
 
   const resolveRevision = useCallback(
-    (revision: string | null) =>
-      applied.current?.revision ?? matrixRevision.current ?? revision ?? '',
+    (revision: string | null) => applied.current?.revision ?? revision ?? '',
     [],
   );
 
@@ -179,9 +180,8 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
         if (!ok) return;
         const created = applied.current?.id;
         applied.current = null;
-        matrixRevision.current = null;
         notify();
-        if (!id && created) router.replace(`${LIST_HREF}/${created}`);
+        if (!id && created) replaceWith(`${LIST_HREF}/${created}`);
         return;
       }
       if (!id) return;
@@ -201,7 +201,6 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
       });
       if (!ok) return;
       applied.current = null;
-      matrixRevision.current = null;
       notify();
     },
     [
@@ -213,7 +212,7 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
       withReauth,
       notify,
       id,
-      router,
+      replaceWith,
       resolveRevision,
     ],
   );
@@ -227,9 +226,24 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
   const onArchive = useCallback(() => void execute('ARCHIVED'), [execute]);
   const openDelete = useCallback(() => setConfirmingDelete(true), []);
   const closeDelete = useCallback(() => setConfirmingDelete(false), []);
-  const onMatrixSaved = useCallback((revision: string) => {
-    matrixRevision.current = revision;
-  }, []);
+  const { adoptRevision, loadConflict, revision: formRevision } = form;
+  const matrixRevision = useCallback(
+    () => resolveRevision(formRevision),
+    [resolveRevision, formRevision],
+  );
+  const onMatrixSaved = useCallback(
+    (revision: string) => {
+      if (applied.current) applied.current = { ...applied.current, revision };
+      adoptRevision(revision);
+    },
+    [adoptRevision],
+  );
+  const onMatrixStale = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: adminKeys.area('styles', 'item', id),
+    });
+    void loadConflict();
+  }, [queryClient, id, loadConflict]);
 
   const onDelete = useCallback(async () => {
     if (!id) return;
@@ -352,9 +366,10 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
         {style ? (
           <DefaultMaterialsMatrix
             styleId={style.id}
-            revision={style.revision}
+            revision={matrixRevision}
             pairs={style.pairs}
             onSaved={onMatrixSaved}
+            onStale={onMatrixStale}
           />
         ) : (
           <p className={styles.meta}>{t('materialsAfterCreate')}</p>

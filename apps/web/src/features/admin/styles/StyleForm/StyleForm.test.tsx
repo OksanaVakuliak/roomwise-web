@@ -1,10 +1,11 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminSessionProvider } from '@/features/admin/session';
 import { api } from '@/lib/api/client';
 import { resetWarmup, useWarmup } from '@/lib/warmup';
 import { axe } from '@/test/axe';
 import { makeAdminRoomTypes } from '@/test/fixtures/admin/catalog';
+import { adminErrors } from '@/test/fixtures/admin/errors';
 import { adminIds, adminUuid } from '@/test/fixtures/admin/ids';
 import { makeAdminMe } from '@/test/fixtures/admin/me';
 import { makeAdminStyle } from '@/test/fixtures/admin/styles';
@@ -32,6 +33,7 @@ vi.mock('@/lib/api/client', () => ({
 const get = vi.mocked(api.GET) as unknown as ReturnType<typeof vi.fn>;
 const post = vi.mocked(api.POST) as unknown as ReturnType<typeof vi.fn>;
 const patch = vi.mocked(api.PATCH) as unknown as ReturnType<typeof vi.fn>;
+const put = vi.mocked(api.PUT) as unknown as ReturnType<typeof vi.fn>;
 
 const catalogs = { en, uk };
 const ok = (data: unknown) => ({ data, response: { status: 200 } });
@@ -139,5 +141,88 @@ describe.each(forEachLocale)('StyleForm (%s)', (locale) => {
         },
       }),
     );
+  });
+
+  const picker = catalogs[lang].AdminStyles.picker;
+  const stale = () => {
+    const failure = adminErrors.staleRevision();
+    return { error: failure.body, response: { status: failure.status } };
+  };
+  const renderEditor = (style: ReturnType<typeof makeAdminStyle>) =>
+    renderWithProviders(
+      <AdminSessionProvider>
+        <StyleForm styleId={style.id} />
+      </AdminSessionProvider>,
+      { locale, url: `/admin/styles/${style.id}` },
+    );
+  const clearFirstCell = async (style: ReturnType<typeof makeAdminStyle>) => {
+    const floor = style.pairs[0].categoryName[lang];
+    const [cell] = await screen.findAllByRole('button', {
+      name: new RegExp(`${floor}:`),
+    });
+    fireEvent.click(cell);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: picker.clear }),
+    );
+  };
+  const rename = async (value: string) => {
+    fireEvent.change(await screen.findByLabelText(label(t.name, 'en')), {
+      target: { value },
+    });
+    fireEvent.click(screen.getByRole('button', { name: form.save }));
+  };
+  const patchedRevision = () => patch.mock.lastCall?.[1].body.revision;
+
+  it('saves the form with the revision a matrix save produced', async () => {
+    const style = makeAdminStyle();
+    mockGets(style);
+    put.mockResolvedValue(ok(makeAdminStyle({ revision: 'after-matrix' })));
+    patch.mockResolvedValue(ok(style));
+    renderEditor(style);
+    await clearFirstCell(style);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    await rename('Modern Plus');
+    await waitFor(() => expect(patchedRevision()).toBe('after-matrix'));
+  });
+
+  it('saves with the latest revision after a conflict that followed a matrix save', async () => {
+    const style = makeAdminStyle();
+    mockGets(style);
+    put.mockResolvedValue(ok(makeAdminStyle({ revision: 'after-matrix' })));
+    patch.mockResolvedValueOnce(stale()).mockResolvedValue(ok(style));
+    renderEditor(style);
+    await clearFirstCell(style);
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    mockGets(makeAdminStyle({ revision: 'latest' }));
+    await rename('Modern Plus');
+    fireEvent.click(
+      await screen.findByRole('button', { name: form.conflict.accept }),
+    );
+    await rename('Modern Plus');
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
+    expect(patchedRevision()).toBe('latest');
+  });
+
+  it('shows the conflict when a matrix save is stale and retries with the latest revision', async () => {
+    const style = makeAdminStyle();
+    mockGets(style);
+    put.mockResolvedValueOnce(stale()).mockResolvedValue(ok(style));
+    renderEditor(style);
+    await clearFirstCell(style);
+    mockGets(makeAdminStyle({ revision: 'latest' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: form.conflict.accept }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: picker.clear }),
+    );
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
+    expect(put.mock.lastCall?.[1].body.revision).toBe('latest');
   });
 });

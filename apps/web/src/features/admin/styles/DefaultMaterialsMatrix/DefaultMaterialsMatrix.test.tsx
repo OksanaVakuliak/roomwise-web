@@ -62,7 +62,7 @@ const productCatalog = [
 
 type ProductsQuery = Record<string, string | undefined>;
 
-function mockGets() {
+function mockGets(extra = 0) {
   get.mockImplementation(
     (path: string, options?: { params?: { query?: ProductsQuery } }) => {
       if (path === '/api/v1/admin/room-types') {
@@ -80,7 +80,7 @@ function mockGets() {
           )
           .map(makeAdminProductRow);
         return Promise.resolve(
-          ok({ items, page: 1, pageSize: 50, total: items.length }),
+          ok({ items, page: 1, pageSize: 100, total: items.length + extra }),
         );
       }
       return Promise.resolve(ok(makeAdminMe()));
@@ -108,21 +108,25 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
   const floorName = style.pairs[0].categoryName[lang];
   const ceilingName = style.pairs[2].categoryName[lang];
 
-  const renderMatrix = () => {
-    mockGets();
+  const currentRevision = () => style.revision;
+
+  const renderMatrix = (extra = 0) => {
+    mockGets(extra);
     const onSaved = vi.fn();
+    const onStale = vi.fn();
     const view = renderWithProviders(
       <AdminSessionProvider>
         <DefaultMaterialsMatrix
           styleId={style.id}
-          revision={style.revision}
+          revision={currentRevision}
           pairs={style.pairs}
           onSaved={onSaved}
+          onStale={onStale}
         />
       </AdminSessionProvider>,
       { locale, url: `/admin/styles/${style.id}` },
     );
-    return { ...view, onSaved };
+    return { ...view, onSaved, onStale };
   };
   const cell = (room: string, category: string) =>
     screen.findByRole('button', { name: new RegExp(`${room}, ${category}:`) });
@@ -167,6 +171,7 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
           query: {
             categoryId: adminIds.categories.flooring,
             status: 'PUBLISHED',
+            pageSize: 100,
           },
         },
       });
@@ -188,6 +193,7 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
               categoryId: adminIds.categories.flooring,
               status: 'PUBLISHED',
               q: 'walnut',
+              pageSize: 100,
             },
           },
         }),
@@ -197,6 +203,18 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
           within(dialog).queryByText(/Oak Natural Laminate|Ламінат Дуб/),
         ).not.toBeInTheDocument(),
       );
+    });
+
+    it('tells the admin when the category has more products than shown', async () => {
+      renderMatrix(120);
+      const dialog = await openFloor();
+      const hint = t.picker.truncated
+        .replace(/\./g, '\\.')
+        .replace('{shown}', '\\d+')
+        .replace('{total}', '12\\d');
+      expect(
+        await within(dialog).findByText(new RegExp(hint)),
+      ).toBeInTheDocument();
     });
 
     it('saves the picked product with a PUT that carries the revision', async () => {
@@ -255,19 +273,20 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
       );
     });
 
-    it('keeps the panel open and shows the failure when the save is rejected', async () => {
+    it('keeps the panel open and reports a stale revision when the save is rejected', async () => {
       const failure = adminErrors.staleRevision();
       put.mockResolvedValue({
         error: failure.body,
         response: { status: failure.status },
       });
-      renderMatrix();
+      const { onStale } = renderMatrix();
       const dialog = await openFloor();
       fireEvent.click(
         await within(dialog).findByRole('button', { name: t.picker.clear }),
       );
       expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
       expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(onStale).toHaveBeenCalledTimes(1);
     });
   });
 

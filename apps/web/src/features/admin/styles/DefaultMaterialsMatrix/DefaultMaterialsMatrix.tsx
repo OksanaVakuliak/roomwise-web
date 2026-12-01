@@ -1,14 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  type ChangeEvent,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type ChangeEvent, useCallback, useMemo, useState } from 'react';
 import { Icon, SectionHeader, Select, VisuallyHidden } from '@/components/ui';
 import { useAdminSession } from '@/features/admin/session';
 import { useRoomTypes } from '@/lib/admin-api/catalog';
@@ -23,9 +16,10 @@ import styles from './DefaultMaterialsMatrix.module.css';
 
 export type DefaultMaterialsMatrixProps = {
   styleId: string;
-  revision: string;
+  revision: () => string;
   pairs: AdminStylePair[];
   onSaved?: (revision: string) => void;
+  onStale?: () => void;
 };
 
 type Locale = 'en' | 'uk';
@@ -74,6 +68,7 @@ export function DefaultMaterialsMatrix({
   revision,
   pairs,
   onSaved,
+  onStale,
 }: DefaultMaterialsMatrixProps) {
   const t = useTranslations('AdminStyles');
   const tRoot = useTranslations();
@@ -86,10 +81,6 @@ export function DefaultMaterialsMatrix({
   const [selected, setSelected] = useState<AdminStylePair | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [chosenRoomId, setChosenRoomId] = useState('');
-  const revisionRef = useRef(revision);
-  useEffect(() => {
-    revisionRef.current = revision;
-  }, [revision]);
 
   const rooms = useMemo(() => {
     const byId = new Map<string, Room>();
@@ -112,7 +103,7 @@ export function DefaultMaterialsMatrix({
   }, [pairs]);
 
   const roomName = useCallback(
-    (room: Room) => {
+    (room: Pick<Room, 'id' | 'code'>) => {
       const found = roomTypes.data?.find((item) => item.id === room.id);
       return found ? found.name[locale] || found.name.en : room.code;
     },
@@ -155,15 +146,16 @@ export function DefaultMaterialsMatrix({
                   productId,
                 },
               ],
-              revision: revisionRef.current,
+              revision: revision(),
             },
           }),
         );
-        revisionRef.current = saved.revision;
         onSaved?.(saved.revision);
         setSelected(null);
       } catch (failure) {
-        const message = adminErrorMessage(toAdminError(failure));
+        const adminError = toAdminError(failure);
+        if (adminError.kind === 'stale') onStale?.();
+        const message = adminErrorMessage(adminError);
         setError(
           tRoot(
             `${message.namespace}.${message.key}` as never,
@@ -172,7 +164,16 @@ export function DefaultMaterialsMatrix({
         );
       }
     },
-    [selected, withReauth, mutateAsync, styleId, onSaved, tRoot],
+    [
+      selected,
+      withReauth,
+      mutateAsync,
+      styleId,
+      revision,
+      onSaved,
+      onStale,
+      tRoot,
+    ],
   );
 
   const unfilled = pairs.filter((pair) => pair.state === 'EMPTY').length;
@@ -295,9 +296,10 @@ export function DefaultMaterialsMatrix({
           open
           categoryId={selected.categoryId}
           categoryName={categoryLabel(selected.categoryName)}
-          roomName={roomName(
-            rooms.find((room) => room.id === selected.roomTypeId) as Room,
-          )}
+          roomName={roomName({
+            id: selected.roomTypeId,
+            code: selected.roomTypeCode,
+          })}
           currentProductId={selected.productId}
           saving={save.isPending}
           error={error}
