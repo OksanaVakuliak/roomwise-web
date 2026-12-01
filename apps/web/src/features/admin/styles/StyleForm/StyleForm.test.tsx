@@ -245,4 +245,43 @@ describe.each(forEachLocale)('StyleForm (%s)', (locale) => {
       'Modern Plus',
     );
   });
+
+  it('retries a stale matrix save with the latest revision while the form has unsaved changes', async () => {
+    const style = makeAdminStyle();
+    mockGets(style);
+    put.mockResolvedValueOnce(stale()).mockResolvedValue(ok(style));
+    renderEditor(style);
+    fireEvent.change(await screen.findByLabelText(label(t.name, 'en')), {
+      target: { value: 'Modern Plus' },
+    });
+    mockGets(makeAdminStyle({ revision: 'latest' }));
+    await clearFirstCell(style);
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: picker.clear }),
+    );
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
+    expect(put.mock.lastCall?.[1].body.revision).toBe('latest');
+  });
+
+  it('locks the matrix while the form is saving', async () => {
+    const style = makeAdminStyle();
+    mockGets(style);
+    let finish: (value: unknown) => void = () => {};
+    patch.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    renderEditor(style);
+    await rename('Modern Plus');
+    const floor = style.pairs[0].categoryName[lang];
+    const [cell] = await screen.findAllByRole('button', {
+      name: new RegExp(`${floor}:`),
+    });
+    await waitFor(() => expect(cell).toBeDisabled());
+    finish(ok(style));
+    await waitFor(() => expect(cell).toBeEnabled());
+  });
 });

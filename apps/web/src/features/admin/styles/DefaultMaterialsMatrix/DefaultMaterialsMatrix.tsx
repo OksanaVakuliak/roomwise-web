@@ -1,8 +1,21 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { type ChangeEvent, useCallback, useMemo, useState } from 'react';
-import { Icon, SectionHeader, Select, VisuallyHidden } from '@/components/ui';
+import {
+  type ChangeEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Banner,
+  Icon,
+  SectionHeader,
+  Select,
+  VisuallyHidden,
+} from '@/components/ui';
 import { useAdminSession } from '@/features/admin/session';
 import { useRoomTypes } from '@/lib/admin-api/catalog';
 import { adminErrorMessage, toAdminError } from '@/lib/admin-api/errors';
@@ -18,13 +31,15 @@ export type DefaultMaterialsMatrixProps = {
   styleId: string;
   revision: () => string;
   pairs: AdminStylePair[];
-  onSaved?: (revision: string) => void;
+  locked?: boolean;
+  onBusyChange?: (busy: boolean) => void;
+  onSaved?: (revision: string, base: string) => void;
   onStale?: () => void;
 };
 
 type Locale = 'en' | 'uk';
 
-type PairError = { key: string; text: string };
+type PairError = { key: string; cell: string; text: string };
 
 const pairKey = (pair: AdminStylePair) =>
   `${pair.roomTypeId}:${pair.categoryId}`;
@@ -37,6 +52,7 @@ type CellProps = {
   productName: string;
   notSet: string;
   unavailable: string;
+  disabled: boolean;
   onOpen: (pair: AdminStylePair) => void;
 };
 
@@ -46,12 +62,18 @@ function Cell({
   productName,
   notSet,
   unavailable,
+  disabled,
   onOpen,
 }: CellProps) {
   const open = useCallback(() => onOpen(pair), [onOpen, pair]);
   const empty = pair.productId === null;
   return (
-    <button type="button" className={styles.cell} onClick={open}>
+    <button
+      type="button"
+      className={styles.cell}
+      disabled={disabled}
+      onClick={open}
+    >
       <VisuallyHidden>{prefix}</VisuallyHidden>
       {empty ? (
         <span className={styles.notSet}>{notSet}</span>
@@ -72,6 +94,8 @@ export function DefaultMaterialsMatrix({
   styleId,
   revision,
   pairs,
+  locked = false,
+  onBusyChange,
   onSaved,
   onStale,
 }: DefaultMaterialsMatrixProps) {
@@ -86,6 +110,12 @@ export function DefaultMaterialsMatrix({
   const [selected, setSelected] = useState<AdminStylePair | null>(null);
   const [error, setError] = useState<PairError | null>(null);
   const [chosenRoomId, setChosenRoomId] = useState('');
+  const inFlight = useRef(false);
+  const busy = save.isPending;
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
 
   const rooms = useMemo(() => {
     const byId = new Map<string, Room>();
@@ -125,7 +155,9 @@ export function DefaultMaterialsMatrix({
   );
 
   const open = useCallback((pair: AdminStylePair) => {
-    setError(null);
+    setError((current) =>
+      current && current.key === pairKey(pair) ? null : current,
+    );
     setSelected(pair);
   }, []);
   const close = useCallback(() => setSelected(null), []);
@@ -137,13 +169,16 @@ export function DefaultMaterialsMatrix({
 
   const pick = useCallback(
     async (productId: string | null) => {
-      if (!selected) return;
+      if (!selected || locked || inFlight.current) return;
       const target = selected;
       const key = pairKey(target);
       if (productId === target.productId) {
         setSelected(null);
         return;
       }
+      const cell = `${roomName({ id: target.roomTypeId, code: target.roomTypeCode })}, ${categoryLabel(target.categoryName)}`;
+      const base = revision();
+      inFlight.current = true;
       setError(null);
       try {
         const saved = await withReauth(() =>
@@ -157,11 +192,11 @@ export function DefaultMaterialsMatrix({
                   productId,
                 },
               ],
-              revision: revision(),
+              revision: base,
             },
           }),
         );
-        onSaved?.(saved.revision);
+        onSaved?.(saved.revision, base);
         setSelected((current) =>
           current && pairKey(current) === key ? null : current,
         );
@@ -171,15 +206,21 @@ export function DefaultMaterialsMatrix({
         const message = adminErrorMessage(adminError);
         setError({
           key,
+          cell,
           text: tRoot(
             `${message.namespace}.${message.key}` as never,
             message.values as never,
           ),
         });
+      } finally {
+        inFlight.current = false;
       }
     },
     [
       selected,
+      locked,
+      roomName,
+      categoryLabel,
       withReauth,
       mutateAsync,
       styleId,
@@ -203,6 +244,7 @@ export function DefaultMaterialsMatrix({
       productName={productLabel(pair)}
       notSet={t('matrix.notSet')}
       unavailable={t('matrix.unavailable')}
+      disabled={locked}
       onOpen={open}
     />
   );
@@ -303,6 +345,9 @@ export function DefaultMaterialsMatrix({
               .filter(Boolean)
               .join(' · ')}
       </p>
+      {error && (!selected || pairKey(selected) !== error.key) ? (
+        <Banner variant="error">{`${error.cell}: ${error.text}`}</Banner>
+      ) : null}
       {body}
       {selected ? (
         <ProductPicker

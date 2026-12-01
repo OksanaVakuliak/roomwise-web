@@ -55,7 +55,7 @@ export type AdminForm<T extends object> = {
   revealConflict: () => void;
   acceptLatest: () => void;
   dismissConflict: () => void;
-  adoptRevision: (revision: string) => void;
+  adoptRevision: (revision: string, base: string) => void;
   refreshLatest: () => Promise<void>;
 };
 
@@ -230,10 +230,16 @@ export function useAdminForm<T extends object>({
     setConflictRevealed(false);
   }, []);
 
-  const adoptRevision = useCallback((next: string) => {
-    setBaseline((current) => ({ ...current, revision: next }));
-    setCurrentRevision(next);
-    setConflict((current) => (current ? { ...current, revision: next } : null));
+  const adoptRevision = useCallback((next: string, base: string) => {
+    setBaseline((current) =>
+      current.revision === base ? { ...current, revision: next } : current,
+    );
+    setCurrentRevision((current) => (current === base ? next : current));
+    setConflict((current) =>
+      current && current.revision === base
+        ? { ...current, revision: next }
+        : current,
+    );
   }, []);
 
   const refreshLatest = useCallback(async () => {

@@ -242,7 +242,7 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
         }),
       );
       await waitFor(() =>
-        expect(onSaved).toHaveBeenCalledWith('next-revision'),
+        expect(onSaved).toHaveBeenCalledWith('next-revision', style.revision),
       );
       await waitFor(() =>
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
@@ -288,6 +288,45 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
       await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('reports a failed save after the picker was closed', async () => {
+      let fail: (value: unknown) => void = () => {};
+      put.mockReturnValue(
+        new Promise((resolve) => {
+          fail = resolve;
+        }),
+      );
+      renderMatrix();
+      const dialog = await openFloor();
+      fireEvent.click(
+        await within(dialog).findByRole('button', { name: t.picker.clear }),
+      );
+      await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: t.picker.close }),
+      );
+      const failure = adminErrors.staleRevision();
+      fail({ error: failure.body, response: { status: failure.status } });
+      expect(
+        await screen.findByText(new RegExp(`${livingName}, ${floorName}:`), {
+          selector: '[role="alert"] *, [role="alert"]',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it('sends one write when a product is clicked twice quickly', async () => {
+      put.mockResolvedValue(ok(makeAdminStyle()));
+      renderMatrix();
+      const dialog = await openFloor();
+      const option = await within(dialog).findByRole('button', {
+        name: new RegExp(walnut.name[lang]),
+      });
+      fireEvent.click(option);
+      fireEvent.click(option);
+      await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(put).toHaveBeenCalledTimes(1);
     });
 
     it('clears a cell by sending a null product', async () => {

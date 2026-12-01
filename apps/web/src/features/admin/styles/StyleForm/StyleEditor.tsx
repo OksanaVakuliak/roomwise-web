@@ -77,9 +77,11 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
   const remove = useDeleteStyle();
   const { withReauth } = useAdminSession();
   const applied = useRef<Applied | null>(null);
+  const serverRevision = useRef(style?.revision ?? '');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<AdminError | null>(null);
   const [blocked, setBlocked] = useState(false);
+  const [matrixBusy, setMatrixBusy] = useState(false);
 
   const id = style?.id;
 
@@ -87,6 +89,7 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
     applied.current = null;
     if (!id) throw new Error('missing');
     const latest = await fetchStyle(id);
+    serverRevision.current = latest.revision;
     return {
       values: toValues(latest),
       revision: latest.revision,
@@ -154,6 +157,7 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
             }),
           )
         : await withReauth(() => createAsync(toBody(current)));
+      serverRevision.current = saved.revision;
       const result = {
         id: saved.id,
         source: current,
@@ -195,6 +199,7 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
             body: { status: action, revision: base.revision },
           }),
         );
+        serverRevision.current = changed.revision;
         return { revision: changed.revision, values: toValues(changed) };
       });
       if (!ok) return;
@@ -224,15 +229,15 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
   const onArchive = useCallback(() => void execute('ARCHIVED'), [execute]);
   const openDelete = useCallback(() => setConfirmingDelete(true), []);
   const closeDelete = useCallback(() => setConfirmingDelete(false), []);
-  const { adoptRevision, refreshLatest, revision: formRevision } = form;
-  const matrixRevision = useCallback(
-    () => resolveRevision(formRevision),
-    [resolveRevision, formRevision],
-  );
+  const { adoptRevision, refreshLatest } = form;
+  const matrixRevision = useCallback(() => serverRevision.current, []);
   const onMatrixSaved = useCallback(
-    (revision: string) => {
-      if (applied.current) applied.current = { ...applied.current, revision };
-      adoptRevision(revision);
+    (revision: string, base: string) => {
+      serverRevision.current = revision;
+      if (applied.current?.revision === base) {
+        applied.current = { ...applied.current, revision };
+      }
+      adoptRevision(revision, base);
     },
     [adoptRevision],
   );
@@ -365,6 +370,8 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
             styleId={style.id}
             revision={matrixRevision}
             pairs={style.pairs}
+            locked={form.saving}
+            onBusyChange={setMatrixBusy}
             onSaved={onMatrixSaved}
             onStale={onMatrixStale}
           />
@@ -374,7 +381,7 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
       </div>
       <SaveBar
         dirty={dirty}
-        saving={form.saving}
+        saving={form.saving || matrixBusy}
         onSave={onSave}
         publication={
           style
