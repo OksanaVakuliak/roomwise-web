@@ -24,6 +24,11 @@ export type DefaultMaterialsMatrixProps = {
 
 type Locale = 'en' | 'uk';
 
+type PairError = { key: string; text: string };
+
+const pairKey = (pair: AdminStylePair) =>
+  `${pair.roomTypeId}:${pair.categoryId}`;
+
 type Room = { id: string; code: string; pairs: AdminStylePair[] };
 
 type CellProps = {
@@ -79,7 +84,7 @@ export function DefaultMaterialsMatrix({
   const { withReauth } = useAdminSession();
   const { mutateAsync } = save;
   const [selected, setSelected] = useState<AdminStylePair | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PairError | null>(null);
   const [chosenRoomId, setChosenRoomId] = useState('');
 
   const rooms = useMemo(() => {
@@ -133,6 +138,12 @@ export function DefaultMaterialsMatrix({
   const pick = useCallback(
     async (productId: string | null) => {
       if (!selected) return;
+      const target = selected;
+      const key = pairKey(target);
+      if (productId === target.productId) {
+        setSelected(null);
+        return;
+      }
       setError(null);
       try {
         const saved = await withReauth(() =>
@@ -141,8 +152,8 @@ export function DefaultMaterialsMatrix({
             body: {
               items: [
                 {
-                  roomTypeId: selected.roomTypeId,
-                  categoryId: selected.categoryId,
+                  roomTypeId: target.roomTypeId,
+                  categoryId: target.categoryId,
                   productId,
                 },
               ],
@@ -151,17 +162,20 @@ export function DefaultMaterialsMatrix({
           }),
         );
         onSaved?.(saved.revision);
-        setSelected(null);
+        setSelected((current) =>
+          current && pairKey(current) === key ? null : current,
+        );
       } catch (failure) {
         const adminError = toAdminError(failure);
         if (adminError.kind === 'stale') onStale?.();
         const message = adminErrorMessage(adminError);
-        setError(
-          tRoot(
+        setError({
+          key,
+          text: tRoot(
             `${message.namespace}.${message.key}` as never,
             message.values as never,
           ),
-        );
+        });
       }
     },
     [
@@ -292,7 +306,7 @@ export function DefaultMaterialsMatrix({
       {body}
       {selected ? (
         <ProductPicker
-          key={`${selected.roomTypeId}:${selected.categoryId}`}
+          key={pairKey(selected)}
           open
           categoryId={selected.categoryId}
           categoryName={categoryLabel(selected.categoryName)}
@@ -302,7 +316,7 @@ export function DefaultMaterialsMatrix({
           })}
           currentProductId={selected.productId}
           saving={save.isPending}
-          error={error}
+          error={error && error.key === pairKey(selected) ? error.text : null}
           onPick={pick}
           onClose={close}
         />

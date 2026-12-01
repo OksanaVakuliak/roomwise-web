@@ -249,6 +249,47 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
       );
     });
 
+    it('closes without saving when the current product is picked again', async () => {
+      renderMatrix();
+      const dialog = await openFloor();
+      fireEvent.click(
+        await within(dialog).findByRole('button', {
+          name: new RegExp(style.pairs[0].productName?.[lang] as string),
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      expect(put).not.toHaveBeenCalled();
+    });
+
+    it('keeps another open picker when an earlier save finishes late', async () => {
+      let finish: (value: unknown) => void = () => {};
+      put.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      renderMatrix();
+      const first = await openFloor();
+      fireEvent.click(
+        await within(first).findByRole('button', { name: t.picker.clear }),
+      );
+      await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+      fireEvent.click(
+        within(first).getByRole('button', { name: t.picker.close }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      fireEvent.click(await cell(livingName, ceilingName));
+      await screen.findByRole('dialog');
+      finish(ok(makeAdminStyle({ revision: 'late' })));
+      await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
     it('clears a cell by sending a null product', async () => {
       put.mockResolvedValue(ok(makeAdminStyle()));
       renderMatrix();
