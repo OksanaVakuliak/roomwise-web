@@ -167,7 +167,10 @@ export function useDeleteStyle() {
       queryClient.removeQueries({
         queryKey: adminKeys.area('styles', 'item', id),
       });
-      await queryClient.invalidateQueries({ queryKey: stylesArea() });
+      await queryClient.invalidateQueries({
+        queryKey: stylesArea(),
+        predicate: (query) => query.queryKey[3] !== id,
+      });
     },
   });
 }
