@@ -50,9 +50,13 @@ function Harness({ save, fallbackHref }: HarnessProps) {
     revision: 'r1',
     fetchLatest,
   });
-  const { dialog, allowLeave } = useLeaveGuard(form.dirty, {
+  const { dialog, allowLeave, replaceWith } = useLeaveGuard(form.dirty, {
     fallbackHref,
   });
+  const onReplace = useCallback(
+    () => replaceWith('/admin/next'),
+    [replaceWith],
+  );
   const notify = useSaveToast();
   const { setField, submit } = form;
   const onChange = useCallback(
@@ -92,6 +96,9 @@ function Harness({ save, fallbackHref }: HarnessProps) {
       <SaveBar dirty={form.dirty} saving={form.saving} onSave={onSave} />
       <button type="button" onClick={allowLeave}>
         allow leave
+      </button>
+      <button type="button" onClick={onReplace}>
+        replace
       </button>
       <a href="/en/admin/other">other</a>
       {dialog}
@@ -480,6 +487,27 @@ describe.each(forEachLocale)('admin forms (%s)', (locale) => {
     unmount();
     expect(back).not.toHaveBeenCalled();
     back.mockRestore();
+  });
+
+  it('guards again after replaceWith once the form is dirty again', async () => {
+    const { router } = renderWithProviders(<Harness save={vi.fn()} />, {
+      locale,
+    });
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      window.history.replaceState(null, '', window.location.href);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    edit('Birch');
+    fireEvent.click(screen.getByRole('button', { name: 'replace' }));
+    expect(router.replace).toHaveBeenCalled();
+    back.mockRestore();
+    edit('Cedar');
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(
+      await screen.findByRole('button', { name: labels.leave }),
+    ).toBeInTheDocument();
   });
 
   it('keeps a single history sentinel across save and edit cycles', async () => {

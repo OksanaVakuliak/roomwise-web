@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { ConfirmDialog } from '@/components/ui';
+import { useRouter as useLocaleRouter } from '@/i18n/navigation';
 
 type Pending = { kind: 'link'; href: string } | { kind: 'history' };
 
@@ -59,9 +60,14 @@ function internalTarget(event: MouseEvent): string | null {
 export function useLeaveGuard(
   dirty: boolean,
   { fallbackHref }: LeaveGuardOptions = {},
-): { dialog: ReactNode; allowLeave: () => () => void } {
+): {
+  dialog: ReactNode;
+  allowLeave: () => () => void;
+  replaceWith: (href: string) => void;
+} {
   const t = useTranslations('Admin.form.leave');
   const router = useRouter();
+  const localeRouter = useLocaleRouter();
   const [pending, setPending] = useState<Pending | null>(null);
   const leaving = useRef(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -128,6 +134,26 @@ export function useLeaveGuard(
     };
   }, []);
 
+  const replaceWith = useCallback(
+    (href: string) => {
+      if (!onSentinel()) {
+        localeRouter.replace(href);
+        return;
+      }
+      leaving.current = true;
+      window.addEventListener(
+        'popstate',
+        () => {
+          leaving.current = false;
+          localeRouter.replace(href);
+        },
+        { once: true },
+      );
+      window.history.back();
+    },
+    [localeRouter],
+  );
+
   const cancel = useCallback(() => setPending(null), []);
 
   const confirm = useCallback(() => {
@@ -148,6 +174,7 @@ export function useLeaveGuard(
 
   return {
     allowLeave,
+    replaceWith,
     dialog: (
       <ConfirmDialog
         open={pending !== null}

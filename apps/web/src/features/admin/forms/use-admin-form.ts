@@ -55,6 +55,8 @@ export type AdminForm<T extends object> = {
   revealConflict: () => void;
   acceptLatest: () => void;
   dismissConflict: () => void;
+  adoptRevision: (revision: string, base: string) => void;
+  refreshLatest: () => Promise<void>;
 };
 
 type Baseline<T> = { initial: T; revision: string | null };
@@ -145,6 +147,15 @@ export function useAdminForm<T extends object>({
     setResetKey((key) => key + 1);
   }, [baseline]);
 
+  const loadConflict = useCallback(async () => {
+    try {
+      setConflict(await fetchLatest());
+      setConflictRevealed(false);
+    } catch (latestFailure) {
+      setError(toAdminError(latestFailure));
+    }
+  }, [fetchLatest]);
+
   const submit = useCallback(
     async (save: AdminFormSave<T>) => {
       if (busy.current) return false;
@@ -164,12 +175,7 @@ export function useAdminForm<T extends object>({
       } catch (failure) {
         const adminError = toAdminError(failure);
         if (adminError.kind === 'stale') {
-          try {
-            setConflict(await fetchLatest());
-            setConflictRevealed(false);
-          } catch (latestFailure) {
-            setError(toAdminError(latestFailure));
-          }
+          await loadConflict();
         } else if (adminError.kind === 'validation') {
           setError(adminError);
           setErrors(
@@ -195,7 +201,7 @@ export function useAdminForm<T extends object>({
         setSaving(false);
       }
     },
-    [values, currentRevision, fetchLatest, t],
+    [values, currentRevision, loadConflict, t],
   );
 
   const revealConflict = useCallback(() => {
@@ -204,22 +210,49 @@ export function useAdminForm<T extends object>({
     setCurrentRevision(conflict.revision);
   }, [conflict]);
 
-  const acceptLatest = useCallback(() => {
-    if (!conflict) return;
-    setBaseline({ initial: conflict.values, revision: conflict.revision });
-    setValuesState(conflict.values);
-    setCurrentRevision(conflict.revision);
+  const applyLatest = useCallback((latest: AdminFormLatest<T>) => {
+    setBaseline({ initial: latest.values, revision: latest.revision });
+    setValuesState(latest.values);
+    setCurrentRevision(latest.revision);
     setErrors({});
     setError(null);
     setConflict(null);
     setConflictRevealed(false);
     setResetKey((key) => key + 1);
-  }, [conflict]);
+  }, []);
+
+  const acceptLatest = useCallback(() => {
+    if (conflict) applyLatest(conflict);
+  }, [conflict, applyLatest]);
 
   const dismissConflict = useCallback(() => {
     setConflict(null);
     setConflictRevealed(false);
   }, []);
+
+  const adoptRevision = useCallback((next: string, base: string) => {
+    setBaseline((current) =>
+      current.revision === base ? { ...current, revision: next } : current,
+    );
+    setCurrentRevision((current) => (current === base ? next : current));
+    setConflict((current) =>
+      current && current.revision === base
+        ? { ...current, revision: next }
+        : current,
+    );
+  }, []);
+
+  const refreshLatest = useCallback(async () => {
+    if (dirty) {
+      await loadConflict();
+      return;
+    }
+    try {
+      applyLatest(await fetchLatest());
+    } catch (latestFailure) {
+      setError(toAdminError(latestFailure));
+    }
+  }, [dirty, loadConflict, applyLatest, fetchLatest]);
 
   return {
     values,
@@ -242,5 +275,7 @@ export function useAdminForm<T extends object>({
     revealConflict,
     acceptLatest,
     dismissConflict,
+    adoptRevision,
+    refreshLatest,
   };
 }
