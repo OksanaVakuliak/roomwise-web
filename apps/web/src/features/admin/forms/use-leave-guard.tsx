@@ -59,7 +59,11 @@ function internalTarget(event: MouseEvent): string | null {
 export function useLeaveGuard(
   dirty: boolean,
   { fallbackHref }: LeaveGuardOptions = {},
-): { dialog: ReactNode; allowLeave: () => () => void } {
+): {
+  dialog: ReactNode;
+  allowLeave: () => () => void;
+  replaceWith: (href: string) => void;
+} {
   const t = useTranslations('Admin.form.leave');
   const router = useRouter();
   const [pending, setPending] = useState<Pending | null>(null);
@@ -128,6 +132,21 @@ export function useLeaveGuard(
     };
   }, []);
 
+  const replaceWith = useCallback(
+    (href: string) => {
+      leaving.current = true;
+      if (!onSentinel()) {
+        router.replace(href);
+        return;
+      }
+      window.addEventListener('popstate', () => router.replace(href), {
+        once: true,
+      });
+      window.history.back();
+    },
+    [router],
+  );
+
   const cancel = useCallback(() => setPending(null), []);
 
   const confirm = useCallback(() => {
@@ -148,6 +167,7 @@ export function useLeaveGuard(
 
   return {
     allowLeave,
+    replaceWith,
     dialog: (
       <ConfirmDialog
         open={pending !== null}
