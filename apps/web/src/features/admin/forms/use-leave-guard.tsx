@@ -96,6 +96,7 @@ export function useLeaveGuard(
 
   useEffect(() => {
     if (!dirty) return;
+    leaving.current = false;
     guardedUrl.current = window.location.href;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
