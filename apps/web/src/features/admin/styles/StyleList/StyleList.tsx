@@ -33,6 +33,11 @@ const getKey = (style: AdminStyleRow) => style.id;
 const bySortOrder = (a: AdminStyleRow, b: AdminStyleRow) =>
   a.sortOrder - b.sortOrder;
 
+function fillPercent(total: number, unfilled: number) {
+  const percent = Math.floor(((total - unfilled) / total) * 100);
+  return Math.min(Math.max(percent, 0), 100);
+}
+
 export function StyleList() {
   const t = useTranslations('AdminStyles');
   const tStatus = useTranslations('Admin.status');
@@ -118,11 +123,12 @@ export function StyleList() {
         await withReauth(() => mutateAsync({ styleIds }));
       } catch (error) {
         setFailure(toAdminError(error));
+        void refetch();
       } finally {
         setPending(null);
       }
     },
-    [withReauth, mutateAsync],
+    [withReauth, mutateAsync, refetch],
   );
 
   const renderItem = useCallback(
@@ -144,9 +150,7 @@ export function StyleList() {
             {totalPairs > 0 ? (
               <span className={styles.fill}>
                 {t('list.fill', {
-                  percent: Math.round(
-                    ((totalPairs - style.unfilledPairs) / totalPairs) * 100,
-                  ),
+                  percent: fillPercent(totalPairs, style.unfilledPairs),
                 })}
               </span>
             ) : null}
@@ -217,7 +221,7 @@ export function StyleList() {
     body = (
       <>
         {message ? (
-          <Banner variant="error">
+          <Banner variant="error" title={t('list.reorderFailed')}>
             {tRoot(
               `${message.namespace}.${message.key}` as never,
               message.values as never,

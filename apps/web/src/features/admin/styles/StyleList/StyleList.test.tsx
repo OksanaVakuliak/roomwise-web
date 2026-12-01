@@ -57,7 +57,7 @@ const totalPairs = makeAdminRoomTypes().items.reduce(
   0,
 );
 const percent = (unfilled: number) =>
-  Math.round(((totalPairs - unfilled) / totalPairs) * 100);
+  Math.floor(((totalPairs - unfilled) / totalPairs) * 100);
 
 const counts = {
   en: { unfilled: '1 pair not set', unavailable: '1 unavailable product' },
