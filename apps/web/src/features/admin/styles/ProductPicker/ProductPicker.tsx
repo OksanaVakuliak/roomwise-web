@@ -14,6 +14,8 @@ import { adminErrorMessage, toAdminError } from '@/lib/admin-api/errors';
 import { type AdminProductRow, useProducts } from '@/lib/admin-api/products';
 import styles from './ProductPicker.module.css';
 
+const PAGE_SIZE = 100;
+
 export type ProductPickerProps = {
   open: boolean;
   categoryId: string;
@@ -84,11 +86,13 @@ export function ProductPicker({
     categoryId,
     status: 'PUBLISHED',
     q: search.trim() || undefined,
+    pageSize: PAGE_SIZE,
   });
   const { refetch } = query;
   const retry = useCallback(() => void refetch(), [refetch]);
   const clear = useCallback(() => onPick(null), [onPick]);
   const items = query.data?.items ?? [];
+  const total = query.data?.total ?? 0;
 
   let body;
   if (query.error && !query.data) {
@@ -133,6 +137,16 @@ export function ProductPicker({
         ))}
       </ul>
     );
+    if (total > items.length) {
+      body = (
+        <>
+          {body}
+          <p className={styles.empty}>
+            {t('truncated', { shown: items.length, total })}
+          </p>
+        </>
+      );
+    }
   }
 
   return (

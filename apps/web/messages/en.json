@@ -2394,7 +2394,8 @@
       "loading": "Loading the products",
       "loadFailed": "Could not load the products",
       "retry": "Retry",
-      "close": "Close"
+      "close": "Close",
+      "truncated": "Showing {shown} of {total}. Refine the search to find the rest."
     }
   }
 }
