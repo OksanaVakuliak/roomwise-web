@@ -11,10 +11,10 @@ import {
   SectionHeader,
   TexturePreview,
 } from '@/components/ui';
+import type { UploadEntry } from '@/features/admin/forms';
 import { IMAGE_ACCEPT } from '@/lib/admin-api/upload';
 import styles from './ProductForm.module.css';
 import type { ProductValues } from './product-values';
-import type { UploadEntry } from './use-uploads';
 
 export type ProductTextureProps = {
   values: ProductValues;

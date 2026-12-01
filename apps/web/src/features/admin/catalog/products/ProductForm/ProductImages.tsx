@@ -4,9 +4,9 @@ import type { Announcements } from '@dnd-kit/core';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 import { ImageUploader, type ImageUploaderItem } from '@/components/ui';
+import type { UploadEntry } from '@/features/admin/forms';
 import { IMAGE_ACCEPT, IMAGE_MAX_BYTES } from '@/lib/admin-api/upload';
 import type { ImageValue } from './product-values';
-import type { UploadEntry } from './use-uploads';
 
 const MEGABYTE = 1024 * 1024;
 

@@ -26,9 +26,11 @@ import {
 import {
   ConflictBanner,
   SaveBar,
+  type UploadDone,
   useAdminForm,
   useLeaveGuard,
   useSaveToast,
+  useUploads,
 } from '@/features/admin/forms';
 import { isEqual } from '@/features/admin/forms/is-equal';
 import { useAdminSession } from '@/features/admin/session';
@@ -68,7 +70,6 @@ import {
   toValues,
   UNITS,
 } from './product-values';
-import { type UploadDone, useUploads } from './use-uploads';
 
 const LIST_HREF = '/admin/catalog/products';
 
