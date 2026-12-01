@@ -21,7 +21,6 @@ import {
 } from '@/features/admin/forms';
 import { isEqual } from '@/features/admin/forms/is-equal';
 import { useAdminSession } from '@/features/admin/session';
-import { useRouter } from '@/i18n/navigation';
 import {
   type AdminError,
   adminErrorMessage,
@@ -68,7 +67,6 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
   const tRoot = useTranslations();
   const locale = useLocale() as 'en' | 'uk';
   const format = useFormatter();
-  const router = useRouter();
   const detailsId = useId();
   const imageId = useId();
   const notify = useSaveToast();
@@ -102,7 +100,7 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
     revision: style?.revision ?? null,
     fetchLatest,
   });
-  const { dialog, allowLeave, replaceWith } = useLeaveGuard(form.dirty, {
+  const { dialog, replaceWith } = useLeaveGuard(form.dirty, {
     fallbackHref: LIST_HREF,
   });
   const { values, dirty, setField, submit } = form;
@@ -226,7 +224,7 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
   const onArchive = useCallback(() => void execute('ARCHIVED'), [execute]);
   const openDelete = useCallback(() => setConfirmingDelete(true), []);
   const closeDelete = useCallback(() => setConfirmingDelete(false), []);
-  const { adoptRevision, loadConflict, revision: formRevision } = form;
+  const { adoptRevision, refreshLatest, revision: formRevision } = form;
   const matrixRevision = useCallback(
     () => resolveRevision(formRevision),
     [resolveRevision, formRevision],
@@ -242,8 +240,8 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
     void queryClient.invalidateQueries({
       queryKey: adminKeys.area('styles', 'item', id),
     });
-    void loadConflict();
-  }, [queryClient, id, loadConflict]);
+    void refreshLatest();
+  }, [queryClient, id, refreshLatest]);
 
   const onDelete = useCallback(async () => {
     if (!id) return;
@@ -256,9 +254,8 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
       return;
     }
     notify();
-    allowLeave();
-    router.replace(LIST_HREF);
-  }, [id, removeAsync, withReauth, notify, router, allowLeave]);
+    replaceWith(LIST_HREF);
+  }, [id, removeAsync, withReauth, notify, replaceWith]);
 
   const onName = useCallback(
     (name: LocalizedValue) => setField('name', name),

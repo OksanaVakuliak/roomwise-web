@@ -56,7 +56,7 @@ export type AdminForm<T extends object> = {
   acceptLatest: () => void;
   dismissConflict: () => void;
   adoptRevision: (revision: string) => void;
-  loadConflict: () => Promise<void>;
+  refreshLatest: () => Promise<void>;
 };
 
 type Baseline<T> = { initial: T; revision: string | null };
@@ -210,17 +210,20 @@ export function useAdminForm<T extends object>({
     setCurrentRevision(conflict.revision);
   }, [conflict]);
 
-  const acceptLatest = useCallback(() => {
-    if (!conflict) return;
-    setBaseline({ initial: conflict.values, revision: conflict.revision });
-    setValuesState(conflict.values);
-    setCurrentRevision(conflict.revision);
+  const applyLatest = useCallback((latest: AdminFormLatest<T>) => {
+    setBaseline({ initial: latest.values, revision: latest.revision });
+    setValuesState(latest.values);
+    setCurrentRevision(latest.revision);
     setErrors({});
     setError(null);
     setConflict(null);
     setConflictRevealed(false);
     setResetKey((key) => key + 1);
-  }, [conflict]);
+  }, []);
+
+  const acceptLatest = useCallback(() => {
+    if (conflict) applyLatest(conflict);
+  }, [conflict, applyLatest]);
 
   const dismissConflict = useCallback(() => {
     setConflict(null);
@@ -230,7 +233,20 @@ export function useAdminForm<T extends object>({
   const adoptRevision = useCallback((next: string) => {
     setBaseline((current) => ({ ...current, revision: next }));
     setCurrentRevision(next);
+    setConflict((current) => (current ? { ...current, revision: next } : null));
   }, []);
+
+  const refreshLatest = useCallback(async () => {
+    if (dirty) {
+      await loadConflict();
+      return;
+    }
+    try {
+      applyLatest(await fetchLatest());
+    } catch (latestFailure) {
+      setError(toAdminError(latestFailure));
+    }
+  }, [dirty, loadConflict, applyLatest, fetchLatest]);
 
   return {
     values,
@@ -254,6 +270,6 @@ export function useAdminForm<T extends object>({
     acceptLatest,
     dismissConflict,
     adoptRevision,
-    loadConflict,
+    refreshLatest,
   };
 }

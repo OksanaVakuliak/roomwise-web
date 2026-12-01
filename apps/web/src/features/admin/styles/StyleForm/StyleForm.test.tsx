@@ -208,21 +208,41 @@ describe.each(forEachLocale)('StyleForm (%s)', (locale) => {
     expect(patchedRevision()).toBe('latest');
   });
 
-  it('shows the conflict when a matrix save is stale and retries with the latest revision', async () => {
+  it('takes the latest revision after a stale matrix save when the form is clean', async () => {
     const style = makeAdminStyle();
     mockGets(style);
     put.mockResolvedValueOnce(stale()).mockResolvedValue(ok(style));
     renderEditor(style);
-    await clearFirstCell(style);
+    await screen.findByLabelText(label(t.name, 'en'));
     mockGets(makeAdminStyle({ revision: 'latest' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: form.conflict.accept }),
-    );
+    await clearFirstCell(style);
     const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
     fireEvent.click(
       await within(dialog).findByRole('button', { name: picker.clear }),
     );
     await waitFor(() => expect(put).toHaveBeenCalledTimes(2));
     expect(put.mock.lastCall?.[1].body.revision).toBe('latest');
+    expect(
+      screen.queryByRole('button', { name: form.conflict.accept }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the conflict after a stale matrix save when the form has unsaved changes', async () => {
+    const style = makeAdminStyle();
+    mockGets(style);
+    put.mockResolvedValue(stale());
+    renderEditor(style);
+    fireEvent.change(await screen.findByLabelText(label(t.name, 'en')), {
+      target: { value: 'Modern Plus' },
+    });
+    mockGets(makeAdminStyle({ revision: 'latest' }));
+    await clearFirstCell(style);
+    expect(
+      await screen.findByRole('button', { name: form.conflict.accept }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(label(t.name, 'en'))).toHaveValue(
+      'Modern Plus',
+    );
   });
 });

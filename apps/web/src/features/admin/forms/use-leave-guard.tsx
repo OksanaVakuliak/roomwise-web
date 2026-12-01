@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { ConfirmDialog } from '@/components/ui';
+import { useRouter as useLocaleRouter } from '@/i18n/navigation';
 
 type Pending = { kind: 'link'; href: string } | { kind: 'history' };
 
@@ -66,6 +67,7 @@ export function useLeaveGuard(
 } {
   const t = useTranslations('Admin.form.leave');
   const router = useRouter();
+  const localeRouter = useLocaleRouter();
   const [pending, setPending] = useState<Pending | null>(null);
   const leaving = useRef(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -136,15 +138,15 @@ export function useLeaveGuard(
     (href: string) => {
       leaving.current = true;
       if (!onSentinel()) {
-        router.replace(href);
+        localeRouter.replace(href);
         return;
       }
-      window.addEventListener('popstate', () => router.replace(href), {
+      window.addEventListener('popstate', () => localeRouter.replace(href), {
         once: true,
       });
       window.history.back();
     },
-    [router],
+    [localeRouter],
   );
 
   const cancel = useCallback(() => setPending(null), []);
