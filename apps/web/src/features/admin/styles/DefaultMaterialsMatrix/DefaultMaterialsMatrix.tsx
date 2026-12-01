@@ -34,7 +34,7 @@ export type DefaultMaterialsMatrixProps = {
   locked?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onSaved?: (revision: string, base: string) => void;
-  onStale?: () => void;
+  onStale?: () => Promise<void> | void;
 };
 
 type Locale = 'en' | 'uk';
@@ -111,11 +111,11 @@ export function DefaultMaterialsMatrix({
   const [error, setError] = useState<PairError | null>(null);
   const [chosenRoomId, setChosenRoomId] = useState('');
   const inFlight = useRef(false);
-  const busy = save.isPending;
+  const [writing, setWriting] = useState(false);
 
   useEffect(() => {
-    onBusyChange?.(busy);
-  }, [busy, onBusyChange]);
+    onBusyChange?.(writing);
+  }, [writing, onBusyChange]);
 
   const rooms = useMemo(() => {
     const byId = new Map<string, Room>();
@@ -179,7 +179,8 @@ export function DefaultMaterialsMatrix({
       const cell = `${roomName({ id: target.roomTypeId, code: target.roomTypeCode })}, ${categoryLabel(target.categoryName)}`;
       const base = revision();
       inFlight.current = true;
-      setError(null);
+      setWriting(true);
+      setError((current) => (current && current.key === key ? null : current));
       try {
         const saved = await withReauth(() =>
           mutateAsync({
@@ -202,7 +203,7 @@ export function DefaultMaterialsMatrix({
         );
       } catch (failure) {
         const adminError = toAdminError(failure);
-        if (adminError.kind === 'stale') onStale?.();
+        if (adminError.kind === 'stale') await onStale?.();
         const message = adminErrorMessage(adminError);
         setError({
           key,
@@ -214,6 +215,7 @@ export function DefaultMaterialsMatrix({
         });
       } finally {
         inFlight.current = false;
+        setWriting(false);
       }
     },
     [
@@ -244,7 +246,7 @@ export function DefaultMaterialsMatrix({
       productName={productLabel(pair)}
       notSet={t('matrix.notSet')}
       unavailable={t('matrix.unavailable')}
-      disabled={locked}
+      disabled={locked || writing}
       onOpen={open}
     />
   );
@@ -360,7 +362,7 @@ export function DefaultMaterialsMatrix({
             code: selected.roomTypeCode,
           })}
           currentProductId={selected.productId}
-          saving={save.isPending}
+          saving={writing}
           error={error && error.key === pairKey(selected) ? error.text : null}
           onPick={pick}
           onClose={close}

@@ -263,14 +263,14 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
       expect(put).not.toHaveBeenCalled();
     });
 
-    it('keeps another open picker when an earlier save finishes late', async () => {
+    it('locks the cells until a save closed mid-flight finishes', async () => {
       let finish: (value: unknown) => void = () => {};
       put.mockReturnValue(
         new Promise((resolve) => {
           finish = resolve;
         }),
       );
-      renderMatrix();
+      const { onSaved } = renderMatrix();
       const first = await openFloor();
       fireEvent.click(
         await within(first).findByRole('button', { name: t.picker.clear }),
@@ -282,12 +282,11 @@ describe.each(forEachLocale)('DefaultMaterialsMatrix (%s)', (locale) => {
       await waitFor(() =>
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
       );
-      fireEvent.click(await cell(livingName, ceilingName));
-      await screen.findByRole('dialog');
+      expect(await cell(livingName, ceilingName)).toBeDisabled();
       finish(ok(makeAdminStyle({ revision: 'late' })));
-      await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      await waitFor(() => expect(onSaved).toHaveBeenCalled());
+      expect(await cell(livingName, ceilingName)).toBeEnabled();
+      expect(put).toHaveBeenCalledTimes(1);
     });
 
     it('reports a failed save after the picker was closed', async () => {

@@ -241,11 +241,11 @@ export function StyleEditor({ current: style }: StyleEditorProps) {
     },
     [adoptRevision],
   );
-  const onMatrixStale = useCallback(() => {
+  const onMatrixStale = useCallback(async () => {
     void queryClient.invalidateQueries({
       queryKey: adminKeys.area('styles', 'item', id),
     });
-    void refreshLatest();
+    await refreshLatest();
   }, [queryClient, id, refreshLatest]);
 
   const onDelete = useCallback(async () => {
