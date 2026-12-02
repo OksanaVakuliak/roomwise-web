@@ -1,0 +1,588 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { Locale } from 'next-intl';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdminSessionProvider } from '@/features/admin/session';
+import type { OptionKind } from '@/lib/admin-api/options';
+import { api } from '@/lib/api/client';
+import { resetWarmup, useWarmup } from '@/lib/warmup';
+import { axe } from '@/test/axe';
+import {
+  makeAdminRoomType,
+  makeAdminRoomTypes,
+} from '@/test/fixtures/admin/catalog';
+import { makeAdminCoefficients } from '@/test/fixtures/admin/coefficients';
+import { adminErrors } from '@/test/fixtures/admin/errors';
+import { adminIds } from '@/test/fixtures/admin/ids';
+import { makeAdminMe } from '@/test/fixtures/admin/me';
+import { makeAdminOptions } from '@/test/fixtures/admin/options';
+import {
+  forEachLocale,
+  renderWithProviders,
+} from '@/test/render-with-providers';
+import en from '../../../../messages/en.json';
+import uk from '../../../../messages/uk.json';
+import { Options } from './index';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+vi.mock('@/lib/api/client', () => ({
+  api: {
+    GET: vi.fn(),
+    POST: vi.fn(),
+    PATCH: vi.fn(),
+    PUT: vi.fn(),
+    DELETE: vi.fn(),
+  },
+}));
+
+const get = vi.mocked(api.GET) as unknown as ReturnType<typeof vi.fn>;
+const post = vi.mocked(api.POST) as unknown as ReturnType<typeof vi.fn>;
+const patch = vi.mocked(api.PATCH) as unknown as ReturnType<typeof vi.fn>;
+const put = vi.mocked(api.PUT) as unknown as ReturnType<typeof vi.fn>;
+const del = vi.mocked(api.DELETE) as unknown as ReturnType<typeof vi.fn>;
+
+const catalogs = { en, uk };
+const all = makeAdminOptions().items;
+const [heatedFloor, airConditioner, smartHome, cleaning] = all;
+
+const failure = (error: { status: number; body: unknown }) => ({
+  error: error.body,
+  response: { status: error.status },
+});
+
+const message = (template: string, values: Record<string, string | number>) =>
+  Object.entries(values).reduce(
+    (text, [key, value]) => text.replace(`{${key}}`, String(value)),
+    template,
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.sessionStorage.clear();
+  resetWarmup();
+  useWarmup.setState({ server: 'ready' });
+});
+
+describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
+  const lang = locale as 'en' | 'uk';
+  const t = catalogs[lang].AdminOptions;
+  const labels = catalogs[lang].Admin;
+  const errors = catalogs[lang].Errors;
+  const fieldErrors = catalogs[lang].AdminErrors.field;
+
+  async function setup(kind: OptionKind = 'ENGINEERING') {
+    get.mockImplementation(
+      async (
+        path: string,
+        init?: { params?: { query?: { kind?: string } } },
+      ) => {
+        if (path === '/api/v1/admin/options') {
+          const requested = init?.params?.query?.kind;
+          return {
+            data: { items: all.filter((item) => item.kind === requested) },
+            response: { status: 200 },
+          };
+        }
+        if (path === '/api/v1/admin/room-types') {
+          return { data: makeAdminRoomTypes(), response: { status: 200 } };
+        }
+        if (path === '/api/v1/admin/pricing/coefficients') {
+          return { data: makeAdminCoefficients(), response: { status: 200 } };
+        }
+        return { data: makeAdminMe(), response: { status: 200 } };
+      },
+    );
+    const view = renderWithProviders(
+      <AdminSessionProvider>
+        <Options kind={kind} />
+      </AdminSessionProvider>,
+      { locale, url: '/admin/engineering/options' },
+    );
+    await screen.findByText(
+      (kind === 'ENGINEERING' ? airConditioner : smartHome).name[lang],
+    );
+    return view;
+  }
+
+  const openCreate = async () => {
+    fireEvent.click(screen.getByRole('button', { name: t.add }));
+    return screen.findByRole('dialog');
+  };
+  const openEdit = async (item: (typeof all)[number]) => {
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: message(t.edit, { name: item.name[lang] }),
+      }),
+    );
+    return screen.findByRole('dialog');
+  };
+  const nameField = (dialog: HTMLElement, code: 'en' | 'uk') =>
+    within(dialog).getByLabelText(
+      `${t.name} (${labels.fields.languages[code]})`,
+    );
+  const fillNames = (dialog: HTMLElement) => {
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'Alarm' } });
+    fireEvent.change(nameField(dialog, 'uk'), {
+      target: { value: 'Сигналізація' },
+    });
+  };
+  const save = (dialog: HTMLElement) =>
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: labels.form.save }),
+    );
+  const setUnit = (dialog: HTMLElement, unit: string) =>
+    fireEvent.change(within(dialog).getByLabelText(t.unit), {
+      target: { value: unit },
+    });
+  const setPrice = (dialog: HTMLElement, value: string) =>
+    fireEvent.change(within(dialog).getByLabelText(new RegExp(t.price)), {
+      target: { value },
+    });
+  const setBounds = (dialog: HTMLElement, min: string, max: string) => {
+    fireEvent.change(within(dialog).getByLabelText(t.quantity.min), {
+      target: { value: min },
+    });
+    fireEvent.change(within(dialog).getByLabelText(t.quantity.max), {
+      target: { value: max },
+    });
+  };
+  const roomTypeName = (code: Parameters<typeof makeAdminRoomType>[0]) =>
+    makeAdminRoomType(code).name[lang];
+
+  it('renders the engineering options and has no a11y violations', async () => {
+    const { container } = await setup();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      t.titles.ENGINEERING,
+    );
+    expect(screen.getByText(heatedFloor.name[lang])).toBeInTheDocument();
+    expect(screen.queryByText(smartHome.name[lang])).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('lists only additional options on the additional page', async () => {
+    await setup('ADDITIONAL');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      t.titles.ADDITIONAL,
+    );
+    expect(screen.getByText(cleaning.name[lang])).toBeInTheDocument();
+    expect(screen.queryByText(heatedFloor.name[lang])).not.toBeInTheDocument();
+    const optionCalls = get.mock.calls.filter(
+      ([path]) => path === '/api/v1/admin/options',
+    );
+    expect(optionCalls.length).toBeGreaterThan(0);
+    for (const [, init] of optionCalls) {
+      expect(init.params.query).toEqual({ kind: 'ADDITIONAL' });
+    }
+  });
+
+  it('shows whether an option applies to rooms or to the whole object', async () => {
+    await setup('ADDITIONAL');
+    expect(screen.getAllByText(t.applies.project).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(t.applies.room).length).toBeGreaterThan(0);
+  });
+
+  it('sends a per-piece option with a fixed price and bounds', async () => {
+    post.mockResolvedValue({ data: airConditioner, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setUnit(dialog, 'PIECE');
+    setPrice(dialog, '125.50');
+    setBounds(dialog, '1', '3');
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith('/api/v1/admin/options', {
+      body: {
+        kind: 'ENGINEERING',
+        name: { en: 'Alarm', uk: 'Сигналізація' },
+        description: { en: '', uk: '' },
+        priceCents: 12550,
+        confirmZeroPrice: false,
+        unit: 'PIECE',
+        minQuantity: 1,
+        maxQuantity: 3,
+        roomTypeIds: [],
+        priceCoefficientKeys: [],
+        scopes: ['FULL', 'PARTIAL'],
+      },
+    });
+  });
+
+  it('requires quantity bounds for a per-piece option', async () => {
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setUnit(dialog, 'PIECE');
+    setPrice(dialog, '10');
+    save(dialog);
+
+    expect(
+      await within(dialog).findAllByText(errors.QUANTITY_BOUNDS_REQUIRED),
+    ).toHaveLength(2);
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('shows an error at the maximum when the minimum is larger', async () => {
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setUnit(dialog, 'PIECE');
+    setPrice(dialog, '10');
+    setBounds(dialog, '5', '2');
+    save(dialog);
+
+    const text = message(fieldErrors.TOO_SMALL, { min: 5 });
+    expect(await within(dialog).findByText(text)).toBeInTheDocument();
+    expect(
+      within(dialog).getByLabelText(t.quantity.max),
+    ).toHaveAccessibleDescription(text);
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('shows a server QUANTITY_BOUNDS_REQUIRED error at both bound fields', async () => {
+    patch.mockResolvedValue(failure(adminErrors.quantityBoundsRequired()));
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    setBounds(dialog, '2', '4');
+    save(dialog);
+
+    expect(
+      await within(dialog).findAllByText(errors.QUANTITY_BOUNDS_REQUIRED),
+    ).toHaveLength(2);
+    expect(patch).toHaveBeenCalled();
+  });
+
+  it('shows a server PRICE_REQUIRED error at the price field', async () => {
+    patch.mockResolvedValue(failure(adminErrors.priceRequired()));
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    fireEvent.change(nameField(dialog, 'en'), {
+      target: { value: 'Air conditioner 2' },
+    });
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(errors.PRICE_REQUIRED),
+    ).toBeInTheDocument();
+    expect(patch).toHaveBeenCalled();
+  });
+
+  it('requires a price when the price is fixed', async () => {
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(errors.PRICE_REQUIRED),
+    ).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('omits quantity bounds for units other than per piece', async () => {
+    post.mockResolvedValue({ data: smartHome, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setUnit(dialog, 'PROJECT');
+    setPrice(dialog, '10');
+    expect(
+      within(dialog).queryByLabelText(t.quantity.min),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText(t.quantity.max),
+    ).not.toBeInTheDocument();
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    const body = post.mock.calls[0][1].body;
+    expect(body).not.toHaveProperty('minQuantity');
+    expect(body).not.toHaveProperty('maxQuantity');
+  });
+
+  it('offers room types only for per-room units and sends none otherwise', async () => {
+    post.mockResolvedValue({ data: smartHome, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setPrice(dialog, '10');
+    setUnit(dialog, 'PROJECT');
+    expect(
+      within(dialog).queryByRole('group', { name: t.roomTypes.label }),
+    ).not.toBeInTheDocument();
+
+    setUnit(dialog, 'ROOM');
+    const bathroom = await within(dialog).findByLabelText(
+      roomTypeName('BATHROOM'),
+    );
+    expect(
+      within(dialog).getByRole('group', { name: t.roomTypes.label }),
+    ).toBeInTheDocument();
+    fireEvent.click(bathroom);
+    setUnit(dialog, 'ROOM_SQM');
+    expect(
+      within(dialog).getByLabelText(roomTypeName('BATHROOM')),
+    ).toBeChecked();
+
+    setUnit(dialog, 'PROJECT');
+    save(dialog);
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].body.roomTypeIds).toEqual([]);
+  });
+
+  it('sends the chosen room types for a per-room unit', async () => {
+    post.mockResolvedValue({ data: cleaning, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setPrice(dialog, '10');
+    setUnit(dialog, 'ROOM_SQM');
+    fireEvent.click(
+      await within(dialog).findByLabelText(roomTypeName('BATHROOM')),
+    );
+    fireEvent.click(within(dialog).getByLabelText(roomTypeName('KITCHEN')));
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].body.roomTypeIds).toEqual([
+      adminIds.roomTypes.BATHROOM,
+      adminIds.roomTypes.KITCHEN,
+    ]);
+  });
+
+  it('requires at least one renovation scope and sends the chosen ones', async () => {
+    post.mockResolvedValue({ data: smartHome, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setPrice(dialog, '10');
+    expect(within(dialog).getByLabelText(t.scopes.FULL)).toBeChecked();
+    expect(within(dialog).getByLabelText(t.scopes.PARTIAL)).toBeChecked();
+    fireEvent.click(within(dialog).getByLabelText(t.scopes.FULL));
+    fireEvent.click(within(dialog).getByLabelText(t.scopes.PARTIAL));
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(message(fieldErrors.TOO_FEW, { min: 1 })),
+    ).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByLabelText(t.scopes.PARTIAL));
+    save(dialog);
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].body.scopes).toEqual(['PARTIAL']);
+  });
+
+  it('sends a null price and coefficient keys when priced by coefficients', async () => {
+    post.mockResolvedValue({ data: cleaning, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setUnit(dialog, 'ROOM_SQM');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.coefficients }),
+    );
+    expect(
+      within(dialog).queryByLabelText(new RegExp(t.price)),
+    ).not.toBeInTheDocument();
+    fireEvent.change(await within(dialog).findByLabelText(t.addCoefficient), {
+      target: { value: 'labor_per_sqm' },
+    });
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].body).toMatchObject({
+      priceCents: null,
+      priceCoefficientKeys: ['labor_per_sqm'],
+      unit: 'ROOM_SQM',
+      roomTypeIds: [],
+    });
+  });
+
+  it('requires a coefficient when priced by coefficients', async () => {
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.coefficients }),
+    );
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(errors.PRICE_REQUIRED),
+    ).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('clears the coefficient keys when switching back to a fixed price', async () => {
+    patch.mockResolvedValue({ data: cleaning, response: { status: 200 } });
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(cleaning);
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.fixed }),
+    );
+    setPrice(dialog, '4');
+    save(dialog);
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch.mock.calls[0][1].body).toMatchObject({
+      priceCents: 400,
+      priceCoefficientKeys: [],
+    });
+  });
+
+  it('asks to confirm a zero price before saving', async () => {
+    post.mockResolvedValue({ data: smartHome, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setPrice(dialog, '0');
+    save(dialog);
+
+    const confirm = await screen.findByRole('dialog', {
+      name: t.zeroPrice.title,
+    });
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(confirm).getByRole('button', { name: t.zeroPrice.confirm }),
+    );
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].body).toMatchObject({
+      priceCents: 0,
+      confirmZeroPrice: true,
+    });
+  });
+
+  it('switches a per-piece option to per project and clears the bounds', async () => {
+    patch.mockResolvedValue({
+      data: airConditioner,
+      response: { status: 200 },
+    });
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    setUnit(dialog, 'PROJECT');
+    save(dialog);
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch).toHaveBeenCalledWith('/api/v1/admin/options/{id}', {
+      params: { path: { id: airConditioner.id } },
+      body: {
+        name: airConditioner.name,
+        description: airConditioner.description,
+        priceCents: 85000,
+        confirmZeroPrice: false,
+        unit: 'PROJECT',
+        minQuantity: null,
+        maxQuantity: null,
+        roomTypeIds: [],
+        priceCoefficientKeys: [],
+        scopes: ['FULL'],
+        revision: airConditioner.revision,
+      },
+    });
+  });
+
+  it('locks the protected option in the list and explains why', async () => {
+    await setup();
+    const remove = screen.getByRole('button', {
+      name: message(t.delete, { name: heatedFloor.name[lang] }),
+    });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAccessibleDescription(t.protectedNote);
+    const toggle = screen.getByRole('switch', {
+      name: message(t.activeToggle, { name: heatedFloor.name[lang] }),
+    });
+    expect(toggle).toBeChecked();
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAccessibleDescription(t.protectedNote);
+    expect(screen.getByText(t.protectedNote)).toBeVisible();
+  });
+
+  it('locks the unit and status of the protected option in the form', async () => {
+    await setup();
+    const dialog = await openEdit(heatedFloor);
+    const unit = within(dialog).getByLabelText(t.unit);
+    expect(unit).toBeDisabled();
+    expect(unit).toHaveAccessibleDescription(t.unitLockedHint);
+    expect(within(dialog).getByLabelText(t.status)).toBeDisabled();
+  });
+
+  it('does not send kind or unit when saving the protected option', async () => {
+    patch.mockResolvedValue({ data: heatedFloor, response: { status: 200 } });
+    await setup();
+    const dialog = await openEdit(heatedFloor);
+    fireEvent.change(nameField(dialog, 'en'), {
+      target: { value: 'Heated floor 2' },
+    });
+    save(dialog);
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    const body = patch.mock.calls[0][1].body;
+    expect(body).not.toHaveProperty('kind');
+    expect(body).not.toHaveProperty('unit');
+    expect(body.priceCents).toBeNull();
+    expect(body.priceCoefficientKeys).toEqual(['heated_floor_per_sqm']);
+  });
+
+  it('sends kind and the new order when an option is moved with the keyboard', async () => {
+    put.mockResolvedValue({ response: { status: 204 } });
+    await setup();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: message(t.list.moveDown, { name: heatedFloor.name[lang] }),
+      }),
+    );
+
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][0]).toBe('/api/v1/admin/options/order');
+    expect(put.mock.calls[0][1]).toEqual({
+      body: {
+        kind: 'ENGINEERING',
+        ids: [adminIds.options.airConditioner, adminIds.options.heatedFloor],
+      },
+    });
+  });
+
+  it('toggles the status of an option', async () => {
+    post.mockResolvedValue({
+      data: { ...airConditioner, status: 'ARCHIVED' },
+      response: { status: 200 },
+    });
+    await setup();
+    fireEvent.click(
+      screen.getByRole('switch', {
+        name: message(t.activeToggle, { name: airConditioner.name[lang] }),
+      }),
+    );
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith('/api/v1/admin/options/{id}/status', {
+      params: { path: { id: airConditioner.id } },
+      body: { status: 'ARCHIVED', revision: airConditioner.revision },
+    });
+  });
+
+  it('deletes an option after confirmation', async () => {
+    del.mockResolvedValue({ response: { status: 204 } });
+    await setup();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: message(t.delete, { name: airConditioner.name[lang] }),
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: t.deleteDialog.title,
+    });
+    expect(del).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.deleteDialog.confirm }),
+    );
+
+    await waitFor(() => expect(del).toHaveBeenCalled());
+    expect(del).toHaveBeenCalledWith('/api/v1/admin/options/{id}', {
+      params: { path: { id: airConditioner.id } },
+    });
+  });
+});

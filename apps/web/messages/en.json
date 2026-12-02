@@ -649,6 +649,7 @@
     "RULE_EXISTS": "A rule for this scope already exists",
     "UNKNOWN_COEFFICIENT": "Formula uses an unknown coefficient",
     "FORMULA_INVALID": "The formula contains errors",
+    "OPTION_CODE_PROTECTED": "This built-in option cannot be changed this way",
     "unknown": "Something went wrong",
     "network": "Cannot reach the server"
   },
@@ -2445,6 +2446,97 @@
       "moveUp": "Move {name} up",
       "moveDown": "Move {name} down",
       "instructions": "Press space to pick up an item, arrow keys to move it, space to drop, escape to cancel.",
+      "reorderFailed": "Could not save the new order"
+    }
+  },
+  "AdminOptions": {
+    "titles": {
+      "ENGINEERING": "Engineering options",
+      "ADDITIONAL": "Extra options"
+    },
+    "add": "New option",
+    "createTitle": "New option",
+    "editTitle": "Edit option",
+    "close": "Close",
+    "loading": "Loading the options",
+    "loadFailed": "Could not load the options",
+    "retry": "Retry",
+    "emptyTitle": "No options yet",
+    "emptyTexts": {
+      "ENGINEERING": "Add the first engineering option.",
+      "ADDITIONAL": "Add the first extra option."
+    },
+    "name": "Name",
+    "description": "Description",
+    "price": "Price",
+    "priceSource": {
+      "label": "How the cost is set",
+      "fixed": "Fixed price",
+      "coefficients": "By coefficients"
+    },
+    "coefficientsLabel": "Coefficients",
+    "coefficientsHint": "The cost is calculated from these coefficients.",
+    "coefficient": "Coefficient {number}",
+    "addCoefficient": "Add a coefficient",
+    "removeCoefficient": "Remove this coefficient",
+    "unit": "Unit",
+    "units": {
+      "PIECE": "Per piece",
+      "ROOM_SQM": "Per room square metre",
+      "ROOM": "Per room",
+      "PROJECT": "Per project"
+    },
+    "unitLockedHint": "The unit of a built-in option cannot be changed.",
+    "statusLockedHint": "A built-in option cannot be unpublished while it is published.",
+    "quantity": {
+      "min": "Minimum quantity",
+      "max": "Maximum quantity"
+    },
+    "roomTypes": {
+      "label": "Room types",
+      "hint": "Leave empty to offer the option in every room.",
+      "failed": "Could not load the room types"
+    },
+    "scopes": {
+      "label": "Renovation type",
+      "FULL": "Full renovation",
+      "PARTIAL": "Partial renovation"
+    },
+    "status": "Status",
+    "zeroPrice": {
+      "title": "Save with a zero price?",
+      "description": "The price is 0. The option will be counted as free in new calculations.",
+      "confirm": "Yes, zero price",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "applies": {
+      "room": "Applies to each room",
+      "project": "Applies to the whole object"
+    },
+    "byCoefficients": "Calculated by coefficients",
+    "protectedNote": "Built-in option: it cannot be deleted, its unit cannot be changed, and it cannot be deactivated while published.",
+    "activeToggle": "Active: {name}",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "deleteDialog": {
+      "title": "Delete the option?",
+      "description": "The option will be deleted permanently. This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "statusFailed": "Could not change the status",
+    "deleteFailed": "Could not delete the option",
+    "list": {
+      "pickedUp": "Picked up {name}, position {position} of {total}.",
+      "movedOver": "{name} moved to position {position} of {total}.",
+      "dropped": "{name} dropped at position {position} of {total}.",
+      "cancelled": "Move of {name} cancelled.",
+      "drag": "Drag {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "instructions": "Press space to pick up an option, arrow keys to move it, space to drop, escape to cancel.",
       "reorderFailed": "Could not save the new order"
     }
   }
