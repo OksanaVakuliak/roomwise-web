@@ -30,20 +30,21 @@ export const UNITS: readonly Unit[] = ['PIECE', 'ROOM_SQM', 'ROOM', 'PROJECT'];
 export const SCOPES: readonly Scope[] = ['FULL', 'PARTIAL'];
 export const STATUSES: readonly Status[] = ['DRAFT', 'PUBLISHED', 'ARCHIVED'];
 
-export const RENDERED_FIELDS = [
-  'name.en',
-  'name.uk',
-  'description.en',
-  'description.uk',
-  'priceCents',
-  'priceCoefficientKeys',
-  'unit',
-  'minQuantity',
-  'maxQuantity',
-  'roomTypeIds',
-  'scopes',
-  'status',
-];
+export function renderedFields(values: OptionValues, editing: boolean) {
+  const fields = [
+    'name.en',
+    'name.uk',
+    'description.en',
+    'description.uk',
+    values.priceSource === 'fixed' ? 'priceCents' : 'priceCoefficientKeys',
+    'unit',
+    'scopes',
+  ];
+  if (values.unit === 'PIECE') fields.push('minQuantity', 'maxQuantity');
+  if (isPerRoom(values.unit)) fields.push('roomTypeIds');
+  if (editing) fields.push('status');
+  return fields;
+}
 
 export const EMPTY_VALUES: OptionValues = {
   name: { en: '', uk: '' },
@@ -60,6 +61,14 @@ export const EMPTY_VALUES: OptionValues = {
 };
 
 export const isPerRoom = (unit: Unit) => unit === 'ROOM_SQM' || unit === 'ROOM';
+
+export const hasUnchangedFixedPrice = (
+  values: OptionValues,
+  baseline: OptionValues,
+) =>
+  values.priceSource === 'fixed' &&
+  baseline.priceSource === 'fixed' &&
+  values.priceCents === baseline.priceCents;
 
 export const toValues = (option: AdminOption): OptionValues => ({
   name: { en: option.name.en, uk: option.name.uk },
@@ -126,7 +135,10 @@ export function validate(
       }
     }
     if (
-      failures.every((failure) => failure.path !== 'maxQuantity') &&
+      failures.every(
+        (failure) =>
+          failure.path !== 'minQuantity' && failure.path !== 'maxQuantity',
+      ) &&
       WHOLE.test(min) &&
       WHOLE.test(max) &&
       Number(min) > Number(max)
@@ -187,10 +199,13 @@ export function toPatchBody(
   confirmZeroPrice: boolean,
   revision: string,
   lockedUnit: boolean,
+  keepPrice: boolean,
 ): UpdateOptionBody {
   const piece = values.unit === 'PIECE';
+  const { priceCents, ...rest } = common(values);
   return {
-    ...common(values),
+    ...rest,
+    ...(keepPrice ? {} : { priceCents }),
     confirmZeroPrice,
     ...(lockedUnit ? {} : { unit: values.unit }),
     minQuantity: piece ? Number(values.minQuantity) : null,

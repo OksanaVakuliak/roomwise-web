@@ -54,15 +54,14 @@ type Values = {
 const UNITS: readonly Unit[] = ['PIECE', 'ROOM_SQM', 'ROOM', 'PROJECT'];
 const STATUSES: readonly Status[] = ['DRAFT', 'PUBLISHED', 'ARCHIVED'];
 
-const RENDERED_FIELDS = [
+const renderedFields = (values: Values) => [
   'name.en',
   'name.uk',
   'description.en',
   'description.uk',
   'includedInBase',
-  'priceCents',
-  'unit',
   'status',
+  ...(values.includedInBase ? [] : ['priceCents', 'unit']),
 ];
 
 const EMPTY: Values = {
@@ -184,7 +183,7 @@ export function PackageItemForm({
           patchedRevision = patched.revision;
           applied.current = { revision: patchedRevision, submitted: values };
         }
-        if (values.status === item.status && patched) {
+        if (patched && patched.status === values.status) {
           applied.current = null;
           return patched;
         }
@@ -249,7 +248,9 @@ export function PackageItemForm({
     failure !== null &&
     failure.kind !== 'stale' &&
     (failure.kind !== 'validation' ||
-      failure.fields.some((field) => !RENDERED_FIELDS.includes(field.path)))
+      failure.fields.some(
+        (field) => !renderedFields(form.values).includes(field.path),
+      ))
       ? adminErrorMessage(failure)
       : null;
 

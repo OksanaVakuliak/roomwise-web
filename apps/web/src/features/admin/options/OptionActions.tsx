@@ -44,7 +44,7 @@ export function OptionActions({
         aria-describedby={locked && published ? noteId : undefined}
         onCheckedChange={handleToggle}
       />
-      <Button kind="outline" onClick={handleEdit}>
+      <Button kind="outline" disabled={busy} onClick={handleEdit}>
         {t('edit', { name })}
       </Button>
       <Button

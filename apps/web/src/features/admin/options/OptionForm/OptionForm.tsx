@@ -46,12 +46,13 @@ import { CoefficientRow } from './CoefficientRow';
 import styles from './OptionForm.module.css';
 import {
   EMPTY_VALUES,
+  hasUnchangedFixedPrice,
   isPerRoom,
   type OptionValues,
   type PriceSource,
   QUANTITY_MAX,
   QUANTITY_MIN,
-  RENDERED_FIELDS,
+  renderedFields,
   SCOPES,
   STATUSES,
   type Status,
@@ -119,6 +120,7 @@ export function OptionForm({
     fetchLatest,
   });
   const { dirty, setField, submit, values } = form;
+  const { initial: baseline } = form;
   const { dialog } = useLeaveGuard(dirty);
   const { mutateAsync: createAsync } = create;
   const { mutateAsync: updateAsync } = update;
@@ -151,12 +153,13 @@ export function OptionForm({
               confirmed,
               prior?.revision ?? revision ?? option.revision,
               protectedOption,
+              hasUnchangedFixedPrice(current, baseline),
             ),
           });
           patchedRevision = patched.revision;
           applied.current = { revision: patchedRevision, submitted: current };
         }
-        if (current.status === option.status && patched) {
+        if (patched && patched.status === current.status) {
           applied.current = null;
           return patched;
         }
@@ -173,6 +176,7 @@ export function OptionForm({
       kind,
       option,
       protectedOption,
+      baseline,
       priceValid,
       withReauth,
       createAsync,
@@ -197,13 +201,14 @@ export function OptionForm({
     if (
       values.priceSource === 'fixed' &&
       values.priceCents === 0 &&
+      !(option && hasUnchangedFixedPrice(values, baseline)) &&
       validate(values, priceValid).length === 0
     ) {
       setAskingZero(true);
       return;
     }
     run(false);
-  }, [values, priceValid, run]);
+  }, [values, baseline, option, priceValid, run]);
   const confirmZero = useCallback(() => {
     setAskingZero(false);
     run(true);
@@ -292,7 +297,10 @@ export function OptionForm({
     failure !== null &&
     failure.kind !== 'stale' &&
     (failure.kind !== 'validation' ||
-      failure.fields.some((field) => !RENDERED_FIELDS.includes(field.path)))
+      failure.fields.some(
+        (field) =>
+          !renderedFields(values, option !== null).includes(field.path),
+      ))
       ? adminErrorMessage(failure)
       : null;
 
@@ -301,7 +309,7 @@ export function OptionForm({
     uk: tFields('languages.uk'),
   };
   const fixed = values.priceSource === 'fixed';
-  const statusLocked = protectedOption && option?.status === 'PUBLISHED';
+  const statusLocked = protectedOption && baseline.status === 'PUBLISHED';
   const sourceOptions = [
     { value: 'fixed', label: t('priceSource.fixed') },
     { value: 'coefficients', label: t('priceSource.coefficients') },
@@ -448,7 +456,7 @@ export function OptionForm({
                 <ChoiceCheckbox
                   key={roomType.id}
                   value={roomType.id}
-                  label={roomType.name[locale]}
+                  label={roomType.name[locale] || roomType.name.en}
                   checked={values.roomTypeIds.includes(roomType.id)}
                   onToggle={onRoomTypeToggle}
                 />

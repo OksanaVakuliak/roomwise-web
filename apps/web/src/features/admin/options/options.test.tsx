@@ -11,7 +11,7 @@ import {
   makeAdminRoomTypes,
 } from '@/test/fixtures/admin/catalog';
 import { makeAdminCoefficients } from '@/test/fixtures/admin/coefficients';
-import { adminErrors } from '@/test/fixtures/admin/errors';
+import { adminErrors, makeAdminFailure } from '@/test/fixtures/admin/errors';
 import { adminIds } from '@/test/fixtures/admin/ids';
 import { makeAdminMe } from '@/test/fixtures/admin/me';
 import { makeAdminOptions } from '@/test/fixtures/admin/options';
@@ -478,7 +478,6 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
       body: {
         name: airConditioner.name,
         description: airConditioner.description,
-        priceCents: 85000,
         confirmZeroPrice: false,
         unit: 'PROJECT',
         minQuantity: null,
@@ -727,5 +726,131 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
     expect(del).toHaveBeenCalledWith('/api/v1/admin/options/{id}', {
       params: { path: { id: airConditioner.id } },
     });
+  });
+
+  it('sends the status change after accepting a newer version with a different status', async () => {
+    patch.mockResolvedValueOnce(failure(adminErrors.staleRevision()));
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
+    const latest = { ...smartHome, status: 'PUBLISHED', revision: 'rev-9' };
+    const base = get.getMockImplementation() as (
+      path: string,
+      init?: unknown,
+    ) => Promise<unknown>;
+    get.mockImplementation(async (path: string, init?: unknown) =>
+      path === '/api/v1/admin/options/{id}'
+        ? { data: latest, response: { status: 200 } }
+        : base(path, init),
+    );
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'Kit 2' } });
+    save(dialog);
+    fireEvent.click(
+      await within(dialog).findByRole('button', {
+        name: labels.form.conflict.accept,
+      }),
+    );
+    patch.mockResolvedValue({ data: latest, response: { status: 200 } });
+    post.mockResolvedValue({
+      data: { ...latest, status: 'DRAFT', revision: 'rev-10' },
+      response: { status: 200 },
+    });
+    fireEvent.change(within(dialog).getByLabelText(t.status), {
+      target: { value: 'DRAFT' },
+    });
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].body).toEqual({
+      status: 'DRAFT',
+      revision: 'rev-9',
+    });
+  });
+
+  it('shows a server error on a field hidden by the unit in the banner', async () => {
+    patch.mockResolvedValue(
+      failure(
+        makeAdminFailure(400, 'VALIDATION_FAILED', {
+          fields: [
+            { path: 'minQuantity', code: 'TOO_SMALL', params: { min: 1 } },
+          ],
+        }),
+      ),
+    );
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(cleaning);
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'Clean 2' } });
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(catalogs[lang].AdminErrors.validation),
+    ).toBeInTheDocument();
+  });
+
+  it('shows only the bound error when a bound is out of range and min exceeds max', async () => {
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setUnit(dialog, 'PIECE');
+    setPrice(dialog, '10');
+    setBounds(dialog, '150', '50');
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(
+        message(fieldErrors.TOO_BIG, { max: 100 }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(message(fieldErrors.TOO_SMALL, { min: 150 })),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not ask to confirm a zero price that was not changed', async () => {
+    patch.mockResolvedValue({
+      data: { ...smartHome, priceCents: 0, revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    await setup('ADDITIONAL', {
+      items: all.map((item) =>
+        item.id === smartHome.id ? { ...item, priceCents: 0 } : item,
+      ),
+    });
+    const dialog = await openEdit(smartHome);
+    fireEvent.change(
+      within(dialog).getByLabelText(
+        `${t.description} (${labels.fields.languages.en})`,
+      ),
+      { target: { value: 'Hub, sensors and a siren.' } },
+    );
+    save(dialog);
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(
+      screen.queryByRole('dialog', { name: t.zeroPrice.title }),
+    ).not.toBeInTheDocument();
+    expect(patch.mock.calls[0][1].body).not.toHaveProperty('priceCents');
+  });
+
+  it('disables reordering and editing while a status change is in flight', async () => {
+    post.mockReturnValue(new Promise(() => {}));
+    await setup();
+    fireEvent.click(
+      screen.getByRole('switch', {
+        name: message(t.activeToggle, { name: airConditioner.name[lang] }),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: message(t.edit, { name: airConditioner.name[lang] }),
+        }),
+      ).toBeDisabled(),
+    );
+    expect(
+      screen.getByRole('button', {
+        name: message(t.list.moveDown, { name: heatedFloor.name[lang] }),
+      }),
+    ).toBeDisabled();
   });
 });

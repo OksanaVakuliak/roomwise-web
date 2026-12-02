@@ -251,7 +251,10 @@ export function PackageItems() {
     (item: AdminPackageItem) => t('list.moveDown', { name: nameOf(item) }),
     [t, nameOf],
   );
-  const isDisabled = useCallback(() => pending !== null, [pending]);
+  const isDisabled = useCallback(
+    () => pending !== null || busy,
+    [pending, busy],
+  );
 
   const addButton = (
     <Button kind="fill" onClick={openCreate}>
