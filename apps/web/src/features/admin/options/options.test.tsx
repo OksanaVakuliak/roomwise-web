@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminSessionProvider } from '@/features/admin/session';
 import type { OptionKind } from '@/lib/admin-api/options';
 import { api } from '@/lib/api/client';
+import { toast, useToasts } from '@/lib/toast';
 import { resetWarmup, useWarmup } from '@/lib/warmup';
 import { axe } from '@/test/axe';
 import {
@@ -56,8 +57,12 @@ const message = (template: string, values: Record<string, string | number>) =>
     template,
   );
 
+const toastMessages = () =>
+  useToasts.getState().items.map((item) => item.message);
+
 beforeEach(() => {
   vi.clearAllMocks();
+  for (const { id } of useToasts.getState().items) toast.dismiss(id);
   window.sessionStorage.clear();
   resetWarmup();
   useWarmup.setState({ server: 'ready' });
@@ -685,6 +690,131 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
         ids: [adminIds.options.airConditioner, adminIds.options.heatedFloor],
       },
     });
+  });
+
+  it('shows when each option was last changed', async () => {
+    await setup();
+    const date = new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }).format(
+      new Date(airConditioner.updatedAt),
+    );
+    expect(
+      screen.getAllByText(message(t.updatedOn, { date })).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('says a saved price change applies to new calculations', async () => {
+    patch.mockResolvedValue({
+      data: airConditioner,
+      response: { status: 200 },
+    });
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    setPrice(dialog, '900');
+    save(dialog);
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain(labels.form.savedCost),
+    );
+  });
+
+  it('keeps the plain saved toast when only the name changes', async () => {
+    patch.mockResolvedValue({
+      data: airConditioner,
+      response: { status: 200 },
+    });
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'Split' } });
+    save(dialog);
+
+    await waitFor(() => expect(toastMessages()).toContain(labels.form.saved));
+    expect(toastMessages()).not.toContain(labels.form.savedCost);
+  });
+
+  it('says a created option applies to new calculations', async () => {
+    post.mockResolvedValue({ data: airConditioner, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setPrice(dialog, '10');
+    save(dialog);
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain(labels.form.savedCost),
+    );
+  });
+
+  it('says a status toggle applies to new calculations', async () => {
+    post.mockResolvedValue({
+      data: { ...airConditioner, status: 'ARCHIVED' },
+      response: { status: 200 },
+    });
+    await setup();
+    fireEvent.click(
+      screen.getByRole('switch', {
+        name: message(t.activeToggle, { name: airConditioner.name[lang] }),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain(labels.form.savedCost),
+    );
+  });
+
+  it('says a delete applies to new calculations', async () => {
+    del.mockResolvedValue({ response: { status: 204 } });
+    await setup();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: message(t.delete, { name: airConditioner.name[lang] }),
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: t.deleteDialog.title,
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.deleteDialog.confirm }),
+    );
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain(labels.form.savedCost),
+    );
+  });
+
+  it('is not dirty after switching a fixed price to coefficients and back', async () => {
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    const saveButton = within(dialog).getByRole('button', {
+      name: labels.form.save,
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.coefficients }),
+    );
+    fireEvent.change(await within(dialog).findByLabelText(t.addCoefficient), {
+      target: { value: 'labor_per_sqm' },
+    });
+    expect(saveButton).toBeEnabled();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.fixed }),
+    );
+    expect(saveButton).toBeDisabled();
+  });
+
+  it('is not dirty after switching coefficients to a fixed price and back', async () => {
+    await setup();
+    const dialog = await openEdit(heatedFloor);
+    const saveButton = within(dialog).getByRole('button', {
+      name: labels.form.save,
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.fixed }),
+    );
+    setPrice(dialog, '5');
+    expect(saveButton).toBeEnabled();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.coefficients }),
+    );
+    expect(saveButton).toBeDisabled();
   });
 
   it('toggles the status of an option', async () => {

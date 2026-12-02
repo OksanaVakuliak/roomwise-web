@@ -108,15 +108,6 @@ export function useOptions(kind: OptionKind) {
   });
 }
 
-export function useOption(id: string | undefined) {
-  const ready = useCatalogReady();
-  return useQuery({
-    queryKey: adminKeys.area('options', 'item', id),
-    queryFn: () => fetchOption(id as string),
-    enabled: ready && id !== undefined,
-  });
-}
-
 function useOptionMutation<Variables, Result>(
   write: (gate: WriteGate, variables: Variables) => Promise<Result>,
 ) {
@@ -142,20 +133,7 @@ export function useUpdateOption() {
 }
 
 export function useDeleteOption() {
-  const queryClient = useQueryClient();
-  const [gate] = useState(createWriteGate);
-  return useMutation({
-    mutationFn: (id: string) => deleteOption(gate, id),
-    onSuccess: async (_result, id) => {
-      queryClient.removeQueries({
-        queryKey: adminKeys.area('options', 'item', id),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: optionsArea(),
-        predicate: (query) => query.queryKey[3] !== id,
-      });
-    },
-  });
+  return useOptionMutation((gate, id: string) => deleteOption(gate, id));
 }
 
 export function useReorderOptions() {

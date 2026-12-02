@@ -1,4 +1,5 @@
 import type { LocalizedValue } from '@/components/ui';
+import { isEqual } from '@/features/admin/forms/is-equal';
 import type {
   AdminOption,
   CreateOptionBody,
@@ -69,6 +70,18 @@ export const hasUnchangedFixedPrice = (
   values.priceSource === 'fixed' &&
   baseline.priceSource === 'fixed' &&
   values.priceCents === baseline.priceCents;
+
+export const costChanged = (values: OptionValues, baseline: OptionValues) =>
+  values.priceSource !== baseline.priceSource ||
+  (values.priceSource === 'fixed'
+    ? values.priceCents !== baseline.priceCents
+    : !isEqual(values.coefficientKeys, baseline.coefficientKeys)) ||
+  values.unit !== baseline.unit ||
+  values.minQuantity !== baseline.minQuantity ||
+  values.maxQuantity !== baseline.maxQuantity ||
+  !isEqual(values.roomTypeIds, baseline.roomTypeIds) ||
+  !isEqual(values.scopes, baseline.scopes) ||
+  values.status !== baseline.status;
 
 export const toValues = (option: AdminOption): OptionValues => ({
   name: { en: option.name.en, uk: option.name.uk },

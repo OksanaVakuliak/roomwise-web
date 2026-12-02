@@ -21,7 +21,6 @@ import {
   useChangeOptionStatus,
   useCreateOption,
   useDeleteOption,
-  useOption,
   useOptions,
   useReorderOptions,
   useUpdateOption,
@@ -99,27 +98,6 @@ describe('options queries', () => {
     expect(
       queryClient.getQueryData(adminKeys.area('options', 'list', 'ADDITIONAL')),
     ).toBeUndefined();
-  });
-
-  it('fetches one option', async () => {
-    const option = makeAdminOption();
-    get.mockResolvedValue({ data: option, response: { status: 200 } });
-    const { wrapper } = setup();
-
-    const { result } = renderHook(() => useOption(option.id), { wrapper });
-    await waitFor(() => expect(result.current.data?.id).toBe(option.id));
-
-    expect(get).toHaveBeenCalledWith('/api/v1/admin/options/{id}', {
-      params: { path: { id: option.id } },
-    });
-  });
-
-  it('does not fetch without an id', () => {
-    const { wrapper } = setup();
-
-    renderHook(() => useOption(undefined), { wrapper });
-
-    expect(get).not.toHaveBeenCalled();
   });
 });
 
@@ -290,22 +268,15 @@ describe('options mutations', () => {
     await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
   });
 
-  it('drops the item cache and refetches after delete', async () => {
+  it('refetches after delete', async () => {
     const option = makeAdminOption();
     del.mockResolvedValue({ response: { status: 204 } });
-    const { queryClient, result } = await mountWithList(useDeleteOption);
-    queryClient.setQueryData(
-      adminKeys.area('options', 'item', option.id),
-      option,
-    );
+    const { result } = await mountWithList(useDeleteOption);
 
     await act(async () => {
       await result.current.write.mutateAsync(option.id);
     });
 
-    expect(
-      queryClient.getQueryData(adminKeys.area('options', 'item', option.id)),
-    ).toBeUndefined();
     await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
   });
 });

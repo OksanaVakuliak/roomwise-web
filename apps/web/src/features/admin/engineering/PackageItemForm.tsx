@@ -90,6 +90,13 @@ const pricing = (values: Values) =>
     ? {}
     : { priceCents: values.priceCents ?? undefined, unit: values.unit };
 
+const costChanged = (values: Values, baseline: Values) =>
+  values.includedInBase !== baseline.includedInBase ||
+  values.status !== baseline.status ||
+  (!values.includedInBase &&
+    (values.priceCents !== baseline.priceCents ||
+      values.unit !== baseline.unit));
+
 type Applied = StagedProgress<Values>;
 
 type PackageItemFormProps = {
@@ -113,6 +120,7 @@ export function PackageItemForm({
   const changeStatus = useChangePackageItemStatus();
   const notify = useSaveToast();
   const [priceValid, setPriceValid] = useState(true);
+  const [priceResetKey, setPriceResetKey] = useState(0);
   const applied = useRef<Applied | null>(null);
   const itemId = item?.id;
 
@@ -222,12 +230,13 @@ export function PackageItemForm({
   );
 
   const onSave = useCallback(() => {
+    const affectsCost = !item || costChanged(form.values, form.initial);
     void submit(save).then((ok) => {
       if (!ok) return;
-      notify();
+      notify({ affectsCost });
       onSaved();
     });
-  }, [submit, save, notify, onSaved]);
+  }, [submit, save, notify, onSaved, item, form.values, form.initial]);
 
   const onSubmit = useCallback(
     (event: FormEvent) => {
@@ -246,8 +255,14 @@ export function PackageItemForm({
     [setField],
   );
   const onIncludedChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) =>
-      setField('includedInBase', event.target.checked),
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const checked = event.target.checked;
+      if (checked) {
+        setPriceValid(true);
+        setPriceResetKey((key) => key + 1);
+      }
+      setField('includedInBase', checked);
+    },
     [setField],
   );
   const onPriceChange = useCallback(
@@ -339,7 +354,7 @@ export function PackageItemForm({
         valueCents={included ? null : form.values.priceCents}
         onChange={onPriceChange}
         onValidityChange={setPriceValid}
-        resetKey={form.resetKey}
+        resetKey={form.resetKey + priceResetKey}
         disabled={included}
         negativeMessage={tFields('negativePrice')}
         invalidMessage={tFields('invalidPrice')}

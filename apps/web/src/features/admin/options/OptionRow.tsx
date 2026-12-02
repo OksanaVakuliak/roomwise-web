@@ -54,6 +54,13 @@ export function OptionRow({
           <span>
             {isPerRoom(option.unit) ? t('applies.room') : t('applies.project')}
           </span>
+          <span>
+            {t('updatedOn', {
+              date: format.dateTime(new Date(option.updatedAt), {
+                dateStyle: 'medium',
+              }),
+            })}
+          </span>
         </div>
         {noteId ? (
           <span id={noteId} className={styles.note}>

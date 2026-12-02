@@ -49,6 +49,7 @@ import { ChoiceCheckbox } from './ChoiceCheckbox';
 import { CoefficientRow } from './CoefficientRow';
 import styles from './OptionForm.module.css';
 import {
+  costChanged,
   EMPTY_VALUES,
   hasUnchangedFixedPrice,
   isPerRoom,
@@ -225,13 +226,14 @@ export function OptionForm({
   const run = useCallback(
     (confirmed: boolean) => {
       zeroConfirmed.current = confirmed;
+      const affectsCost = !option || costChanged(values, baseline);
       void submit(save).then((ok) => {
         if (!ok) return;
-        notify();
+        notify({ affectsCost });
         onSaved();
       });
     },
-    [submit, save, notify, onSaved],
+    [submit, save, notify, onSaved, option, values, baseline],
   );
 
   const onSave = useCallback(() => {
@@ -277,9 +279,12 @@ export function OptionForm({
   const onSourceChange = useCallback(
     (source: string) => {
       setPriceValid(true);
+      if (source === 'fixed')
+        setField('coefficientKeys', baseline.coefficientKeys);
+      else setField('priceCents', baseline.priceCents);
       setField('priceSource', source as PriceSource);
     },
-    [setField],
+    [setField, baseline.coefficientKeys, baseline.priceCents],
   );
   const onPriceChange = useCallback(
     (cents: number | null) => setField('priceCents', cents),

@@ -3,6 +3,7 @@ import type { Locale } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminSessionProvider } from '@/features/admin/session';
 import { api } from '@/lib/api/client';
+import { toast, useToasts } from '@/lib/toast';
 import { resetWarmup, useWarmup } from '@/lib/warmup';
 import { axe } from '@/test/axe';
 import { makeAdminPackageItems } from '@/test/fixtures/admin/engineering';
@@ -50,8 +51,12 @@ const message = (template: string, values: Record<string, string | number>) =>
     template,
   );
 
+const toastMessages = () =>
+  useToasts.getState().items.map((item) => item.message);
+
 beforeEach(() => {
   vi.clearAllMocks();
+  for (const { id } of useToasts.getState().items) toast.dismiss(id);
   window.sessionStorage.clear();
   resetWarmup();
   useWarmup.setState({ server: 'ready' });
@@ -426,6 +431,100 @@ describe.each(forEachLocale)('PackageItems (%s)', (locale: Locale) => {
         ],
       },
     });
+  });
+
+  it('shows when each item was last changed', async () => {
+    await setup();
+    const date = new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }).format(
+      new Date(wiring.updatedAt),
+    );
+    expect(
+      screen.getAllByText(message(t.updatedOn, { date })).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('says a saved price change applies to new calculations', async () => {
+    patch.mockResolvedValue({ data: ventilation, response: { status: 200 } });
+    await setup();
+    const dialog = await openEdit(ventilation);
+    fireEvent.change(within(dialog).getByLabelText(new RegExp(t.price)), {
+      target: { value: '99' },
+    });
+    save(dialog);
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain(labels.form.savedCost),
+    );
+  });
+
+  it('keeps the plain saved toast when only the name changes', async () => {
+    patch.mockResolvedValue({ data: plumbing, response: { status: 200 } });
+    await setup();
+    const dialog = await openEdit(plumbing);
+    fireEvent.change(
+      within(dialog).getByLabelText(
+        `${t.name} (${labels.fields.languages.en})`,
+      ),
+      { target: { value: 'Pipes' } },
+    );
+    save(dialog);
+
+    await waitFor(() => expect(toastMessages()).toContain(labels.form.saved));
+    expect(toastMessages()).not.toContain(labels.form.savedCost);
+  });
+
+  it('says a created item applies to new calculations', async () => {
+    post.mockResolvedValue({ data: ventilation, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    fireEvent.change(within(dialog).getByLabelText(new RegExp(t.price)), {
+      target: { value: '12' },
+    });
+    save(dialog);
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain(labels.form.savedCost),
+    );
+  });
+
+  it('says a status toggle applies to new calculations', async () => {
+    post.mockResolvedValue({
+      data: { ...wiring, status: 'ARCHIVED' },
+      response: { status: 200 },
+    });
+    await setup();
+    fireEvent.click(
+      screen.getByRole('switch', {
+        name: message(t.activeToggle, { name: wiring.name[lang] }),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain(labels.form.savedCost),
+    );
+  });
+
+  it('clears an invalid price when the item becomes included in the base', async () => {
+    post.mockResolvedValue({ data: wiring, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    const price = within(dialog).getByLabelText(new RegExp(t.price));
+    fireEvent.change(price, { target: { value: 'abc' } });
+    fireEvent.blur(price);
+    expect(
+      await within(dialog).findByText(labels.fields.invalidPrice),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByLabelText(t.includedInBase));
+
+    expect(price).toHaveValue('');
+    expect(
+      within(dialog).queryByText(labels.fields.invalidPrice),
+    ).not.toBeInTheDocument();
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
   });
 
   it('toggles the status of an item', async () => {

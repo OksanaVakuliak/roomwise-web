@@ -155,7 +155,7 @@ export function PackageItems() {
             },
           }),
         );
-        notify();
+        notify({ affectsCost: true });
       } catch (error) {
         setFailure({ title: t('statusFailed'), error: toAdminError(error) });
         void refetch();
@@ -174,7 +174,7 @@ export function PackageItems() {
     setBusy(true);
     try {
       await withReauth(() => removeAsync(item.id));
-      notify();
+      notify({ affectsCost: true });
     } catch (error) {
       setFailure({ title: t('deleteFailed'), error: toAdminError(error) });
       void refetch();
@@ -224,6 +224,13 @@ export function PackageItems() {
                   {t(`units.${item.unit}`)}
                 </span>
               ) : null}
+              <span>
+                {t('updatedOn', {
+                  date: format.dateTime(new Date(item.updatedAt), {
+                    dateStyle: 'medium',
+                  }),
+                })}
+              </span>
             </div>
           </div>
           <PackageItemActions
