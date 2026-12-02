@@ -2397,5 +2397,55 @@
       "close": "Close",
       "truncated": "Showing {shown} of {total}. Refine the search to find the rest."
     }
+  },
+  "AdminEngineering": {
+    "title": "Base package",
+    "add": "New item",
+    "createTitle": "New package item",
+    "editTitle": "Edit package item",
+    "close": "Close",
+    "loading": "Loading the package items",
+    "loadFailed": "Could not load the package items",
+    "retry": "Retry",
+    "emptyTitle": "No package items yet",
+    "emptyText": "Add the first item of the engineering base package.",
+    "name": "Name",
+    "description": "Description",
+    "includedInBase": "Included in the base price",
+    "includedHint": "The item is covered by the base price, so it has no price or unit of its own.",
+    "price": "Price",
+    "unit": "Unit",
+    "unitPlaceholder": "Choose a unit",
+    "units": {
+      "PIECE": "Per piece",
+      "ROOM_SQM": "Per room square metre",
+      "ROOM": "Per room",
+      "PROJECT": "Per project"
+    },
+    "status": "Status",
+    "included": "Included in the base price",
+    "activeToggle": "Active: {name}",
+    "edit": "Edit {name}",
+    "delete": "Delete {name}",
+    "deleteDialog": {
+      "title": "Delete the package item?",
+      "description": "The item will be deleted permanently. This cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "statusFailed": "Could not change the status",
+    "deleteFailed": "Could not delete the item",
+    "list": {
+      "pickedUp": "Picked up {name}, position {position} of {total}.",
+      "movedOver": "{name} moved to position {position} of {total}.",
+      "dropped": "{name} dropped at position {position} of {total}.",
+      "cancelled": "Move of {name} cancelled.",
+      "drag": "Drag {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "instructions": "Press space to pick up an item, arrow keys to move it, space to drop, escape to cancel.",
+      "reorderFailed": "Could not save the new order"
+    }
   }
 }

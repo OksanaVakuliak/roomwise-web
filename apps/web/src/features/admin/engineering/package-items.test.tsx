@@ -1,0 +1,281 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import type { Locale } from 'next-intl';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdminSessionProvider } from '@/features/admin/session';
+import { api } from '@/lib/api/client';
+import { resetWarmup, useWarmup } from '@/lib/warmup';
+import { axe } from '@/test/axe';
+import { makeAdminPackageItems } from '@/test/fixtures/admin/engineering';
+import { adminErrors } from '@/test/fixtures/admin/errors';
+import { adminIds } from '@/test/fixtures/admin/ids';
+import { makeAdminMe } from '@/test/fixtures/admin/me';
+import {
+  forEachLocale,
+  renderWithProviders,
+} from '@/test/render-with-providers';
+import en from '../../../../messages/en.json';
+import uk from '../../../../messages/uk.json';
+import { PackageItems } from './index';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+vi.mock('@/lib/api/client', () => ({
+  api: {
+    GET: vi.fn(),
+    POST: vi.fn(),
+    PATCH: vi.fn(),
+    PUT: vi.fn(),
+    DELETE: vi.fn(),
+  },
+}));
+
+const get = vi.mocked(api.GET) as unknown as ReturnType<typeof vi.fn>;
+const post = vi.mocked(api.POST) as unknown as ReturnType<typeof vi.fn>;
+const patch = vi.mocked(api.PATCH) as unknown as ReturnType<typeof vi.fn>;
+const put = vi.mocked(api.PUT) as unknown as ReturnType<typeof vi.fn>;
+const del = vi.mocked(api.DELETE) as unknown as ReturnType<typeof vi.fn>;
+
+const catalogs = { en, uk };
+const list = makeAdminPackageItems();
+const [wiring, plumbing, ventilation] = list.items;
+
+const failure = (error: { status: number; body: unknown }) => ({
+  error: error.body,
+  response: { status: error.status },
+});
+
+const message = (template: string, values: Record<string, string | number>) =>
+  Object.entries(values).reduce(
+    (text, [key, value]) => text.replace(`{${key}}`, String(value)),
+    template,
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.sessionStorage.clear();
+  resetWarmup();
+  useWarmup.setState({ server: 'ready' });
+});
+
+describe.each(forEachLocale)('PackageItems (%s)', (locale: Locale) => {
+  const lang = locale as 'en' | 'uk';
+  const t = catalogs[lang].AdminEngineering;
+  const labels = catalogs[lang].Admin;
+
+  async function setup() {
+    get.mockImplementation(async (path: string) =>
+      path.includes('package-items')
+        ? { data: list, response: { status: 200 } }
+        : { data: makeAdminMe(), response: { status: 200 } },
+    );
+    const view = renderWithProviders(
+      <AdminSessionProvider>
+        <PackageItems />
+      </AdminSessionProvider>,
+      { locale, url: '/admin/engineering/package' },
+    );
+    await screen.findByText(wiring.name[lang]);
+    return view;
+  }
+
+  const openCreate = async () => {
+    fireEvent.click(screen.getByRole('button', { name: t.add }));
+    return screen.findByRole('dialog');
+  };
+  const openEdit = async (item: (typeof list.items)[number]) => {
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: message(t.edit, { name: item.name[lang] }),
+      }),
+    );
+    return screen.findByRole('dialog');
+  };
+  const fillNames = (dialog: HTMLElement) => {
+    fireEvent.change(
+      within(dialog).getByLabelText(
+        `${t.name} (${labels.fields.languages.en})`,
+      ),
+      { target: { value: 'Heating' } },
+    );
+    fireEvent.change(
+      within(dialog).getByLabelText(
+        `${t.name} (${labels.fields.languages.uk})`,
+      ),
+      { target: { value: 'Опалення' } },
+    );
+  };
+  const save = (dialog: HTMLElement) =>
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: labels.form.save }),
+    );
+
+  it('renders the items and has no a11y violations', async () => {
+    const { container } = await setup();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      t.title,
+    );
+    expect(screen.getByText(plumbing.name[lang])).toBeInTheDocument();
+    expect(screen.getByText(ventilation.name[lang])).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('disables price and unit when the item is included and omits them', async () => {
+    post.mockResolvedValue({ data: wiring, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    const price = within(dialog).getByLabelText(new RegExp(t.price));
+    const unit = within(dialog).getByLabelText(t.unit);
+    expect(price).toBeEnabled();
+    fireEvent.change(price, { target: { value: '12.50' } });
+    fireEvent.click(within(dialog).getByLabelText(t.includedInBase));
+    expect(price).toBeDisabled();
+    expect(unit).toBeDisabled();
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith(
+      '/api/v1/admin/engineering/package-items',
+      {
+        body: {
+          name: { en: 'Heating', uk: 'Опалення' },
+          description: { en: '', uk: '' },
+          includedInBase: true,
+        },
+      },
+    );
+  });
+
+  it('sends price and unit when the item is not included', async () => {
+    post.mockResolvedValue({ data: ventilation, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    fireEvent.change(within(dialog).getByLabelText(new RegExp(t.price)), {
+      target: { value: '12.50' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(t.unit), {
+      target: { value: 'ROOM' },
+    });
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].body).toEqual({
+      name: { en: 'Heating', uk: 'Опалення' },
+      description: { en: '', uk: '' },
+      includedInBase: false,
+      priceCents: 1250,
+      unit: 'ROOM',
+    });
+  });
+
+  it('requires a price when the item is not included', async () => {
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(catalogs[lang].Errors.PRICE_REQUIRED),
+    ).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('shows a server PRICE_REQUIRED error at the price field', async () => {
+    patch.mockResolvedValue(failure(adminErrors.priceRequired()));
+    await setup();
+    const dialog = await openEdit(ventilation);
+    fireEvent.change(
+      within(dialog).getByLabelText(
+        `${t.name} (${labels.fields.languages.en})`,
+      ),
+      { target: { value: 'Ventilation 2' } },
+    );
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(catalogs[lang].Errors.PRICE_REQUIRED),
+    ).toBeInTheDocument();
+    expect(patch).toHaveBeenCalled();
+  });
+
+  it('sends the new order when an item is moved with the keyboard controls', async () => {
+    put.mockResolvedValue({ response: { status: 204 } });
+    await setup();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: message(t.list.moveDown, { name: wiring.name[lang] }),
+      }),
+    );
+
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][0]).toBe(
+      '/api/v1/admin/engineering/package-items/order',
+    );
+    expect(put.mock.calls[0][1]).toEqual({
+      body: {
+        ids: [
+          adminIds.packageItems.plumbing,
+          adminIds.packageItems.wiring,
+          adminIds.packageItems.ventilation,
+        ],
+      },
+    });
+  });
+
+  it('toggles the status of an item', async () => {
+    post.mockResolvedValue({
+      data: { ...wiring, status: 'ARCHIVED' },
+      response: { status: 200 },
+    });
+    await setup();
+    const toggle = screen.getByRole('switch', {
+      name: message(t.activeToggle, { name: wiring.name[lang] }),
+    });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post).toHaveBeenCalledWith(
+      '/api/v1/admin/engineering/package-items/{id}/status',
+      {
+        params: { path: { id: wiring.id } },
+        body: { status: 'ARCHIVED', revision: wiring.revision },
+      },
+    );
+  });
+
+  it('shows an error when the status change conflicts', async () => {
+    post.mockResolvedValue(failure(adminErrors.staleRevision()));
+    await setup();
+    fireEvent.click(
+      screen.getByRole('switch', {
+        name: message(t.activeToggle, { name: wiring.name[lang] }),
+      }),
+    );
+    expect(await screen.findByText(t.statusFailed)).toBeInTheDocument();
+  });
+
+  it('deletes an item after confirmation', async () => {
+    del.mockResolvedValue({ response: { status: 204 } });
+    await setup();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: message(t.delete, { name: plumbing.name[lang] }),
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: t.deleteDialog.title,
+    });
+    expect(del).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.deleteDialog.confirm }),
+    );
+
+    await waitFor(() => expect(del).toHaveBeenCalled());
+    expect(del).toHaveBeenCalledWith(
+      '/api/v1/admin/engineering/package-items/{id}',
+      { params: { path: { id: plumbing.id } } },
+    );
+  });
+});
