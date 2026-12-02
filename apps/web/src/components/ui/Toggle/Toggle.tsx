@@ -44,7 +44,9 @@ export function Toggle({
       className={classes}
       onClick={handleClick}
     >
-      <span className={styles.knob} />
+      <span className={styles.track}>
+        <span className={styles.knob} />
+      </span>
     </button>
   );
 }

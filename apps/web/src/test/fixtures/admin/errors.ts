@@ -78,4 +78,8 @@ export const adminErrors = {
     makeAdminFailure(422, 'TRANSLATION_MISSING', {
       params: { fields: ['name.uk'] },
     }),
+  priceRequired: (missing: string[] = ['priceCents']): AdminFailure =>
+    makeAdminFailure(422, 'PRICE_REQUIRED', { params: { missing } }),
+  quantityBoundsRequired: (): AdminFailure =>
+    makeAdminFailure(422, 'QUANTITY_BOUNDS_REQUIRED'),
 } as const;
