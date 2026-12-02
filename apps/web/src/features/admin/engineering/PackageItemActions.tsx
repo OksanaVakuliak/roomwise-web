@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
-import { Button, Toggle } from '@/components/ui';
+import { IconButton, Toggle } from '@/components/ui';
 import type { AdminPackageItem } from '@/lib/admin-api/engineering';
 import styles from './PackageItems.module.css';
 
@@ -39,12 +39,18 @@ export function PackageItemActions({
         disabled={busy}
         onCheckedChange={handleToggle}
       />
-      <Button kind="outline" disabled={busy} onClick={handleEdit}>
-        {t('edit', { name })}
-      </Button>
-      <Button kind="heat" disabled={busy} onClick={handleDelete}>
-        {t('delete', { name })}
-      </Button>
+      <IconButton
+        icon="edit"
+        label={t('edit', { name })}
+        disabled={busy}
+        onClick={handleEdit}
+      />
+      <IconButton
+        icon="trash"
+        label={t('delete', { name })}
+        disabled={busy}
+        onClick={handleDelete}
+      />
     </div>
   );
 }

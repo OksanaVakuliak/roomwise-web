@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
-import { Button, Toggle } from '@/components/ui';
+import { IconButton, Toggle } from '@/components/ui';
 import type { AdminOption } from '@/lib/admin-api/options';
 import styles from './Options.module.css';
 
@@ -44,17 +44,19 @@ export function OptionActions({
         aria-describedby={locked && published ? noteId : undefined}
         onCheckedChange={handleToggle}
       />
-      <Button kind="outline" disabled={busy} onClick={handleEdit}>
-        {t('edit', { name })}
-      </Button>
-      <Button
-        kind="heat"
+      <IconButton
+        icon="edit"
+        label={t('edit', { name })}
+        disabled={busy}
+        onClick={handleEdit}
+      />
+      <IconButton
+        icon="trash"
+        label={t('delete', { name })}
         disabled={busy || locked}
         aria-describedby={noteId}
         onClick={handleDelete}
-      >
-        {t('delete', { name })}
-      </Button>
+      />
     </div>
   );
 }
