@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -24,6 +25,7 @@ import {
   useLeaveGuard,
   useSaveToast,
 } from '@/features/admin/forms';
+import { isEqual } from '@/features/admin/forms/is-equal';
 import { useAdminSession } from '@/features/admin/session';
 import {
   type AdminPackageItem,
@@ -86,6 +88,8 @@ const pricing = (values: Values) =>
     ? {}
     : { priceCents: values.priceCents ?? undefined, unit: values.unit };
 
+type Applied = { revision: string; submitted: Values };
+
 type PackageItemFormProps = {
   item: AdminPackageItem | null;
   onSaved: () => void;
@@ -107,13 +111,17 @@ export function PackageItemForm({
   const changeStatus = useChangePackageItemStatus();
   const notify = useSaveToast();
   const [priceValid, setPriceValid] = useState(true);
+  const applied = useRef<Applied | null>(null);
   const itemId = item?.id;
 
   const fetchLatest = useCallback(async () => {
+    applied.current = null;
     const latest = (await fetchPackageItems()).find(
       (candidate) => candidate.id === itemId,
     );
-    if (!latest) throw new Error('missing');
+    if (!latest) {
+      throw new ApiRequestError(404, { error: { code: 'NOT_FOUND' } });
+    }
     return {
       values: toValues(latest),
       revision: latest.revision,
@@ -160,16 +168,32 @@ export function PackageItemForm({
       };
       const saved = await withReauth(async () => {
         if (!item) return createAsync(common as CreatePackageItemBody);
-        const patched = await updateAsync({
+        const prior = applied.current;
+        let patchedRevision: string;
+        let patched: AdminPackageItem | null = null;
+        if (prior && isEqual(prior.submitted, values)) {
+          patchedRevision = prior.revision;
+        } else {
+          patched = await updateAsync({
+            id: item.id,
+            body: {
+              ...common,
+              revision: prior?.revision ?? revision ?? item.revision,
+            },
+          });
+          patchedRevision = patched.revision;
+          applied.current = { revision: patchedRevision, submitted: values };
+        }
+        if (values.status === item.status && patched) {
+          applied.current = null;
+          return patched;
+        }
+        const changed = await statusAsync({
           id: item.id,
-          body: { ...common, revision: revision ?? item.revision },
+          body: { status: values.status, revision: patchedRevision },
         });
-        return values.status === item.status
-          ? patched
-          : statusAsync({
-              id: item.id,
-              body: { status: values.status, revision: patched.revision },
-            });
+        applied.current = null;
+        return changed;
       });
       return { revision: saved.revision, values: toValues(saved) };
     },

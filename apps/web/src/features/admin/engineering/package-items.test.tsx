@@ -199,6 +199,70 @@ describe.each(forEachLocale)('PackageItems (%s)', (locale: Locale) => {
     expect(patch).toHaveBeenCalled();
   });
 
+  it('reuses the patched revision when the status change fails after the patch', async () => {
+    patch.mockResolvedValue({
+      data: { ...ventilation, revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    post
+      .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
+      .mockResolvedValueOnce({
+        data: { ...ventilation, revision: 'rev-3', status: 'ARCHIVED' },
+        response: { status: 200 },
+      });
+    await setup();
+    const dialog = await openEdit(ventilation);
+    fireEvent.change(
+      within(dialog).getByLabelText(
+        `${t.name} (${labels.fields.languages.en})`,
+      ),
+      { target: { value: 'Ventilation 2' } },
+    );
+    fireEvent.change(within(dialog).getByLabelText(t.status), {
+      target: { value: 'ARCHIVED' },
+    });
+    save(dialog);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole('button', { name: labels.form.save }),
+      ).toBeEnabled(),
+    );
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[1][1].body).toEqual({
+      status: 'ARCHIVED',
+      revision: 'rev-2',
+    });
+  });
+
+  it('reports a deleted item as not found when resolving a conflict', async () => {
+    patch.mockResolvedValue(failure(adminErrors.staleRevision()));
+    await setup();
+    const dialog = await openEdit(ventilation);
+    get.mockImplementation(async (path: string) =>
+      path.includes('package-items')
+        ? {
+            data: { items: [wiring, plumbing] },
+            response: { status: 200 },
+          }
+        : { data: makeAdminMe(), response: { status: 200 } },
+    );
+    fireEvent.change(
+      within(dialog).getByLabelText(
+        `${t.name} (${labels.fields.languages.en})`,
+      ),
+      { target: { value: 'Ventilation 2' } },
+    );
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(catalogs[lang].Errors.NOT_FOUND),
+    ).toBeInTheDocument();
+  });
+
   it('sends the new order when an item is moved with the keyboard controls', async () => {
     put.mockResolvedValue({ response: { status: 204 } });
     await setup();

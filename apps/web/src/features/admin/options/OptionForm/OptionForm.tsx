@@ -28,6 +28,7 @@ import {
   useLeaveGuard,
   useSaveToast,
 } from '@/features/admin/forms';
+import { isEqual } from '@/features/admin/forms/is-equal';
 import { useAdminSession } from '@/features/admin/session';
 import { useRoomTypes } from '@/lib/admin-api/catalog';
 import { useCoefficients } from '@/lib/admin-api/coefficients';
@@ -48,6 +49,8 @@ import {
   isPerRoom,
   type OptionValues,
   type PriceSource,
+  QUANTITY_MAX,
+  QUANTITY_MIN,
   RENDERED_FIELDS,
   SCOPES,
   STATUSES,
@@ -60,6 +63,8 @@ import {
   validate,
   validationError,
 } from './option-values';
+
+type Applied = { revision: string; submitted: OptionValues };
 
 type OptionFormProps = {
   kind: OptionKind;
@@ -89,10 +94,12 @@ export function OptionForm({
   const [priceValid, setPriceValid] = useState(true);
   const [askingZero, setAskingZero] = useState(false);
   const zeroConfirmed = useRef(false);
+  const applied = useRef<Applied | null>(null);
   const optionId = option?.id;
   const protectedOption = option?.code != null;
 
   const fetchLatest = useCallback(async () => {
+    applied.current = null;
     const latest = await fetchOption(optionId as string);
     return {
       values: toValues(latest),
@@ -131,21 +138,34 @@ export function OptionForm({
         if (!option) {
           return createAsync(toCreateBody(kind, current, confirmed));
         }
-        const patched = await updateAsync({
+        const prior = applied.current;
+        let patchedRevision: string;
+        let patched: AdminOption | null = null;
+        if (prior && isEqual(prior.submitted, current)) {
+          patchedRevision = prior.revision;
+        } else {
+          patched = await updateAsync({
+            id: option.id,
+            body: toPatchBody(
+              current,
+              confirmed,
+              prior?.revision ?? revision ?? option.revision,
+              protectedOption,
+            ),
+          });
+          patchedRevision = patched.revision;
+          applied.current = { revision: patchedRevision, submitted: current };
+        }
+        if (current.status === option.status && patched) {
+          applied.current = null;
+          return patched;
+        }
+        const changed = await statusAsync({
           id: option.id,
-          body: toPatchBody(
-            current,
-            confirmed,
-            revision ?? option.revision,
-            protectedOption,
-          ),
+          body: { status: current.status, revision: patchedRevision },
         });
-        return current.status === option.status
-          ? patched
-          : statusAsync({
-              id: option.id,
-              body: { status: current.status, revision: patched.revision },
-            });
+        applied.current = null;
+        return changed;
       });
       return { revision: saved.revision, values: toValues(saved) };
     },
@@ -207,7 +227,10 @@ export function OptionForm({
     [setField],
   );
   const onSourceChange = useCallback(
-    (source: string) => setField('priceSource', source as PriceSource),
+    (source: string) => {
+      setPriceValid(true);
+      setField('priceSource', source as PriceSource);
+    },
     [setField],
   );
   const onPriceChange = useCallback(
@@ -278,7 +301,7 @@ export function OptionForm({
     uk: tFields('languages.uk'),
   };
   const fixed = values.priceSource === 'fixed';
-  const statusLocked = protectedOption && values.status === 'PUBLISHED';
+  const statusLocked = protectedOption && option?.status === 'PUBLISHED';
   const sourceOptions = [
     { value: 'fixed', label: t('priceSource.fixed') },
     { value: 'coefficients', label: t('priceSource.coefficients') },
@@ -350,7 +373,12 @@ export function OptionForm({
           group
           label={t('coefficientsLabel')}
           hint={t('coefficientsHint')}
-          error={form.errors.priceCoefficientKeys}
+          loading={coefficients.isPending}
+          error={
+            coefficients.isError
+              ? t('coefficientsFailed')
+              : form.errors.priceCoefficientKeys
+          }
         >
           {() => (
             <div className={styles.coefficients}>
@@ -386,7 +414,8 @@ export function OptionForm({
         <div className={styles.bounds}>
           <NumberField
             label={t('quantity.min')}
-            min={0}
+            min={QUANTITY_MIN}
+            max={QUANTITY_MAX}
             step={1}
             value={values.minQuantity}
             error={form.errors.minQuantity}
@@ -394,7 +423,8 @@ export function OptionForm({
           />
           <NumberField
             label={t('quantity.max')}
-            min={0}
+            min={QUANTITY_MIN}
+            max={QUANTITY_MAX}
             step={1}
             value={values.maxQuantity}
             error={form.errors.maxQuantity}

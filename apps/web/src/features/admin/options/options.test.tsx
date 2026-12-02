@@ -70,7 +70,11 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
   const errors = catalogs[lang].Errors;
   const fieldErrors = catalogs[lang].AdminErrors.field;
 
-  async function setup(kind: OptionKind = 'ENGINEERING') {
+  async function setup(
+    kind: OptionKind = 'ENGINEERING',
+    extra: { items?: typeof all; coefficientsFail?: boolean } = {},
+  ) {
+    const source = extra.items ?? all;
     get.mockImplementation(
       async (
         path: string,
@@ -79,7 +83,7 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
         if (path === '/api/v1/admin/options') {
           const requested = init?.params?.query?.kind;
           return {
-            data: { items: all.filter((item) => item.kind === requested) },
+            data: { items: source.filter((item) => item.kind === requested) },
             response: { status: 200 },
           };
         }
@@ -87,6 +91,9 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
           return { data: makeAdminRoomTypes(), response: { status: 200 } };
         }
         if (path === '/api/v1/admin/pricing/coefficients') {
+          if (extra.coefficientsFail) {
+            return failure({ status: 500, body: { error: { code: 'X' } } });
+          }
           return { data: makeAdminCoefficients(), response: { status: 200 } };
         }
         return { data: makeAdminMe(), response: { status: 200 } };
@@ -482,6 +489,142 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
         revision: airConditioner.revision,
       },
     });
+  });
+
+  it('reuses the patched revision when the status change fails after the patch', async () => {
+    patch.mockResolvedValue({
+      data: { ...airConditioner, revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    post
+      .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
+      .mockResolvedValueOnce({
+        data: { ...airConditioner, revision: 'rev-3', status: 'ARCHIVED' },
+        response: { status: 200 },
+      });
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'AC 2' } });
+    fireEvent.change(within(dialog).getByLabelText(t.status), {
+      target: { value: 'ARCHIVED' },
+    });
+    save(dialog);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole('button', { name: labels.form.save }),
+      ).toBeEnabled(),
+    );
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[1][1].body).toEqual({
+      status: 'ARCHIVED',
+      revision: 'rev-2',
+    });
+  });
+
+  it('patches with the patched revision when values change after a failed status change', async () => {
+    patch.mockResolvedValue({
+      data: { ...airConditioner, revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    post
+      .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
+      .mockResolvedValueOnce({
+        data: { ...airConditioner, revision: 'rev-4', status: 'ARCHIVED' },
+        response: { status: 200 },
+      });
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'AC 2' } });
+    fireEvent.change(within(dialog).getByLabelText(t.status), {
+      target: { value: 'ARCHIVED' },
+    });
+    save(dialog);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole('button', { name: labels.form.save }),
+      ).toBeEnabled(),
+    );
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'AC 3' } });
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(patch).toHaveBeenCalledTimes(2);
+    expect(patch.mock.calls[1][1].body.revision).toBe('rev-2');
+    expect(post.mock.calls[1][1].body.revision).toBe('rev-2');
+  });
+
+  it('does not keep a stale price error after switching the price source back', async () => {
+    post.mockResolvedValue({ data: smartHome, response: { status: 201 } });
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setPrice(dialog, '1.2.3');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.coefficients }),
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.fixed }),
+    );
+    setPrice(dialog, '12.00');
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].body.priceCents).toBe(1200);
+  });
+
+  it('keeps the status of a protected option editable while the saved status is a draft', async () => {
+    const draft = { ...heatedFloor, status: 'DRAFT' as const };
+    await setup('ENGINEERING', {
+      items: all.map((item) => (item.id === draft.id ? draft : item)),
+    });
+    const dialog = await openEdit(draft);
+    const status = within(dialog).getByLabelText(t.status);
+    fireEvent.change(status, { target: { value: 'PUBLISHED' } });
+    expect(status).toBeEnabled();
+  });
+
+  it('validates the piece quantity bounds between 1 and 100', async () => {
+    await setup();
+    const dialog = await openCreate();
+    fillNames(dialog);
+    setUnit(dialog, 'PIECE');
+    setPrice(dialog, '10');
+    expect(within(dialog).getByLabelText(t.quantity.min)).toHaveAttribute(
+      'min',
+      '1',
+    );
+    expect(within(dialog).getByLabelText(t.quantity.max)).toHaveAttribute(
+      'max',
+      '100',
+    );
+    setBounds(dialog, '0', '500');
+    save(dialog);
+
+    expect(
+      await within(dialog).findByText(
+        message(fieldErrors.TOO_SMALL, { min: 1 }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(message(fieldErrors.TOO_BIG, { max: 100 })),
+    ).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('shows an error when the coefficients fail to load', async () => {
+    await setup('ENGINEERING', { coefficientsFail: true });
+    const dialog = await openCreate();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.coefficients }),
+    );
+    expect(
+      await within(dialog).findByText(t.coefficientsFailed),
+    ).toBeInTheDocument();
   });
 
   it('locks the protected option in the list and explains why', async () => {

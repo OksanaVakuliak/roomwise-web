@@ -84,6 +84,9 @@ type FieldFailure = {
 
 const WHOLE = /^\d+$/;
 
+export const QUANTITY_MIN = 1;
+export const QUANTITY_MAX = 100;
+
 export function validate(
   values: OptionValues,
   priceValid: boolean,
@@ -108,9 +111,26 @@ export function validate(
         failures.push({ path, code: 'QUANTITY_BOUNDS_REQUIRED' });
       } else if (!WHOLE.test(text)) {
         failures.push({ path, code: 'INVALID_TYPE' });
+      } else if (Number(text) < QUANTITY_MIN) {
+        failures.push({
+          path,
+          code: 'TOO_SMALL',
+          params: { min: QUANTITY_MIN },
+        });
+      } else if (Number(text) > QUANTITY_MAX) {
+        failures.push({
+          path,
+          code: 'TOO_BIG',
+          params: { max: QUANTITY_MAX },
+        });
       }
     }
-    if (WHOLE.test(min) && WHOLE.test(max) && Number(min) > Number(max)) {
+    if (
+      failures.every((failure) => failure.path !== 'maxQuantity') &&
+      WHOLE.test(min) &&
+      WHOLE.test(max) &&
+      Number(min) > Number(max)
+    ) {
       failures.push({
         path: 'maxQuantity',
         code: 'TOO_SMALL',
