@@ -93,6 +93,28 @@ describe('toAdminError', () => {
     });
   });
 
+  it('maps a missing price to the fields the server names', () => {
+    expect(
+      toAdminError(fail(adminErrors.priceRequired(['priceCents', 'unit']))),
+    ).toEqual({
+      kind: 'validation',
+      fields: [
+        { path: 'priceCents', code: 'PRICE_REQUIRED' },
+        { path: 'unit', code: 'PRICE_REQUIRED' },
+      ],
+    });
+  });
+
+  it('maps missing quantity bounds to both bound fields', () => {
+    expect(toAdminError(fail(adminErrors.quantityBoundsRequired()))).toEqual({
+      kind: 'validation',
+      fields: [
+        { path: 'minQuantity', code: 'QUANTITY_BOUNDS_REQUIRED' },
+        { path: 'maxQuantity', code: 'QUANTITY_BOUNDS_REQUIRED' },
+      ],
+    });
+  });
+
   it('maps formula errors', () => {
     const error = {
       formula: 'cost',

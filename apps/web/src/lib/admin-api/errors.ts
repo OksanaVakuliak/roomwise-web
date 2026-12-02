@@ -54,6 +54,20 @@ const missingTranslations = (
     : [];
 };
 
+const pathsToFields = (
+  paths: unknown,
+  fallback: readonly string[],
+  code: string,
+): AdminFieldError[] => {
+  const named = Array.isArray(paths)
+    ? paths.filter((path): path is string => typeof path === 'string')
+    : [];
+  return (named.length > 0 ? named : fallback).map((path) => ({
+    path,
+    code,
+  }));
+};
+
 export function toAdminError(failure: unknown): AdminError {
   if (!(failure instanceof ApiRequestError)) {
     return { kind: 'unavailable' };
@@ -90,6 +104,16 @@ export function toAdminError(failure: unknown): AdminError {
     }
     case 'TRANSLATION_MISSING':
       return { kind: 'validation', fields: missingTranslations(params) };
+    case 'PRICE_REQUIRED':
+      return {
+        kind: 'validation',
+        fields: pathsToFields(params?.missing, ['priceCents'], code),
+      };
+    case 'QUANTITY_BOUNDS_REQUIRED':
+      return {
+        kind: 'validation',
+        fields: pathsToFields(undefined, ['minQuantity', 'maxQuantity'], code),
+      };
   }
   if (code.endsWith('_IN_USE')) {
     return { kind: 'inUse', code, params: params ?? {} };
