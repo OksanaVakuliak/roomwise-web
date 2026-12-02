@@ -71,6 +71,22 @@ import {
 
 type Applied = StagedProgress<OptionValues>;
 
+const inCanonicalOrder = (
+  ids: readonly string[],
+  stored: readonly string[],
+  listed: readonly string[],
+) => {
+  const rank = (id: string) => {
+    const position = listed.indexOf(id);
+    return position === -1 ? listed.length : position;
+  };
+  const known = stored.filter((id) => ids.includes(id));
+  const rest = ids
+    .filter((id) => !known.includes(id))
+    .sort((left, right) => rank(left) - rank(right));
+  return [...known, ...rest];
+};
+
 type OptionFormProps = {
   kind: OptionKind;
   option: AdminOption | null;
@@ -125,8 +141,12 @@ export function OptionForm({
   });
   const { adoptSaved, conflict, conflictRevealed, dirty, setField, submit } =
     form;
-  const { values } = form;
+  const { values, resetKey } = form;
   const { initial: baseline } = form;
+
+  useEffect(() => {
+    if (resetKey > 0) applied.current = null;
+  }, [resetKey]);
   const { dialog } = useLeaveGuard(dirty);
   const { mutateAsync: createAsync } = create;
   const { mutateAsync: updateAsync } = update;
@@ -289,20 +309,31 @@ export function OptionForm({
     (index: number, key: string) => {
       const next = [...values.coefficientKeys];
       if (key === '') next.splice(index, 1);
-      else next[index] = key;
+      else if (index >= next.length) {
+        next.push(key);
+        setField(
+          'coefficientKeys',
+          inCanonicalOrder(next, baseline.coefficientKeys, []),
+        );
+        return;
+      } else next[index] = key;
       setField('coefficientKeys', next);
     },
-    [values.coefficientKeys, setField],
+    [values.coefficientKeys, baseline.coefficientKeys, setField],
   );
   const onRoomTypeToggle = useCallback(
     (id: string, checked: boolean) =>
       setField(
         'roomTypeIds',
-        checked
-          ? [...values.roomTypeIds, id]
-          : values.roomTypeIds.filter((current) => current !== id),
+        inCanonicalOrder(
+          checked
+            ? [...values.roomTypeIds, id]
+            : values.roomTypeIds.filter((current) => current !== id),
+          baseline.roomTypeIds,
+          (roomTypes.data ?? []).map((roomType) => roomType.id),
+        ),
       ),
-    [values.roomTypeIds, setField],
+    [values.roomTypeIds, baseline.roomTypeIds, roomTypes.data, setField],
   );
   const onScopeToggle = useCallback(
     (scope: string, checked: boolean) =>
@@ -331,6 +362,10 @@ export function OptionForm({
     en: tFields('languages.en'),
     uk: tFields('languages.uk'),
   };
+  const coefficientRows = [...values.coefficientKeys, ''].map((key, index) => ({
+    id: `row-${index}`,
+    key,
+  }));
   const fixed = values.priceSource === 'fixed';
   const statusLocked = protectedOption && baseline.status === 'PUBLISHED';
   const sourceOptions = [
@@ -414,9 +449,9 @@ export function OptionForm({
         >
           {() => (
             <div className={styles.coefficients}>
-              {[...values.coefficientKeys, ''].map((key, index) => (
+              {coefficientRows.map(({ id, key }, index) => (
                 <CoefficientRow
-                  key={key === '' ? 'new' : key}
+                  key={id}
                   index={index}
                   value={key}
                   chosen={values.coefficientKeys}

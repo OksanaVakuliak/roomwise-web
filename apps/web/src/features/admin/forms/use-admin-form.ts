@@ -246,6 +246,8 @@ export function useAdminForm<T extends object>({
   const adoptSaved = useCallback((saved: T, next: string | null) => {
     setBaseline({ initial: saved, revision: next });
     setCurrentRevision(next);
+    setConflict(null);
+    setConflictRevealed(false);
   }, []);
 
   const refreshLatest = useCallback(async () => {

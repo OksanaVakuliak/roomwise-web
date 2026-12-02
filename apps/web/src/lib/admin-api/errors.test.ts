@@ -100,8 +100,15 @@ describe('toAdminError', () => {
       kind: 'validation',
       fields: [
         { path: 'priceCents', code: 'PRICE_REQUIRED' },
-        { path: 'unit', code: 'PRICE_REQUIRED' },
+        { path: 'unit', code: 'UNIT_REQUIRED' },
       ],
+    });
+  });
+
+  it('gives the unit its own code when only the unit is missing', () => {
+    expect(toAdminError(fail(adminErrors.priceRequired(['unit'])))).toEqual({
+      kind: 'validation',
+      fields: [{ path: 'unit', code: 'UNIT_REQUIRED' }],
     });
   });
 

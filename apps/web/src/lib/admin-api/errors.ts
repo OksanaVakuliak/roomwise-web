@@ -107,7 +107,10 @@ export function toAdminError(failure: unknown): AdminError {
     case 'PRICE_REQUIRED':
       return {
         kind: 'validation',
-        fields: pathsToFields(params?.missing, ['priceCents'], code),
+        fields: pathsToFields(params?.missing, ['priceCents'], code).map(
+          (field) =>
+            field.path === 'unit' ? { ...field, code: 'UNIT_REQUIRED' } : field,
+        ),
       };
     case 'QUANTITY_BOUNDS_REQUIRED':
       return {

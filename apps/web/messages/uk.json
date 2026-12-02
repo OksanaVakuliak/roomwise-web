@@ -627,6 +627,7 @@
     "PRODUCT_CATEGORY_MISMATCH": "Товар не належить до цієї категорії",
     "PRODUCT_NOT_FOUND": "Товар не знайдено",
     "PRICE_REQUIRED": "Вкажіть ціну",
+    "UNIT_REQUIRED": "Оберіть одиницю",
     "QUANTITY_BOUNDS_REQUIRED": "Вкажіть межі кількості",
     "ROOM_TYPES_NOT_ALLOWED": "Ці типи кімнат не дозволені",
     "ROOM_TYPE_NOT_FOUND": "Тип кімнати не знайдено",

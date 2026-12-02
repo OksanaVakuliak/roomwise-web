@@ -353,8 +353,8 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
 
     await waitFor(() => expect(post).toHaveBeenCalled());
     expect(post.mock.calls[0][1].body.roomTypeIds).toEqual([
-      adminIds.roomTypes.BATHROOM,
       adminIds.roomTypes.KITCHEN,
+      adminIds.roomTypes.BATHROOM,
     ]);
   });
 
@@ -939,6 +939,102 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
       priceCents: 120000,
       revision: 'rev-9',
     });
+  });
+
+  it('drops the revealed conflict once the patch went through and the status change failed', async () => {
+    const latest = { ...smartHome, revision: 'rev-9' };
+    patch
+      .mockResolvedValueOnce(failure(adminErrors.staleRevision()))
+      .mockResolvedValueOnce({
+        data: { ...latest, revision: 'rev-10' },
+        response: { status: 200 },
+      });
+    post.mockResolvedValue(failure(adminErrors.translationMissing()));
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
+    const base = get.getMockImplementation() as (
+      path: string,
+      init?: unknown,
+    ) => Promise<unknown>;
+    get.mockImplementation(async (path: string, init?: unknown) =>
+      path === '/api/v1/admin/options/{id}'
+        ? { data: latest, response: { status: 200 } }
+        : base(path, init),
+    );
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'Kit 2' } });
+    save(dialog);
+    fireEvent.click(
+      await within(dialog).findByRole('button', {
+        name: labels.form.conflict.show,
+      }),
+    );
+    fireEvent.change(within(dialog).getByLabelText(t.status), {
+      target: { value: 'PUBLISHED' },
+    });
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByRole('button', {
+          name: labels.form.conflict.accept,
+        }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it('is not dirty after unchecking and re-checking a room type', async () => {
+    await setup();
+    const dialog = await openEdit(heatedFloor);
+    const kitchen = await within(dialog).findByLabelText(
+      roomTypeName('KITCHEN'),
+    );
+    const saveButton = within(dialog).getByRole('button', {
+      name: labels.form.save,
+    });
+    expect(saveButton).toBeDisabled();
+    fireEvent.click(kitchen);
+    expect(saveButton).toBeEnabled();
+    fireEvent.click(kitchen);
+    expect(saveButton).toBeDisabled();
+  });
+
+  it('is not dirty after removing and re-adding a coefficient', async () => {
+    await setup();
+    const dialog = await openEdit(heatedFloor);
+    const saveButton = within(dialog).getByRole('button', {
+      name: labels.form.save,
+    });
+    fireEvent.change(await within(dialog).findByLabelText(t.addCoefficient), {
+      target: { value: 'labor_per_sqm' },
+    });
+    fireEvent.change(
+      within(dialog).getByLabelText(message(t.coefficient, { number: 1 })),
+      { target: { value: '' } },
+    );
+    fireEvent.change(within(dialog).getByLabelText(t.addCoefficient), {
+      target: { value: 'heated_floor_per_sqm' },
+    });
+    fireEvent.change(
+      within(dialog).getByLabelText(message(t.coefficient, { number: 2 })),
+      { target: { value: '' } },
+    );
+    expect(saveButton).toBeDisabled();
+  });
+
+  it('keeps focus on the coefficient select after choosing a coefficient', async () => {
+    await setup();
+    const dialog = await openEdit(heatedFloor);
+    const select = await within(dialog).findByLabelText(t.addCoefficient);
+    select.focus();
+    fireEvent.change(select, { target: { value: 'labor_per_sqm' } });
+
+    const chosen = within(dialog).getByLabelText(
+      message(t.coefficient, { number: 2 }),
+    );
+    expect(chosen).toBe(select);
+    expect(chosen).toHaveFocus();
+    expect(within(dialog).getByLabelText(t.addCoefficient)).toBeInTheDocument();
   });
 
   it('changes the status before patching when unpublishing', async () => {

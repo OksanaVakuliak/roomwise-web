@@ -627,6 +627,7 @@
     "PRODUCT_CATEGORY_MISMATCH": "Product does not belong to this category",
     "PRODUCT_NOT_FOUND": "Product not found",
     "PRICE_REQUIRED": "Enter a price",
+    "UNIT_REQUIRED": "Choose a unit",
     "QUANTITY_BOUNDS_REQUIRED": "Enter quantity bounds",
     "ROOM_TYPES_NOT_ALLOWED": "These room types are not allowed",
     "ROOM_TYPE_NOT_FOUND": "Room type not found",

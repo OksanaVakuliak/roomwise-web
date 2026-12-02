@@ -277,6 +277,28 @@ describe.each(forEachLocale)('admin forms (%s)', (locale) => {
     expect(state().dirty).toBe(true);
   });
 
+  it('drops a revealed conflict once a step of the save has gone through', async () => {
+    const save = vi
+      .fn()
+      .mockRejectedValueOnce(fail(adminErrors.staleRevision()))
+      .mockImplementationOnce(async (_values, _revision, adoptSaved) => {
+        adoptSaved({ name: 'Elm', price: 10 }, 'r3');
+        throw fail(adminErrors.validation());
+      });
+    renderWithProviders(<Harness save={save} />, { locale });
+    edit('Birch');
+    fireEvent.click(screen.getByRole('button', { name: labels.save }));
+    fireEvent.click(await screen.findByRole('button', { name: labels.show }));
+    edit('Elm');
+    fireEvent.click(screen.getByRole('button', { name: labels.save }));
+    await waitFor(() => expect(state().revision).toBe('r3'));
+    expect(state().conflict).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: labels.show }),
+    ).not.toBeInTheDocument();
+    expect(state().dirty).toBe(false);
+  });
+
   it('blocks beforeunload only while dirty', () => {
     renderWithProviders(<Harness save={vi.fn()} />, { locale });
     const clean = new Event('beforeunload', { cancelable: true });

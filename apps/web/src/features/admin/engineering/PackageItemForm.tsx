@@ -141,6 +141,12 @@ export function PackageItemForm({
   const { dialog } = useLeaveGuard(form.dirty);
   const { adoptSaved, conflict, conflictRevealed, dirty, setField, submit } =
     form;
+  const { resetKey } = form;
+
+  useEffect(() => {
+    if (resetKey > 0) applied.current = null;
+  }, [resetKey]);
+
   const serverValues = useCallback(
     () =>
       applied.current?.server ??
