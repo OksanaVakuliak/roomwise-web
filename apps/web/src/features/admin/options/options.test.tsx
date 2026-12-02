@@ -492,20 +492,20 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
 
   it('reuses the patched revision when the status change fails after the patch', async () => {
     patch.mockResolvedValue({
-      data: { ...airConditioner, revision: 'rev-2' },
+      data: { ...smartHome, revision: 'rev-2' },
       response: { status: 200 },
     });
     post
       .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
       .mockResolvedValueOnce({
-        data: { ...airConditioner, revision: 'rev-3', status: 'ARCHIVED' },
+        data: { ...smartHome, revision: 'rev-3', status: 'PUBLISHED' },
         response: { status: 200 },
       });
-    await setup();
-    const dialog = await openEdit(airConditioner);
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
     fireEvent.change(nameField(dialog, 'en'), { target: { value: 'AC 2' } });
     fireEvent.change(within(dialog).getByLabelText(t.status), {
-      target: { value: 'ARCHIVED' },
+      target: { value: 'PUBLISHED' },
     });
     save(dialog);
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
@@ -519,27 +519,27 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
     expect(patch).toHaveBeenCalledTimes(1);
     expect(post.mock.calls[1][1].body).toEqual({
-      status: 'ARCHIVED',
+      status: 'PUBLISHED',
       revision: 'rev-2',
     });
   });
 
   it('patches with the patched revision when values change after a failed status change', async () => {
     patch.mockResolvedValue({
-      data: { ...airConditioner, revision: 'rev-2' },
+      data: { ...smartHome, revision: 'rev-2' },
       response: { status: 200 },
     });
     post
       .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
       .mockResolvedValueOnce({
-        data: { ...airConditioner, revision: 'rev-4', status: 'ARCHIVED' },
+        data: { ...smartHome, revision: 'rev-4', status: 'PUBLISHED' },
         response: { status: 200 },
       });
-    await setup();
-    const dialog = await openEdit(airConditioner);
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
     fireEvent.change(nameField(dialog, 'en'), { target: { value: 'AC 2' } });
     fireEvent.change(within(dialog).getByLabelText(t.status), {
-      target: { value: 'ARCHIVED' },
+      target: { value: 'PUBLISHED' },
     });
     save(dialog);
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
@@ -829,6 +829,246 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
       screen.queryByRole('dialog', { name: t.zeroPrice.title }),
     ).not.toBeInTheDocument();
     expect(patch.mock.calls[0][1].body).not.toHaveProperty('priceCents');
+  });
+
+  const fieldDescription = (dialog: HTMLElement, code: 'en' | 'uk') =>
+    within(dialog).getByLabelText(
+      `${t.description} (${labels.fields.languages[code]})`,
+    );
+  const statusSelect = (dialog: HTMLElement) =>
+    within(dialog).getByLabelText(t.status);
+  const saveButton = (dialog: HTMLElement) =>
+    within(dialog).getByRole('button', { name: labels.form.save });
+  const confirmZero = async () =>
+    fireEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: t.zeroPrice.title }),
+      ).getByRole('button', { name: t.zeroPrice.confirm }),
+    );
+
+  it('sends the restored price after a partial save left another price on the server', async () => {
+    patch
+      .mockResolvedValueOnce({
+        data: { ...smartHome, priceCents: 0, revision: 'rev-2' },
+        response: { status: 200 },
+      })
+      .mockResolvedValueOnce({
+        data: { ...smartHome, revision: 'rev-3' },
+        response: { status: 200 },
+      });
+    post
+      .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
+      .mockResolvedValueOnce({
+        data: { ...smartHome, status: 'PUBLISHED', revision: 'rev-4' },
+        response: { status: 200 },
+      });
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
+    setPrice(dialog, '0');
+    fireEvent.change(statusSelect(dialog), { target: { value: 'PUBLISHED' } });
+    save(dialog);
+    await confirmZero();
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saveButton(dialog)).toBeEnabled());
+    setPrice(dialog, '1200');
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(patch).toHaveBeenCalledTimes(2);
+    expect(patch.mock.calls[1][1].body.priceCents).toBe(120000);
+  });
+
+  it('does not ask to confirm a zero price again when only the status is left to retry', async () => {
+    patch.mockResolvedValue({
+      data: { ...smartHome, priceCents: 0, revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    post
+      .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
+      .mockResolvedValueOnce({
+        data: { ...smartHome, status: 'PUBLISHED', revision: 'rev-3' },
+        response: { status: 200 },
+      });
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
+    setPrice(dialog, '0');
+    fireEvent.change(statusSelect(dialog), { target: { value: 'PUBLISHED' } });
+    save(dialog);
+    await confirmZero();
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saveButton(dialog)).toBeEnabled());
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(
+      screen.queryByRole('dialog', { name: t.zeroPrice.title }),
+    ).not.toBeInTheDocument();
+    expect(patch).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the price when saving over a revealed conflict that changed it', async () => {
+    const latest = { ...smartHome, priceCents: 70000, revision: 'rev-9' };
+    patch
+      .mockResolvedValueOnce(failure(adminErrors.staleRevision()))
+      .mockResolvedValueOnce({
+        data: { ...smartHome, revision: 'rev-10' },
+        response: { status: 200 },
+      });
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
+    const base = get.getMockImplementation() as (
+      path: string,
+      init?: unknown,
+    ) => Promise<unknown>;
+    get.mockImplementation(async (path: string, init?: unknown) =>
+      path === '/api/v1/admin/options/{id}'
+        ? { data: latest, response: { status: 200 } }
+        : base(path, init),
+    );
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'Kit 2' } });
+    save(dialog);
+    fireEvent.click(
+      await within(dialog).findByRole('button', {
+        name: labels.form.conflict.show,
+      }),
+    );
+    save(dialog);
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
+    expect(patch.mock.calls[1][1].body).toMatchObject({
+      priceCents: 120000,
+      revision: 'rev-9',
+    });
+  });
+
+  it('changes the status before patching when unpublishing', async () => {
+    const order: string[] = [];
+    post.mockImplementation(async () => {
+      order.push('status');
+      return {
+        data: { ...airConditioner, status: 'ARCHIVED', revision: 'rev-2' },
+        response: { status: 200 },
+      };
+    });
+    patch.mockImplementation(async () => {
+      order.push('patch');
+      return {
+        data: { ...airConditioner, status: 'ARCHIVED', revision: 'rev-3' },
+        response: { status: 200 },
+      };
+    });
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    fireEvent.change(fieldDescription(dialog, 'uk'), { target: { value: '' } });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(order).toEqual(['status', 'patch']);
+    expect(post.mock.calls[0][1].body).toEqual({
+      status: 'ARCHIVED',
+      revision: airConditioner.revision,
+    });
+    expect(patch.mock.calls[0][1].body.revision).toBe('rev-2');
+  });
+
+  it('does not repeat the status change when the patch fails after unpublishing', async () => {
+    post.mockResolvedValue({
+      data: { ...airConditioner, status: 'ARCHIVED', revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    patch
+      .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
+      .mockResolvedValueOnce({
+        data: { ...airConditioner, status: 'ARCHIVED', revision: 'rev-3' },
+        response: { status: 200 },
+      });
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    fireEvent.change(fieldDescription(dialog, 'uk'), { target: { value: '' } });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saveButton(dialog)).toBeEnabled());
+    save(dialog);
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(patch.mock.calls[1][1].body.revision).toBe('rev-2');
+  });
+
+  it('skips the patch when only the status changes', async () => {
+    post.mockResolvedValue({
+      data: { ...airConditioner, status: 'ARCHIVED', revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('patches before changing the status when publishing', async () => {
+    const order: string[] = [];
+    patch.mockImplementation(async () => {
+      order.push('patch');
+      return {
+        data: { ...smartHome, revision: 'rev-2' },
+        response: { status: 200 },
+      };
+    });
+    post.mockImplementation(async () => {
+      order.push('status');
+      return {
+        data: { ...smartHome, status: 'PUBLISHED', revision: 'rev-3' },
+        response: { status: 200 },
+      };
+    });
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
+    fireEvent.change(fieldDescription(dialog, 'uk'), {
+      target: { value: 'Хаб і датчики.' },
+    });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'PUBLISHED' } });
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(order).toEqual(['patch', 'status']);
+    expect(post.mock.calls[0][1].body.revision).toBe('rev-2');
+  });
+
+  it('marks the description as required only while the status is published', async () => {
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
+    expect(
+      within(dialog).queryByText(labels.fields.requiredForPublish),
+    ).not.toBeInTheDocument();
+    fireEvent.change(statusSelect(dialog), { target: { value: 'PUBLISHED' } });
+
+    expect(
+      within(dialog).getAllByText(labels.fields.requiredForPublish),
+    ).toHaveLength(1);
+  });
+
+  it('counts the fields saved by a partial save as saved', async () => {
+    patch.mockResolvedValue({
+      data: { ...smartHome, revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    post.mockResolvedValue(failure(adminErrors.translationMissing()));
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'Kit 2' } });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'PUBLISHED' } });
+    save(dialog);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saveButton(dialog)).toBeEnabled());
+    fireEvent.change(statusSelect(dialog), { target: { value: 'DRAFT' } });
+
+    expect(within(dialog).getByText(labels.form.clean)).toBeInTheDocument();
   });
 
   it('disables reordering and editing while a status change is in flight', async () => {

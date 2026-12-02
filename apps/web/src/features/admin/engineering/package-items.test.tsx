@@ -238,6 +238,147 @@ describe.each(forEachLocale)('PackageItems (%s)', (locale: Locale) => {
     });
   });
 
+  const descriptionField = (dialog: HTMLElement, code: 'en' | 'uk') =>
+    within(dialog).getByLabelText(
+      `${t.description} (${labels.fields.languages[code]})`,
+    );
+  const statusSelect = (dialog: HTMLElement) =>
+    within(dialog).getByLabelText(t.status);
+  const saveButton = (dialog: HTMLElement) =>
+    within(dialog).getByRole('button', { name: labels.form.save });
+
+  it('changes the status before patching when unpublishing', async () => {
+    const order: string[] = [];
+    post.mockImplementation(async () => {
+      order.push('status');
+      return {
+        data: { ...wiring, status: 'ARCHIVED', revision: 'rev-2' },
+        response: { status: 200 },
+      };
+    });
+    patch.mockImplementation(async () => {
+      order.push('patch');
+      return {
+        data: { ...wiring, status: 'ARCHIVED', revision: 'rev-3' },
+        response: { status: 200 },
+      };
+    });
+    await setup();
+    const dialog = await openEdit(wiring);
+    fireEvent.change(descriptionField(dialog, 'uk'), { target: { value: '' } });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(order).toEqual(['status', 'patch']);
+    expect(post.mock.calls[0][1].body).toEqual({
+      status: 'ARCHIVED',
+      revision: wiring.revision,
+    });
+    expect(patch.mock.calls[0][1].body.revision).toBe('rev-2');
+  });
+
+  it('does not repeat the status change when the patch fails after unpublishing', async () => {
+    post.mockResolvedValue({
+      data: { ...wiring, status: 'ARCHIVED', revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    patch
+      .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
+      .mockResolvedValueOnce({
+        data: { ...wiring, status: 'ARCHIVED', revision: 'rev-3' },
+        response: { status: 200 },
+      });
+    await setup();
+    const dialog = await openEdit(wiring);
+    fireEvent.change(descriptionField(dialog, 'uk'), { target: { value: '' } });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saveButton(dialog)).toBeEnabled());
+    save(dialog);
+
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(patch.mock.calls[1][1].body.revision).toBe('rev-2');
+  });
+
+  it('skips the patch when only the status changes', async () => {
+    post.mockResolvedValue({
+      data: { ...wiring, status: 'ARCHIVED', revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    await setup();
+    const dialog = await openEdit(wiring);
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('patches before changing the status when publishing', async () => {
+    const order: string[] = [];
+    patch.mockImplementation(async () => {
+      order.push('patch');
+      return {
+        data: { ...ventilation, revision: 'rev-2' },
+        response: { status: 200 },
+      };
+    });
+    post.mockImplementation(async () => {
+      order.push('status');
+      return {
+        data: { ...ventilation, status: 'PUBLISHED', revision: 'rev-3' },
+        response: { status: 200 },
+      };
+    });
+    await setup();
+    const dialog = await openEdit(ventilation);
+    fireEvent.change(descriptionField(dialog, 'uk'), {
+      target: { value: 'Примусова вентиляція.' },
+    });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'PUBLISHED' } });
+    save(dialog);
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(order).toEqual(['patch', 'status']);
+    expect(post.mock.calls[0][1].body.revision).toBe('rev-2');
+  });
+
+  it('marks the description as required only while the status is published', async () => {
+    await setup();
+    const dialog = await openEdit(ventilation);
+    expect(
+      within(dialog).queryByText(labels.fields.requiredForPublish),
+    ).not.toBeInTheDocument();
+    fireEvent.change(statusSelect(dialog), { target: { value: 'PUBLISHED' } });
+
+    expect(
+      within(dialog).getAllByText(labels.fields.requiredForPublish),
+    ).toHaveLength(1);
+  });
+
+  it('counts the fields saved by a partial save as saved', async () => {
+    patch.mockResolvedValue({
+      data: { ...ventilation, revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    post.mockResolvedValue(failure(adminErrors.translationMissing()));
+    await setup();
+    const dialog = await openEdit(ventilation);
+    fireEvent.change(descriptionField(dialog, 'en'), {
+      target: { value: 'Forced ventilation 2' },
+    });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'PUBLISHED' } });
+    save(dialog);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saveButton(dialog)).toBeEnabled());
+    fireEvent.change(statusSelect(dialog), { target: { value: 'DRAFT' } });
+
+    expect(within(dialog).getByText(labels.form.clean)).toBeInTheDocument();
+  });
+
   it('reports a deleted item as not found when resolving a conflict', async () => {
     patch.mockResolvedValue(failure(adminErrors.staleRevision()));
     await setup();

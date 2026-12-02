@@ -30,6 +30,7 @@ type HarnessProps = {
   save: (
     values: Values,
     revision: string | null,
+    adoptSaved: (values: Values, revision: string | null) => void,
   ) => Promise<{
     revision: string | null;
   }>;
@@ -58,15 +59,17 @@ function Harness({ save, fallbackHref }: HarnessProps) {
     [replaceWith],
   );
   const notify = useSaveToast();
-  const { setField, submit } = form;
+  const { adoptSaved, setField, submit } = form;
   const onChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) =>
       setField('name', event.target.value),
     [setField],
   );
   const onSave = useCallback(() => {
-    void submit(save).then((ok) => ok && notify({ affectsCost: true }));
-  }, [submit, save, notify]);
+    void submit((values, revision) => save(values, revision, adoptSaved)).then(
+      (ok) => ok && notify({ affectsCost: true }),
+    );
+  }, [submit, save, notify, adoptSaved]);
   return (
     <div>
       <input aria-label="name" value={form.values.name} onChange={onChange} />
@@ -212,7 +215,11 @@ describe.each(forEachLocale)('admin forms (%s)', (locale) => {
     edit('Birch');
     fireEvent.click(screen.getByRole('button', { name: labels.save }));
     await waitFor(() => expect(state().revision).toBe('r5'));
-    expect(save).toHaveBeenCalledWith({ name: 'Birch', price: 10 }, 'r1');
+    expect(save).toHaveBeenCalledWith(
+      { name: 'Birch', price: 10 },
+      'r1',
+      expect.any(Function),
+    );
     expect(state().dirty).toBe(false);
     expect(useToasts.getState().items.at(-1)?.variant).toBe('success');
     act(() => toast.dismiss(useToasts.getState().items.at(-1)?.id ?? ''));
@@ -253,6 +260,21 @@ describe.each(forEachLocale)('admin forms (%s)', (locale) => {
     expect(state().dirty).toBe(false);
     expect(state().resetKey).toBe(1);
     expect(screen.getByLabelText('name')).toHaveValue('Pine');
+  });
+
+  it('moves the baseline to the saved values after a partial save', async () => {
+    const save = vi.fn(async (_values, _revision, adoptSaved) => {
+      adoptSaved({ name: 'Birch', price: 10 }, 'r4');
+      throw fail(adminErrors.validation());
+    });
+    renderWithProviders(<Harness save={save} />, { locale });
+    edit('Birch');
+    fireEvent.click(screen.getByRole('button', { name: labels.save }));
+    await waitFor(() => expect(state().revision).toBe('r4'));
+    expect(state().dirty).toBe(false);
+    expect(screen.getByLabelText('name')).toHaveValue('Birch');
+    edit('Oak');
+    expect(state().dirty).toBe(true);
   });
 
   it('blocks beforeunload only while dirty', () => {
@@ -338,7 +360,11 @@ describe.each(forEachLocale)('admin forms (%s)', (locale) => {
     expect(state().conflict).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: labels.save }));
     await waitFor(() => expect(state().revision).toBe('r3'));
-    expect(save).toHaveBeenLastCalledWith({ name: 'Birch', price: 10 }, 'r2');
+    expect(save).toHaveBeenLastCalledWith(
+      { name: 'Birch', price: 10 },
+      'r2',
+      expect.any(Function),
+    );
   });
 
   it('does not reopen the dialog when leaving after Back', async () => {

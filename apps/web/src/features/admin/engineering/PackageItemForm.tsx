@@ -25,7 +25,10 @@ import {
   useLeaveGuard,
   useSaveToast,
 } from '@/features/admin/forms';
-import { isEqual } from '@/features/admin/forms/is-equal';
+import {
+  type StagedProgress,
+  saveInStages,
+} from '@/features/admin/forms/staged-save';
 import { useAdminSession } from '@/features/admin/session';
 import {
   type AdminPackageItem,
@@ -87,7 +90,7 @@ const pricing = (values: Values) =>
     ? {}
     : { priceCents: values.priceCents ?? undefined, unit: values.unit };
 
-type Applied = { revision: string; submitted: Values };
+type Applied = StagedProgress<Values>;
 
 type PackageItemFormProps = {
   item: AdminPackageItem | null;
@@ -136,7 +139,14 @@ export function PackageItemForm({
     fetchLatest,
   });
   const { dialog } = useLeaveGuard(form.dirty);
-  const { dirty, setField, submit } = form;
+  const { adoptSaved, conflict, conflictRevealed, dirty, setField, submit } =
+    form;
+  const serverValues = useCallback(
+    () =>
+      applied.current?.server ??
+      (conflictRevealed && conflict ? conflict.values : form.initial),
+    [conflictRevealed, conflict, form.initial],
+  );
   const { mutateAsync: createAsync } = create;
   const { mutateAsync: updateAsync } = update;
   const { mutateAsync: statusAsync } = changeStatus;
@@ -168,35 +178,41 @@ export function PackageItemForm({
       const saved = await withReauth(async () => {
         if (!item) return createAsync(common as CreatePackageItemBody);
         const prior = applied.current;
-        let patchedRevision: string;
-        let patched: AdminPackageItem | null = null;
-        if (prior && isEqual(prior.submitted, values)) {
-          patchedRevision = prior.revision;
-        } else {
-          patched = await updateAsync({
-            id: item.id,
-            body: {
-              ...common,
-              revision: prior?.revision ?? revision ?? item.revision,
-            },
-          });
-          patchedRevision = patched.revision;
-          applied.current = { revision: patchedRevision, submitted: values };
-        }
-        if (patched && patched.status === values.status) {
-          applied.current = null;
-          return patched;
-        }
-        const changed = await statusAsync({
-          id: item.id,
-          body: { status: values.status, revision: patchedRevision },
+        const result = await saveInStages<Values, AdminPackageItem>({
+          current: values,
+          server: serverValues(),
+          revision: prior?.revision ?? revision ?? item.revision,
+          forcePatch: !prior && conflictRevealed,
+          patch: (base) =>
+            updateAsync({ id: item.id, body: { ...common, revision: base } }),
+          changeStatus: (base) =>
+            statusAsync({
+              id: item.id,
+              body: { status: values.status, revision: base },
+            }),
+          onStep: (progress) => {
+            applied.current = progress;
+            adoptSaved(progress.server, progress.revision);
+          },
         });
         applied.current = null;
-        return changed;
+        return result.saved
+          ? { revision: result.saved.revision, values: toValues(result.saved) }
+          : { revision: result.revision, values };
       });
-      return { revision: saved.revision, values: toValues(saved) };
+      return saved;
     },
-    [item, priceValid, withReauth, createAsync, updateAsync, statusAsync],
+    [
+      item,
+      priceValid,
+      serverValues,
+      conflictRevealed,
+      withReauth,
+      createAsync,
+      updateAsync,
+      statusAsync,
+      adoptSaved,
+    ],
   );
 
   const onSave = useCallback(() => {
@@ -266,7 +282,7 @@ export function PackageItemForm({
         <ConflictBanner
           changedBy={form.conflict.changedBy}
           changedAt={form.conflict.changedAt}
-          revealed={form.conflictRevealed}
+          revealed={conflictRevealed}
           differingCount={form.differing.length}
           onReveal={form.revealConflict}
           onAccept={form.acceptLatest}
@@ -297,6 +313,7 @@ export function PackageItemForm({
         value={form.values.description}
         languageLabels={languageLabels}
         requiredForPublishLabel={tFields('requiredForPublish')}
+        requiredForPublish={form.values.status === 'PUBLISHED'}
         multiline
         errors={{
           en: form.errors['description.en'],

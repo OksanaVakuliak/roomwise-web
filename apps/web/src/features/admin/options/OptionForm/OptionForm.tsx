@@ -28,7 +28,11 @@ import {
   useLeaveGuard,
   useSaveToast,
 } from '@/features/admin/forms';
-import { isEqual } from '@/features/admin/forms/is-equal';
+import {
+  needsPatch,
+  type StagedProgress,
+  saveInStages,
+} from '@/features/admin/forms/staged-save';
 import { useAdminSession } from '@/features/admin/session';
 import { useRoomTypes } from '@/lib/admin-api/catalog';
 import { useCoefficients } from '@/lib/admin-api/coefficients';
@@ -65,7 +69,7 @@ import {
   validationError,
 } from './option-values';
 
-type Applied = { revision: string; submitted: OptionValues };
+type Applied = StagedProgress<OptionValues>;
 
 type OptionFormProps = {
   kind: OptionKind;
@@ -119,7 +123,9 @@ export function OptionForm({
     revision: option?.revision ?? null,
     fetchLatest,
   });
-  const { dirty, setField, submit, values } = form;
+  const { adoptSaved, conflict, conflictRevealed, dirty, setField, submit } =
+    form;
+  const { values } = form;
   const { initial: baseline } = form;
   const { dialog } = useLeaveGuard(dirty);
   const { mutateAsync: createAsync } = create;
@@ -131,6 +137,13 @@ export function OptionForm({
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange]);
 
+  const serverValues = useCallback(
+    () =>
+      applied.current?.server ??
+      (conflictRevealed && conflict ? conflict.values : baseline),
+    [conflictRevealed, conflict, baseline],
+  );
+
   const save = useCallback(
     async (current: OptionValues, revision: string | null) => {
       const failures = validate(current, priceValid);
@@ -141,47 +154,51 @@ export function OptionForm({
           return createAsync(toCreateBody(kind, current, confirmed));
         }
         const prior = applied.current;
-        let patchedRevision: string;
-        let patched: AdminOption | null = null;
-        if (prior && isEqual(prior.submitted, current)) {
-          patchedRevision = prior.revision;
-        } else {
-          patched = await updateAsync({
-            id: option.id,
-            body: toPatchBody(
-              current,
-              confirmed,
-              prior?.revision ?? revision ?? option.revision,
-              protectedOption,
-              hasUnchangedFixedPrice(current, baseline),
-            ),
-          });
-          patchedRevision = patched.revision;
-          applied.current = { revision: patchedRevision, submitted: current };
-        }
-        if (patched && patched.status === current.status) {
-          applied.current = null;
-          return patched;
-        }
-        const changed = await statusAsync({
-          id: option.id,
-          body: { status: current.status, revision: patchedRevision },
+        const result = await saveInStages<OptionValues, AdminOption>({
+          current,
+          server: serverValues(),
+          revision: prior?.revision ?? revision ?? option.revision,
+          forcePatch: !prior && conflictRevealed,
+          patch: (base, server) =>
+            updateAsync({
+              id: option.id,
+              body: toPatchBody(
+                current,
+                confirmed,
+                base,
+                protectedOption,
+                hasUnchangedFixedPrice(current, server),
+              ),
+            }),
+          changeStatus: (base) =>
+            statusAsync({
+              id: option.id,
+              body: { status: current.status, revision: base },
+            }),
+          onStep: (progress) => {
+            applied.current = progress;
+            adoptSaved(progress.server, progress.revision);
+          },
         });
         applied.current = null;
-        return changed;
+        return result.saved
+          ? { revision: result.saved.revision, values: toValues(result.saved) }
+          : { revision: result.revision, values: current };
       });
-      return { revision: saved.revision, values: toValues(saved) };
+      return saved;
     },
     [
       kind,
       option,
       protectedOption,
-      baseline,
+      serverValues,
+      conflictRevealed,
       priceValid,
       withReauth,
       createAsync,
       updateAsync,
       statusAsync,
+      adoptSaved,
     ],
   );
 
@@ -198,17 +215,23 @@ export function OptionForm({
   );
 
   const onSave = useCallback(() => {
+    const server = serverValues();
+    const patching = needsPatch(
+      values,
+      server,
+      !applied.current && conflictRevealed,
+    );
     if (
       values.priceSource === 'fixed' &&
       values.priceCents === 0 &&
-      !(option && hasUnchangedFixedPrice(values, baseline)) &&
+      (!option || (patching && !hasUnchangedFixedPrice(values, server))) &&
       validate(values, priceValid).length === 0
     ) {
       setAskingZero(true);
       return;
     }
     run(false);
-  }, [values, baseline, option, priceValid, run]);
+  }, [values, serverValues, conflictRevealed, option, priceValid, run]);
   const confirmZero = useCallback(() => {
     setAskingZero(false);
     run(true);
@@ -352,6 +375,7 @@ export function OptionForm({
         value={values.description}
         languageLabels={languageLabels}
         requiredForPublishLabel={tFields('requiredForPublish')}
+        requiredForPublish={values.status === 'PUBLISHED'}
         multiline
         errors={{
           en: form.errors['description.en'],
