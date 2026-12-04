@@ -144,7 +144,7 @@ function SettingsEditor({ settings }: EditorProps) {
     fetchLatest,
   });
   const { dialog } = useLeaveGuard(form.dirty);
-  const { values, setField, submit } = form;
+  const { values, setField, submit, initial } = form;
   const { mutateAsync } = update;
   const [invalid, setInvalid] = useState(false);
   const [retentionInvalid, setRetentionInvalid] = useState(false);
@@ -192,12 +192,12 @@ function SettingsEditor({ settings }: EditorProps) {
     setInvalid(!validityValid);
     setRetentionInvalid(retention === null);
     if (!validityValid || retention === null) return;
-    if (retention < settings.leadRetentionDays) {
+    if (retention < Number(initial.leadRetentionDays)) {
       setConfirming(true);
       return;
     }
     await save();
-  }, [values, settings.leadRetentionDays, save]);
+  }, [values, initial.leadRetentionDays, save]);
 
   const onConfirmDecrease = useCallback(() => {
     setConfirming(false);

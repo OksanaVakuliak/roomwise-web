@@ -29,7 +29,8 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
   const retry = useCallback(() => void refetch(), [refetch]);
 
   const missing =
-    query.error instanceof ApiRequestError && query.error.status === 404;
+    query.error instanceof ApiRequestError &&
+    (query.error.status === 404 || query.error.status === 400);
 
   if (missing && !query.data) {
     return (

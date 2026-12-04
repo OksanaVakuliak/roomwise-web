@@ -193,7 +193,7 @@ export function useDeleteLead() {
   const [gate] = useState(createWriteGate);
   return useMutation({
     mutationFn: (id: string) => deleteLead(gate, id),
-    onSuccess: async (_result, id) => {
+    onSuccess: (_result, id) => {
       queryClient.removeQueries({
         queryKey: adminKeys.area('leads', 'item', id),
       });
@@ -208,7 +208,7 @@ export function useDeleteLead() {
               }
             : page,
       );
-      await queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: leadsArea(),
         predicate: (query) => query.queryKey[2] !== 'item',
       });

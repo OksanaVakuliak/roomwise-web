@@ -292,6 +292,41 @@ describe.each(forEachLocale)('AdminSettings (%s)', (locale) => {
     ).toBeInTheDocument();
   });
 
+  it('compares the retention term with the latest values after a conflict', async () => {
+    renderPage(locale);
+    const validity = await screen.findByLabelText(new RegExp(t.validity.label));
+    const latest = makeAdminSettings({
+      leadRetentionDays: 30,
+      revision: 'latest-revision',
+    });
+    get.mockImplementation((path: string) =>
+      path === settingsUrl
+        ? Promise.resolve(ok(latest))
+        : Promise.resolve(ok(makeAdminMe())),
+    );
+    patch.mockResolvedValueOnce(failure(adminErrors.staleRevision()));
+    fireEvent.change(validity, { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: catalog.Admin.form.conflict.accept,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText(new RegExp(t.leads.label))).toHaveValue(30),
+    );
+
+    patch.mockResolvedValue(ok(makeAdminSettings({ leadRetentionDays: 60 })));
+    fireEvent.change(screen.getByLabelText(new RegExp(t.leads.label)), {
+      target: { value: '60' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
+    expect(
+      screen.queryByRole('dialog', { name: t.leads.decrease.title }),
+    ).toBeNull();
+  });
+
   it('shows a load failure with retry', async () => {
     get.mockImplementation((path: string) =>
       path === '/api/v1/admin/auth/me'

@@ -78,7 +78,10 @@ test('shows a new lead in the counter and the list, then works it', async ({
   const snapshot = page.getByRole('link', {
     name: /^(Open calculation|Відкрити розрахунок)/,
   });
-  await expect(snapshot).toHaveAttribute('href', /\/calculations\/.+/);
+  await expect(snapshot).toHaveAttribute(
+    'href',
+    /\/calculations\/[^/]+\/v\/\d+$/,
+  );
   await expect(snapshot).toHaveAttribute('target', '_blank');
 
   await page

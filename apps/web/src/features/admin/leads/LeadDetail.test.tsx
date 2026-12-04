@@ -62,7 +62,7 @@ describe.each(forEachLocale)('LeadDetail (%s)', (locale: Locale) => {
 
   function render(
     lead: AdminLead = makeAdminLead(),
-    { demo = false, notFound = false, broken = false } = {},
+    { demo = false, notFound = false, broken = false, badId = false } = {},
   ) {
     get.mockImplementation((path: string) => {
       if (path === '/api/v1/admin/auth/me') {
@@ -70,9 +70,9 @@ describe.each(forEachLocale)('LeadDetail (%s)', (locale: Locale) => {
       }
       if (path === leadUrl) {
         return Promise.resolve(
-          notFound || broken
+          notFound || broken || badId
             ? failure({
-                status: notFound ? 404 : 500,
+                status: notFound ? 404 : badId ? 400 : 500,
                 body: { error: { code: notFound ? 'NOT_FOUND' : 'INTERNAL' } },
               })
             : ok(lead),
@@ -124,7 +124,10 @@ describe.each(forEachLocale)('LeadDetail (%s)', (locale: Locale) => {
     const link = screen.getByRole('link', {
       name: t.calculation.open.replace('{version}', '3'),
     });
-    expect(link).toHaveAttribute('href', `/${locale}/calculations/k3m9x2q7`);
+    expect(link).toHaveAttribute(
+      'href',
+      `/${locale}/calculations/k3m9x2q7/v/3`,
+    );
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
   });
@@ -196,6 +199,11 @@ describe.each(forEachLocale)('LeadDetail (%s)', (locale: Locale) => {
       'href',
       `/${locale}/admin/leads`,
     );
+  });
+
+  it('treats a malformed id as not found', async () => {
+    render(makeAdminLead(), { badId: true });
+    expect(await screen.findByText(t.notFoundTitle)).toBeInTheDocument();
   });
 
   it('keeps the page heading when the lead fails to load', async () => {
@@ -324,6 +332,23 @@ describe.each(forEachLocale)('LeadDetail (%s)', (locale: Locale) => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
     expect(del).not.toHaveBeenCalled();
+  });
+
+  it('marks masked note texts as hidden in demo', async () => {
+    const lead = makeMaskedAdminLead({
+      notes: [
+        {
+          id: 'n1',
+          text: null,
+          createdAt: '2026-11-19T09:00:00.000Z',
+          author: null,
+        },
+      ],
+    });
+    render(lead, { demo: true });
+    await heading(lead);
+
+    expect(screen.getByText(t.notes.hiddenInDemo)).toBeInTheDocument();
   });
 
   it('shows masked contacts without comment or notes and disables every action in demo', async () => {

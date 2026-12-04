@@ -16,6 +16,7 @@ import {
   SectionHeader,
   StatusBadge,
 } from '@/components/ui';
+import { calculationPath } from '@/config/routes';
 import { useAdminSession, useCan } from '@/features/admin/session';
 import { useRouter } from '@/i18n/navigation';
 import { adminErrorMessage, toAdminError } from '@/lib/admin-api/errors';
@@ -168,7 +169,10 @@ export function LeadView({ lead }: LeadViewProps) {
           <p className={styles.muted}>{t('calculation.expiredAtSubmission')}</p>
         ) : null}
         <Link
-          href={`/calculations/${lead.calculation.publicId}`}
+          href={calculationPath(
+            lead.calculation.publicId,
+            lead.calculation.number,
+          )}
           target="_blank"
           rel="noopener noreferrer"
         >

@@ -67,7 +67,9 @@ export function LeadNotes({ lead, onFailure }: LeadNotesProps) {
         <ul className={styles.list}>
           {lead.notes.map((note) => (
             <li key={note.id} className={styles.entry}>
-              <p className={styles.text}>{note.text}</p>
+              <p className={note.text === null ? styles.muted : styles.text}>
+                {note.text ?? t('hiddenInDemo')}
+              </p>
               <span className={styles.entryMeta}>
                 {note.author?.login ?? t('unknownAuthor')}
                 {' · '}
