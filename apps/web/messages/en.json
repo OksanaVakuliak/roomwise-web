@@ -1589,6 +1589,110 @@
       }
     }
   },
+  "AdminLeads": {
+    "list": {
+      "title": "Leads",
+      "caption": "Leads, newest first",
+      "search": "Search by name, phone or number",
+      "number": "#{number}",
+      "columns": {
+        "number": "Number",
+        "date": "Date",
+        "name": "Name",
+        "phone": "Phone",
+        "total": "Total",
+        "status": "Status"
+      },
+      "filters": {
+        "status": "Status",
+        "allStatuses": "All statuses"
+      },
+      "empty": {
+        "title": "No leads yet",
+        "text": "Requests sent from the configurator will appear here."
+      }
+    },
+    "detail": {
+      "metaTitle": "Lead",
+      "title": "Lead #{number}",
+      "back": "Back to leads",
+      "loading": "Loading the lead",
+      "loadFailed": "Could not load the lead",
+      "retry": "Try again",
+      "notFoundTitle": "Lead not found",
+      "notFoundText": "It may have been deleted or removed by the retention period.",
+      "sections": {
+        "contacts": "Contacts",
+        "consent": "Consent",
+        "comment": "Comment",
+        "calculation": "Calculation",
+        "status": "Status",
+        "history": "Status history",
+        "notes": "Internal notes",
+        "delete": "Delete"
+      },
+      "fields": {
+        "name": "Name",
+        "phone": "Phone",
+        "email": "Email",
+        "noEmail": "Not provided",
+        "language": "Visitor language",
+        "created": "Submitted",
+        "total": "Total"
+      },
+      "languages": {
+        "en": "English",
+        "uk": "Ukrainian"
+      },
+      "consent": {
+        "noText": "No consent text was stored.",
+        "givenAt": "Consent given on {date}"
+      },
+      "comment": {
+        "empty": "The visitor left no comment.",
+        "hiddenInDemo": "The comment is hidden in demo mode."
+      },
+      "calculation": {
+        "expired": "The calculation validity expired on {date}.",
+        "validUntil": "The calculation is valid until {date}.",
+        "expiredAtSubmission": "The calculation had already expired when the request was submitted.",
+        "open": "Open calculation (version {version})"
+      },
+      "status": {
+        "label": "New status",
+        "apply": "Change status",
+        "applying": "Changing the status",
+        "failed": "Could not change the status"
+      },
+      "history": {
+        "created": "Submitted",
+        "system": "Visitor"
+      },
+      "notes": {
+        "label": "New note",
+        "add": "Add note",
+        "adding": "Adding the note",
+        "empty": "No notes yet.",
+        "hiddenInDemo": "Notes are hidden in demo mode.",
+        "required": "Enter the note text",
+        "unknownAuthor": "Unknown",
+        "failed": "Could not add the note"
+      },
+      "delete": {
+        "button": "Delete lead",
+        "deleting": "Deleting the lead",
+        "done": "The lead was deleted",
+        "failed": "Could not delete the lead",
+        "dialog": {
+          "title": "Delete the lead?",
+          "description": "Lead #{number} with its notes and status history will be deleted permanently.",
+          "confirm": "Delete",
+          "cancel": "Cancel",
+          "close": "Close"
+        }
+      }
+    }
+  },
   "AdminSettings": {
     "title": "Settings",
     "loading": "Loading the settings",
