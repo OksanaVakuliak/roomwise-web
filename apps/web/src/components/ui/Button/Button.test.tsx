@@ -73,6 +73,14 @@ describe('Button', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('keeps aria-disabled passed by the caller', () => {
+    renderWithProviders(<Button aria-disabled>Blocked</Button>);
+    expect(screen.getByRole('button', { name: 'Blocked' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
   it('has no axe violations', async () => {
     const { container } = renderWithProviders(
       <>

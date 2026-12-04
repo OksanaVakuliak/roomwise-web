@@ -34,7 +34,7 @@ export function Button({
       className={classes}
       disabled={disabled}
       aria-busy={loading || undefined}
-      aria-disabled={loading || undefined}
+      aria-disabled={loading || rest['aria-disabled'] || undefined}
       data-loading={loading || undefined}
       onClick={loading ? preventAction : onClick}
     >
