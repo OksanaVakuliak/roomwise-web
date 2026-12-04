@@ -62,7 +62,7 @@ describe.each(forEachLocale)('LeadDetail (%s)', (locale: Locale) => {
 
   function render(
     lead: AdminLead = makeAdminLead(),
-    { demo = false, notFound = false } = {},
+    { demo = false, notFound = false, broken = false } = {},
   ) {
     get.mockImplementation((path: string) => {
       if (path === '/api/v1/admin/auth/me') {
@@ -70,10 +70,10 @@ describe.each(forEachLocale)('LeadDetail (%s)', (locale: Locale) => {
       }
       if (path === leadUrl) {
         return Promise.resolve(
-          notFound
+          notFound || broken
             ? failure({
-                status: 404,
-                body: { error: { code: 'NOT_FOUND' } },
+                status: notFound ? 404 : 500,
+                body: { error: { code: notFound ? 'NOT_FOUND' : 'INTERNAL' } },
               })
             : ok(lead),
         );
@@ -189,10 +189,21 @@ describe.each(forEachLocale)('LeadDetail (%s)', (locale: Locale) => {
   it('shows a not found state', async () => {
     render(makeAdminLead(), { notFound: true });
     expect(await screen.findByText(t.notFoundTitle)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: t.metaTitle }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: t.back })).toHaveAttribute(
       'href',
       `/${locale}/admin/leads`,
     );
+  });
+
+  it('keeps the page heading when the lead fails to load', async () => {
+    render(makeAdminLead(), { broken: true });
+    expect(await screen.findByText(t.loadFailed)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: t.metaTitle }),
+    ).toBeInTheDocument();
   });
 
   it('changes the status with the revision and the language', async () => {

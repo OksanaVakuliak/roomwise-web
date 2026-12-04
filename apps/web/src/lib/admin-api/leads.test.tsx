@@ -222,11 +222,58 @@ describe('leads hooks', () => {
     ).toBe(true);
   });
 
+  it('reloads the lead after a stale status change', async () => {
+    const lead = makeAdminLead();
+    const { status, body } = adminErrors.staleRevision();
+    post.mockResolvedValue({ error: body, response: { status } });
+    const { queryClient, wrapper } = setup();
+    queryClient.setQueryData(
+      adminKeys.area('leads', 'item', lead.id, 'en'),
+      lead,
+    );
+
+    const { result } = renderHook(() => useChangeLeadStatus(), { wrapper });
+    await act(() =>
+      result.current
+        .mutateAsync({
+          id: lead.id,
+          lang: 'en',
+          body: { status: 'DONE', revision: lead.revision },
+        })
+        .catch(() => undefined),
+    );
+
+    expect(
+      queryClient.getQueryState(adminKeys.area('leads', 'item', lead.id, 'en'))
+        ?.isInvalidated,
+    ).toBe(true);
+  });
+
+  it('removes the deleted lead from cached list pages', async () => {
+    del.mockResolvedValue({ response: { status: 204 } });
+    const { queryClient, wrapper } = setup();
+    const kept = { id: 'l2' };
+    queryClient.setQueryData(adminKeys.area('leads', 'list', {}), {
+      items: [{ id: 'l1' }, kept],
+      total: 2,
+    });
+
+    const { result } = renderHook(() => useDeleteLead(), { wrapper });
+    await act(() => result.current.mutateAsync('l1'));
+
+    expect(
+      queryClient.getQueryData(adminKeys.area('leads', 'list', {})),
+    ).toEqual({ items: [kept], total: 1 });
+  });
+
   it('drops the deleted lead and keeps the list refreshed', async () => {
     del.mockResolvedValue({ response: { status: 204 } });
     const { queryClient, wrapper } = setup();
     queryClient.setQueryData(adminKeys.area('leads', 'item', 'l1', 'en'), {});
-    queryClient.setQueryData(adminKeys.area('leads', 'list', {}), {});
+    queryClient.setQueryData(adminKeys.area('leads', 'list', {}), {
+      items: [],
+      total: 0,
+    });
 
     const { result } = renderHook(() => useDeleteLead(), { wrapper });
     await act(() => result.current.mutateAsync('l1'));

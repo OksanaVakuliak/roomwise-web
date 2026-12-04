@@ -34,7 +34,7 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
   if (missing && !query.data) {
     return (
       <div className={styles.root}>
-        <PageTitle>{t('title')}</PageTitle>
+        <PageTitle>{t('metaTitle')}</PageTitle>
         <EmptyState
           title={t('notFoundTitle')}
           text={t('notFoundText')}
@@ -52,6 +52,7 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
     const message = adminErrorMessage(toAdminError(query.error));
     return (
       <div className={styles.root}>
+        <PageTitle>{t('metaTitle')}</PageTitle>
         <Banner
           variant="error"
           title={t('loadFailed')}

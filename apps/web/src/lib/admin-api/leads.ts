@@ -6,6 +6,7 @@ import { unwrap, useCatalogReady } from '@/lib/api/catalog';
 import { api } from '@/lib/api/client';
 import { createWriteGate, type WriteGate } from '@/lib/api/write';
 import { acknowledged } from './acknowledged';
+import { toAdminError } from './errors';
 import { adminKeys } from './keys';
 
 type Schemas = components['schemas'];
@@ -154,7 +155,7 @@ export function useLead(id: string | undefined, lang: LeadLang) {
   });
 }
 
-function useLeadMutation<Variables, Result>(
+function useLeadMutation<Variables extends { id: string }, Result>(
   write: (gate: WriteGate, variables: Variables) => Promise<Result>,
 ) {
   const queryClient = useQueryClient();
@@ -162,6 +163,12 @@ function useLeadMutation<Variables, Result>(
   return useMutation({
     mutationFn: (variables: Variables) => write(gate, variables),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: leadsArea() }),
+    onError: (error, { id }) => {
+      if (toAdminError(error).kind !== 'stale') return;
+      void queryClient.invalidateQueries({
+        queryKey: adminKeys.area('leads', 'item', id),
+      });
+    },
   });
 }
 
@@ -190,6 +197,17 @@ export function useDeleteLead() {
       queryClient.removeQueries({
         queryKey: adminKeys.area('leads', 'item', id),
       });
+      queryClient.setQueriesData<AdminLeadsPage>(
+        { queryKey: adminKeys.area('leads', 'list') },
+        (page) =>
+          page?.items.some((item) => item.id === id)
+            ? {
+                ...page,
+                items: page.items.filter((item) => item.id !== id),
+                total: page.total - 1,
+              }
+            : page,
+      );
       await queryClient.invalidateQueries({
         queryKey: leadsArea(),
         predicate: (query) => query.queryKey[2] !== 'item',
