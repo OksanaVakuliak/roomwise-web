@@ -5,6 +5,7 @@ import { type ChangeEvent, useCallback, useState } from 'react';
 import {
   Banner,
   Button,
+  ConfirmDialog,
   DisabledReason,
   KeyValueGrid,
   NumberField,
@@ -30,10 +31,11 @@ import { checkPricingData, usePricingData } from '@/stores/pricing-data';
 import { usePricingDataSync } from '@/stores/use-pricing-data-sync';
 import styles from './AdminSettings.module.css';
 
-type Values = { calculationValidityDays: string };
+type Values = { calculationValidityDays: string; leadRetentionDays: string };
 
 const toValues = (settings: AdminSettingsData): Values => ({
   calculationValidityDays: String(settings.calculationValidityDays),
+  leadRetentionDays: String(settings.leadRetentionDays),
 });
 
 const parseDays = (raw: string) => {
@@ -145,11 +147,21 @@ function SettingsEditor({ settings }: EditorProps) {
   const { values, setField, submit } = form;
   const { mutateAsync } = update;
   const [invalid, setInvalid] = useState(false);
+  const [retentionInvalid, setRetentionInvalid] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const onChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       setInvalid(false);
       setField('calculationValidityDays', event.target.value);
+    },
+    [setField],
+  );
+
+  const onRetentionChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      setRetentionInvalid(false);
+      setField('leadRetentionDays', event.target.value);
     },
     [setField],
   );
@@ -161,6 +173,7 @@ function SettingsEditor({ settings }: EditorProps) {
           calculationValidityDays: Number(
             current.calculationValidityDays.trim(),
           ),
+          leadRetentionDays: Number(current.leadRetentionDays.trim()),
           revision: revision ?? '',
         }),
       );
@@ -169,13 +182,29 @@ function SettingsEditor({ settings }: EditorProps) {
     [withReauth, mutateAsync],
   );
 
+  const save = useCallback(async () => {
+    if (await submit(persist)) notify({ affectsCost: false });
+  }, [submit, persist, notify]);
+
   const onSave = useCallback(async () => {
-    if (parseDays(values.calculationValidityDays) === null) {
-      setInvalid(true);
+    const validityValid = parseDays(values.calculationValidityDays) !== null;
+    const retention = parseDays(values.leadRetentionDays);
+    setInvalid(!validityValid);
+    setRetentionInvalid(retention === null);
+    if (!validityValid || retention === null) return;
+    if (retention < settings.leadRetentionDays) {
+      setConfirming(true);
       return;
     }
-    if (await submit(persist)) notify({ affectsCost: false });
-  }, [values, submit, persist, notify]);
+    await save();
+  }, [values, settings.leadRetentionDays, save]);
+
+  const onConfirmDecrease = useCallback(() => {
+    setConfirming(false);
+    void save();
+  }, [save]);
+
+  const onCancelDecrease = useCallback(() => setConfirming(false), []);
 
   const message =
     form.error && form.error.kind !== 'stale'
@@ -221,6 +250,36 @@ function SettingsEditor({ settings }: EditorProps) {
           }
           onChange={onChange}
         />
+      </section>
+      <section className={styles.section}>
+        <h2 className={styles.heading}>{t('leads.title')}</h2>
+        <p className={styles.note}>{t('leads.note')}</p>
+        <NumberField
+          label={t('leads.label')}
+          unit={t('leads.unit')}
+          hint={t('leads.hint')}
+          min={1}
+          max={365}
+          step={1}
+          value={values.leadRetentionDays}
+          disabled={!can.allowed}
+          error={
+            retentionInvalid
+              ? t('leads.invalid')
+              : form.errors.leadRetentionDays
+          }
+          onChange={onRetentionChange}
+        />
+        <p className={styles.note}>
+          {settings.lastRetentionRunAt
+            ? t('leads.lastRun', {
+                date: format.dateTime(new Date(settings.lastRetentionRunAt), {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }),
+              })
+            : t('leads.neverRun')}
+        </p>
         {can.allowed ? (
           <SaveBar dirty={form.dirty} saving={form.saving} onSave={onSave} />
         ) : (
@@ -230,6 +289,19 @@ function SettingsEditor({ settings }: EditorProps) {
         )}
       </section>
       <LimitsSection />
+      <ConfirmDialog
+        open={confirming}
+        title={t('leads.decrease.title')}
+        description={t('leads.decrease.description', {
+          days: Number(values.leadRetentionDays),
+        })}
+        confirmLabel={t('leads.decrease.confirm')}
+        cancelLabel={t('leads.decrease.cancel')}
+        closeLabel={t('leads.decrease.close')}
+        tone="danger"
+        onConfirm={onConfirmDecrease}
+        onCancel={onCancelDecrease}
+      />
       {dialog}
     </div>
   );

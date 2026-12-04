@@ -1706,6 +1706,23 @@
       "invalid": "Enter a whole number of days from 1 to 365",
       "submit": "Save"
     },
+    "leads": {
+      "title": "Leads",
+      "note": "Leads older than this term are deleted automatically.",
+      "label": "Retention term",
+      "unit": "days",
+      "hint": "From 1 to 365 days, 30 by default",
+      "invalid": "Enter a whole number of days from 1 to 365",
+      "lastRun": "Last cleanup: {date}",
+      "neverRun": "The cleanup has not run yet",
+      "decrease": {
+        "title": "Shorten the retention term?",
+        "description": "At the next cleanup, leads older than {days} days will be deleted for good.",
+        "confirm": "Shorten and save",
+        "cancel": "Keep the term",
+        "close": "Close dialog"
+      }
+    },
     "limits": {
       "loading": "Loading the limits",
       "loadFailed": "The limits could not be loaded",
