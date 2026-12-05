@@ -1,7 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type ChangeEvent, type FormEvent, useCallback, useState } from 'react';
+import {
+  type ChangeEvent,
+  type FormEvent,
+  useCallback,
+  useId,
+  useState,
+} from 'react';
 import {
   Banner,
   Button,
@@ -22,6 +28,7 @@ import styles from './AdminAccount.module.css';
 
 export function AdminAccount() {
   const t = useTranslations('AdminAccount');
+  const passwordTitleId = useId();
   const tRoot = useTranslations();
   const { session, reauthing, withReauth } = useAdminSession();
   const can = useCan('change-password');
@@ -116,8 +123,10 @@ export function AdminAccount() {
           <dt className={styles.loginLabel}>{t('login')}</dt>
           <dd className={styles.loginValue}>{login}</dd>
         </dl>
-        <section className={styles.form}>
-          <h2 className={styles.heading}>{t('passwordTitle')}</h2>
+        <section className={styles.section} aria-labelledby={passwordTitleId}>
+          <h2 id={passwordTitleId} className={styles.heading}>
+            {t('passwordTitle')}
+          </h2>
           <form className={styles.form} onSubmit={onSubmit}>
             {showBanner ? (
               <Banner variant="error">
