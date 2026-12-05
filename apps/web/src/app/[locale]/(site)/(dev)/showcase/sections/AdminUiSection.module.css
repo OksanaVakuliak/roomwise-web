@@ -1,0 +1,49 @@
+.title {
+  margin: var(--space-16) 0 var(--space-8);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+  margin: 0 0 var(--space-12);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-12);
+  max-width: 100%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-16);
+}
+
+.cell {
+  min-width: 0;
+}
+
+.caption {
+  margin: 0 0 var(--space-6);
+  color: var(--line-2);
+  font-family: var(--text-caption-default-family);
+  font-size: var(--text-caption-default-size);
+}
+
+.textures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+}
+
+.texture {
+  width: 160px;
+  max-width: 100%;
+}
+
+.toasts {
+  position: relative;
+}
