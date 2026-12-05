@@ -232,55 +232,58 @@ function SettingsEditor({ settings }: EditorProps) {
           )}
         </Banner>
       ) : null}
-      <section className={styles.section}>
-        <h2 className={styles.heading}>{t('validity.title')}</h2>
-        <NumberField
-          label={t('validity.label')}
-          unit={t('validity.unit')}
-          hint={t('validity.hint')}
-          min={1}
-          max={365}
-          step={1}
-          value={values.calculationValidityDays}
-          disabled={!can.allowed}
-          error={
-            invalid
-              ? t('validity.invalid')
-              : form.errors.calculationValidityDays
-          }
-          onChange={onChange}
-        />
-      </section>
-      <section className={styles.section}>
-        <h2 className={styles.heading}>{t('leads.title')}</h2>
-        <p className={styles.note}>{t('leads.note')}</p>
-        <NumberField
-          label={t('leads.label')}
-          unit={t('leads.unit')}
-          hint={t('leads.hint')}
-          min={1}
-          max={365}
-          step={1}
-          value={values.leadRetentionDays}
-          disabled={!can.allowed}
-          error={
-            retentionInvalid
-              ? t('leads.invalid')
-              : form.errors.leadRetentionDays
-          }
-          onChange={onRetentionChange}
-        />
-        <p className={styles.note}>
-          {settings.lastRetentionRunAt
-            ? t('leads.lastRun', {
-                date: format.dateTime(new Date(settings.lastRetentionRunAt), {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                }),
-              })
-            : t('leads.neverRun')}
-        </p>
-      </section>
+      <div className={styles.columns}>
+        <section className={styles.section}>
+          <h2 className={styles.heading}>{t('validity.title')}</h2>
+          <NumberField
+            label={t('validity.label')}
+            unit={t('validity.unit')}
+            hint={t('validity.hint')}
+            min={1}
+            max={365}
+            step={1}
+            value={values.calculationValidityDays}
+            disabled={!can.allowed}
+            error={
+              invalid
+                ? t('validity.invalid')
+                : form.errors.calculationValidityDays
+            }
+            onChange={onChange}
+          />
+        </section>
+        <section className={styles.section}>
+          <h2 className={styles.heading}>{t('leads.title')}</h2>
+          <p className={styles.note}>{t('leads.note')}</p>
+          <NumberField
+            label={t('leads.label')}
+            unit={t('leads.unit')}
+            hint={t('leads.hint')}
+            min={1}
+            max={365}
+            step={1}
+            value={values.leadRetentionDays}
+            disabled={!can.allowed}
+            error={
+              retentionInvalid
+                ? t('leads.invalid')
+                : form.errors.leadRetentionDays
+            }
+            onChange={onRetentionChange}
+          />
+          <p className={styles.note}>
+            {settings.lastRetentionRunAt
+              ? t('leads.lastRun', {
+                  date: format.dateTime(new Date(settings.lastRetentionRunAt), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }),
+                })
+              : t('leads.neverRun')}
+          </p>
+        </section>
+        <LimitsSection />
+      </div>
       {can.allowed ? (
         <SaveBar dirty={form.dirty} saving={form.saving} onSave={onSave} />
       ) : (
@@ -288,7 +291,6 @@ function SettingsEditor({ settings }: EditorProps) {
           <Button kind="fill">{t('validity.submit')}</Button>
         </DisabledReason>
       )}
-      <LimitsSection />
       <ConfirmDialog
         open={confirming}
         title={t('leads.decrease.title')}

@@ -194,36 +194,38 @@ export function ExchangeRate() {
         </Banner>
       ) : null}
       {failure ? <Banner variant="error">{translate(failure)}</Banner> : null}
-      <KeyValueGrid items={items} />
-      <form className={styles.form} onSubmit={onSubmit} noValidate>
-        <h2 className={styles.heading}>{t('form.title')}</h2>
-        <p className={styles.description}>{t('form.description')}</p>
-        <NumberField
-          label={t('form.label')}
-          hint={t('form.hint')}
-          unit={t('unit')}
-          decimal
-          value={draft}
-          error={invalid ? t('form.invalid') : undefined}
-          onChange={onChange}
-        />
-        <div className={styles.actions}>
-          <Button
-            type="submit"
-            kind="fill"
-            disabled={clearManual.isPending}
-            loading={setManual.isPending}
-            loadingLabel={t('form.submitting')}
-          >
-            {t('form.submit')}
-          </Button>
-          {status.manual ? (
-            <Button kind="outline" disabled={busy} onClick={openConfirm}>
-              {t('cancel.button')}
+      <div className={styles.columns}>
+        <KeyValueGrid items={items} />
+        <form className={styles.form} onSubmit={onSubmit} noValidate>
+          <h2 className={styles.heading}>{t('form.title')}</h2>
+          <p className={styles.description}>{t('form.description')}</p>
+          <NumberField
+            label={t('form.label')}
+            hint={t('form.hint')}
+            unit={t('unit')}
+            decimal
+            value={draft}
+            error={invalid ? t('form.invalid') : undefined}
+            onChange={onChange}
+          />
+          <div className={styles.actions}>
+            <Button
+              type="submit"
+              kind="fill"
+              disabled={clearManual.isPending}
+              loading={setManual.isPending}
+              loadingLabel={t('form.submitting')}
+            >
+              {t('form.submit')}
             </Button>
-          ) : null}
-        </div>
-      </form>
+            {status.manual ? (
+              <Button kind="outline" disabled={busy} onClick={openConfirm}>
+                {t('cancel.button')}
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </div>
       <ConfirmDialog
         open={confirming}
         title={t('cancel.title')}
