@@ -27,7 +27,6 @@
 .cell {
   padding: var(--space-10) var(--space-12);
   text-align: left;
-  vertical-align: top;
 }
 
 .head {
@@ -40,6 +39,7 @@
 }
 
 .cell {
+  vertical-align: top;
   border-bottom: var(--stroke-1) solid var(--hair);
 }
 
