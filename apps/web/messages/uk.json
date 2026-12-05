@@ -1605,7 +1605,7 @@
       },
       "filters": {
         "status": "Статус",
-        "allStatuses": "Усі статуси"
+        "allStatuses": "Усі, крім спаму"
       },
       "empty": {
         "title": "Заявок ще немає",
