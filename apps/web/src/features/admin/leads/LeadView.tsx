@@ -73,7 +73,9 @@ export function LeadView({ lead }: LeadViewProps) {
       value: lead.masked ? (
         lead.phone
       ) : (
-        <a href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}>{lead.phone}</a>
+        <Link href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}>
+          {lead.phone}
+        </Link>
       ),
     },
     {
@@ -85,7 +87,7 @@ export function LeadView({ lead }: LeadViewProps) {
         ) : lead.masked ? (
           lead.email
         ) : (
-          <a href={`mailto:${lead.email}`}>{lead.email}</a>
+          <Link href={`mailto:${lead.email}`}>{lead.email}</Link>
         ),
     },
     {
