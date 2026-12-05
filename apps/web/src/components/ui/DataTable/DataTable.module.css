@@ -118,7 +118,7 @@ th[aria-sort="descending"] .sortButton::after {
     display: block;
   }
 
-  .auto thead tr:not(:has(.sortable)) {
+  .auto .unsorted {
     padding: 0;
     border-bottom: 0;
   }

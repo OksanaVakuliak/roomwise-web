@@ -99,7 +99,12 @@ export function DataTable<Row>({
           {caption}
         </caption>
         <thead role={auto ? 'rowgroup' : undefined}>
-          <tr role={auto ? 'row' : undefined}>
+          <tr
+            role={auto ? 'row' : undefined}
+            className={cx(
+              !columns.some((column) => column.sortable) && styles.unsorted,
+            )}
+          >
             {columns.map((column) => (
               <th
                 key={column.key}
