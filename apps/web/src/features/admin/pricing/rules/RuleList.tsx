@@ -7,11 +7,11 @@ import {
   Button,
   ButtonLink,
   EmptyState,
+  Link,
   PageTitle,
   Skeleton,
 } from '@/components/ui';
 import { useAdminSession } from '@/features/admin/session';
-import { Link } from '@/i18n/navigation';
 import { useCategories, useMaterialTypes } from '@/lib/admin-api/catalog';
 import {
   type AdminError,

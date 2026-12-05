@@ -5,6 +5,7 @@ import { type ChangeEvent, useCallback, useMemo } from 'react';
 import {
   ButtonLink,
   type DataTableColumn,
+  Link,
   PageTitle,
   Select,
 } from '@/components/ui';
@@ -13,7 +14,7 @@ import {
   type ListSchema,
   useListParams,
 } from '@/features/admin/lists';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import {
   type AdminCoefficient,
   type CoefficientGroup,

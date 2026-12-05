@@ -7,10 +7,11 @@ import {
   Button,
   DataTable,
   type DataTableColumn,
+  Link,
   PageTitle,
   Skeleton,
 } from '@/components/ui';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { type AdminRoomType, useRoomTypes } from '@/lib/admin-api/catalog';
 import { adminErrorMessage, toAdminError } from '@/lib/admin-api/errors';
 import styles from './RoomTypeList.module.css';
