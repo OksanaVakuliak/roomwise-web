@@ -282,7 +282,6 @@ function SettingsEditor({ settings }: EditorProps) {
               : t('leads.neverRun')}
           </p>
         </section>
-        <LimitsSection />
       </div>
       {can.allowed ? (
         <SaveBar dirty={form.dirty} saving={form.saving} onSave={onSave} />
@@ -291,6 +290,7 @@ function SettingsEditor({ settings }: EditorProps) {
           <Button kind="fill">{t('validity.submit')}</Button>
         </DisabledReason>
       )}
+      <LimitsSection />
       <ConfirmDialog
         open={confirming}
         title={t('leads.decrease.title')}
