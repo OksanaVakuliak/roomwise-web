@@ -22,6 +22,15 @@ describe('SectionHeader', () => {
     expect(screen.getByText('thickness enlarged')).toBeInTheDocument();
   });
 
+  it('aligns the note to the end unless asked to start', () => {
+    const { rerender } = render(<SectionHeader title="Rooms" note="Order" />);
+    const note = screen.getByText('Order');
+    const endClass = note.className;
+    rerender(<SectionHeader title="Rooms" note="Order" noteAlign="start" />);
+    expect(screen.getByText('Order').className).not.toBe(endClass);
+    expect(screen.getByText('Order').className).toMatch(/noteStart/);
+  });
+
   it('renders an amount when meta is amount', () => {
     render(<SectionHeader title="Bedroom" amount="$1,214.60" size="desktop" />);
     expect(screen.getByText('$1,214.60')).toHaveClass('num');
