@@ -2,8 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useMemo } from 'react';
-import { Banner, SectionHeader } from '@/components/ui';
-import { Link } from '@/i18n/navigation';
+import { Banner, Link, SectionHeader } from '@/components/ui';
 import { useMaterialTypes } from '@/lib/admin-api/catalog';
 import { useRules } from '@/lib/admin-api/rules';
 import styles from './ApplicableRules.module.css';

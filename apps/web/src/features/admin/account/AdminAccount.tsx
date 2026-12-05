@@ -1,7 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type ChangeEvent, type FormEvent, useCallback, useState } from 'react';
+import {
+  type ChangeEvent,
+  type FormEvent,
+  useCallback,
+  useId,
+  useState,
+} from 'react';
 import {
   Banner,
   Button,
@@ -22,6 +28,7 @@ import styles from './AdminAccount.module.css';
 
 export function AdminAccount() {
   const t = useTranslations('AdminAccount');
+  const passwordTitleId = useId();
   const tRoot = useTranslations();
   const { session, reauthing, withReauth } = useAdminSession();
   const can = useCan('change-password');
@@ -111,58 +118,64 @@ export function AdminAccount() {
   return (
     <div className={styles.root}>
       <PageTitle>{t('title')}</PageTitle>
-      <dl className={styles.login}>
-        <dt className={styles.loginLabel}>{t('login')}</dt>
-        <dd className={styles.loginValue}>{login}</dd>
-      </dl>
-      <h2 className={styles.heading}>{t('passwordTitle')}</h2>
-      <form className={styles.form} onSubmit={onSubmit}>
-        {showBanner ? (
-          <Banner variant="error">
-            {translate(adminErrorMessage(failure))}
-          </Banner>
-        ) : null}
-        <TextField
-          label={t('currentPassword')}
-          type="password"
-          value={current}
-          autoComplete="current-password"
-          required
-          disabled={disabled}
-          error={
-            failure?.kind === 'invalidCredentials'
-              ? t('wrongPassword')
-              : fieldError('currentPassword')
-          }
-          onChange={onCurrentChange}
-        />
-        <TextField
-          label={t('newPassword')}
-          type="password"
-          value={next}
-          autoComplete="new-password"
-          hint={t('newPasswordHint')}
-          required
-          disabled={disabled}
-          error={fieldError('newPassword')}
-          onChange={onNextChange}
-        />
-        <TextField
-          label={t('confirmPassword')}
-          type="password"
-          value={confirm}
-          autoComplete="new-password"
-          required
-          disabled={disabled}
-          error={mismatch ? t('mismatch') : undefined}
-          onChange={onConfirmChange}
-        />
-        {can.allowed ? (
-          submit
-        ) : (
-          <DisabledReason reason={can.reason}>{submit}</DisabledReason>
-        )}
-      </form>
+      <div className={styles.columns}>
+        <dl className={styles.login}>
+          <dt className={styles.loginLabel}>{t('login')}</dt>
+          <dd className={styles.loginValue}>{login}</dd>
+        </dl>
+        <section className={styles.section} aria-labelledby={passwordTitleId}>
+          <h2 id={passwordTitleId} className={styles.heading}>
+            {t('passwordTitle')}
+          </h2>
+          <form className={styles.form} onSubmit={onSubmit}>
+            {showBanner ? (
+              <Banner variant="error">
+                {translate(adminErrorMessage(failure))}
+              </Banner>
+            ) : null}
+            <TextField
+              label={t('currentPassword')}
+              type="password"
+              value={current}
+              autoComplete="current-password"
+              required
+              disabled={disabled}
+              error={
+                failure?.kind === 'invalidCredentials'
+                  ? t('wrongPassword')
+                  : fieldError('currentPassword')
+              }
+              onChange={onCurrentChange}
+            />
+            <TextField
+              label={t('newPassword')}
+              type="password"
+              value={next}
+              autoComplete="new-password"
+              hint={t('newPasswordHint')}
+              required
+              disabled={disabled}
+              error={fieldError('newPassword')}
+              onChange={onNextChange}
+            />
+            <TextField
+              label={t('confirmPassword')}
+              type="password"
+              value={confirm}
+              autoComplete="new-password"
+              required
+              disabled={disabled}
+              error={mismatch ? t('mismatch') : undefined}
+              onChange={onConfirmChange}
+            />
+            {can.allowed ? (
+              submit
+            ) : (
+              <DisabledReason reason={can.reason}>{submit}</DisabledReason>
+            )}
+          </form>
+        </section>
+      </div>
     </div>
   );
 }

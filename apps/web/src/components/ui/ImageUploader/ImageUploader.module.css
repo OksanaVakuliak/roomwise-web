@@ -52,6 +52,7 @@
   background: var(--paper);
   color: var(--line);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--duration-fast) var(--ease-standard),

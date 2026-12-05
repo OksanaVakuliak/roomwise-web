@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { adminIds } from '@/test/fixtures';
+import { section } from './admin-helpers';
 import { catalogs, type Locale } from './keyboard';
 import { installMockApi, isLive, loginAs } from './mock-api';
 
@@ -41,11 +42,6 @@ const newLeadsCount = async (page: Page) => {
   const text = await link.innerText();
   return Number(text.match(/\d+/)?.[0] ?? 0);
 };
-
-const section = (page: Page, title: string) =>
-  page
-    .locator('section')
-    .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 
 test('shows a new lead in the counter and the list, then works it', async ({
   page,

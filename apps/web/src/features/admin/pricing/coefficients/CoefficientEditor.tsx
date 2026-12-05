@@ -6,6 +6,7 @@ import {
   Banner,
   Button,
   ConfirmDialog,
+  Link,
   LocalizedField,
   Modal,
   NumberField,
@@ -22,7 +23,7 @@ import {
   useSaveToast,
 } from '@/features/admin/forms';
 import { useAdminSession } from '@/features/admin/session';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import {
   type AdminCoefficient,
   fetchCoefficients,

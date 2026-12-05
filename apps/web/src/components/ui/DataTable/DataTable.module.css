@@ -27,10 +27,10 @@
 .cell {
   padding: var(--space-10) var(--space-12);
   text-align: left;
-  vertical-align: top;
 }
 
 .head {
+  vertical-align: middle;
   border-bottom: var(--stroke-1-2) solid var(--line);
   background: var(--fill-a);
   font-size: var(--text-label-size);
@@ -39,6 +39,7 @@
 }
 
 .cell {
+  vertical-align: top;
   border-bottom: var(--stroke-1) solid var(--hair);
 }
 
@@ -113,9 +114,32 @@ th[aria-sort="descending"] .sortButton::after {
     background: var(--fill-a);
   }
 
+  .auto .caption {
+    display: block;
+  }
+
+  .auto .unsorted {
+    padding: 0;
+    border-bottom: 0;
+  }
+
   .auto .head {
     padding: 0;
     border: 0;
+    background: transparent;
+  }
+
+  .auto .sortButton {
+    min-height: var(--size-target);
+    padding: 0 var(--space-12);
+    border: var(--stroke-1-2) solid var(--line);
+    background: var(--paper);
+  }
+
+  .auto th[aria-sort="ascending"] .sortButton,
+  .auto th[aria-sort="descending"] .sortButton {
+    background: var(--line);
+    color: var(--sheet);
   }
 
   .auto .head:not(.sortable) {

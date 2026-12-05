@@ -58,3 +58,27 @@
   flex-shrink: 0;
   gap: var(--space-4);
 }
+
+@media (max-width: 767.98px) {
+  .item {
+    display: grid;
+    grid-template-areas:
+      "handle content"
+      ". moves";
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .handle {
+    grid-area: handle;
+  }
+
+  .content {
+    grid-area: content;
+  }
+
+  .moves {
+    grid-area: moves;
+    justify-self: end;
+  }
+}

@@ -8,6 +8,7 @@ export type SectionHeaderProps = {
   size?: 'mobile' | 'desktop';
   title: ReactNode;
   note?: ReactNode;
+  noteAlign?: 'start' | 'end';
   amount?: ReactNode;
 };
 
@@ -17,6 +18,7 @@ export function SectionHeader({
   size = 'mobile',
   title,
   note,
+  noteAlign = 'end',
   amount,
 }: SectionHeaderProps) {
   const Heading = `h${level}` as const;
@@ -26,7 +28,13 @@ export function SectionHeader({
       <Heading id={id} className={styles.title}>
         {title}
       </Heading>
-      {note ? <span className={styles.note}>{note}</span> : null}
+      {note ? (
+        <span
+          className={cx(styles.note, noteAlign === 'start' && styles.noteStart)}
+        >
+          {note}
+        </span>
+      ) : null}
       {amount ? <span className={`${styles.amount} num`}>{amount}</span> : null}
     </div>
   );

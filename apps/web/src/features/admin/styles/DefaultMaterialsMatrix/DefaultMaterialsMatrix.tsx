@@ -334,6 +334,7 @@ export function DefaultMaterialsMatrix({
         id={`${styleId}-materials`}
         title={t('matrix.title')}
         note={t('matrix.hint')}
+        noteAlign="start"
       />
       <p className={styles.summary}>
         {unfilled === 0 && unavailable === 0

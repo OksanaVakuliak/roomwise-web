@@ -161,6 +161,9 @@ describe('layout widths guard', () => {
     expect(files.length).toBeGreaterThan(0);
     expect(declarations.length).toBeGreaterThan(0);
     expect(stepLayout.length).toBeGreaterThan(0);
+    expect(
+      files.filter((file) => rel(file).startsWith('features/admin/')).length,
+    ).toBeGreaterThan(0);
   });
 
   it('defines the layout tokens it relies on', () => {

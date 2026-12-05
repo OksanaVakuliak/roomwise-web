@@ -383,6 +383,7 @@ export function RuleEditor({ rule, onDeleting }: RuleEditorProps) {
           <SectionHeader
             title={t('form.calculation')}
             note={t(`levelHints.${values.level}`)}
+            noteAlign="start"
           />
           {template ? (
             <RuleBuilder

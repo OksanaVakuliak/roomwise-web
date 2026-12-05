@@ -34,6 +34,10 @@
   text-align: right;
 }
 
+.noteStart {
+  text-align: left;
+}
+
 .amount {
   font-family: var(--text-title-s-family);
   font-weight: var(--text-title-s-weight);
