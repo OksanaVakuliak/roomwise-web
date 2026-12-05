@@ -63,9 +63,9 @@
   .item {
     display: grid;
     grid-template-areas:
-      "handle moves"
-      "content content";
-    grid-template-columns: auto 1fr;
+      "handle content"
+      ". moves";
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
   }
 
