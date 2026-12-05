@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { adminIds } from '@/test/fixtures';
+import { saveButton, toast } from './admin-helpers';
 import { catalogs, type Locale } from './keyboard';
 import { installMockApi, isLive, loginAs } from './mock-api';
 
@@ -13,15 +14,6 @@ test.beforeEach(async ({ page }) => {
   await installMockApi(page.context());
   await loginAs(page, 'admin');
 });
-
-const saveButton = (page: Page) =>
-  page.getByRole('button', { name: messages().Admin.form.save, exact: true });
-
-const toast = (page: Page, text: string) =>
-  page
-    .getByRole('region', { name: messages().Admin.toasts.label })
-    .getByRole('status')
-    .filter({ hasText: text });
 
 async function openRule(page: Page, id: string) {
   await page.goto(`/${locale()}/admin/pricing/rules/${id}`);
