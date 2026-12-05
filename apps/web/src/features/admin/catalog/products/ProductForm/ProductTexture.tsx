@@ -81,7 +81,12 @@ export function ProductTexture({
 
   return (
     <section className={styles.section} aria-labelledby={headingId}>
-      <SectionHeader id={headingId} title={t('title')} note={t('hint')} />
+      <SectionHeader
+        id={headingId}
+        title={t('title')}
+        note={t('hint')}
+        noteAlign="start"
+      />
       <FileField
         label={t('image')}
         buttonLabel={t('choose')}

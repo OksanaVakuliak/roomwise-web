@@ -365,6 +365,7 @@ function RoomTypeEditor({ item }: RoomTypeEditorProps) {
           id={SECTION_ID}
           title={t('categoriesTitle')}
           note={t('categoriesNote')}
+          noteAlign="start"
         />
         {rows.length > 0 ? (
           <SortableList
