@@ -9,13 +9,13 @@ import {
   ButtonLink,
   EmptyState,
   ImageWithFallback,
+  Link,
   PageTitle,
   Skeleton,
   SortableList,
   StatusBadge,
 } from '@/components/ui';
 import { useAdminSession } from '@/features/admin/session';
-import { Link } from '@/i18n/navigation';
 import { useRoomTypes } from '@/lib/admin-api/catalog';
 import {
   type AdminError,

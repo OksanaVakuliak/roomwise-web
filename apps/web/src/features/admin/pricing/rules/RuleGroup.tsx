@@ -3,8 +3,12 @@
 import type { Announcements, UniqueIdentifier } from '@dnd-kit/core';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
-import { SectionHeader, SortableList, StatusBadge } from '@/components/ui';
-import { Link } from '@/i18n/navigation';
+import {
+  Link,
+  SectionHeader,
+  SortableList,
+  StatusBadge,
+} from '@/components/ui';
 import type { AdminRule } from '@/lib/admin-api/rules';
 import styles from './RuleList.module.css';
 import type { RuleGroupKey } from './rule-values';
