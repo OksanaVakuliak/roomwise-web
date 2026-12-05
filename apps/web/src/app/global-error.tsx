@@ -9,6 +9,7 @@ import { captureException } from '@/lib/monitoring/client';
 import { themeInitScript } from '@/lib/theme';
 import catalogs from '../../messages/global-error.json';
 import '../styles/global.css';
+import { commissioner, tektur } from './fonts';
 import styles from './global-error.module.css';
 
 function reload() {
@@ -31,7 +32,11 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html
+      lang={locale}
+      className={`${tektur.variable} ${commissioner.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <title>{t.title}</title>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static script built from theme constants */}
