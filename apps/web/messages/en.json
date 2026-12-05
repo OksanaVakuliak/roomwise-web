@@ -1609,7 +1609,7 @@
       },
       "empty": {
         "title": "No leads yet",
-        "text": "Requests sent from the configurator will appear here."
+        "text": "Requests sent from the configurator will appear here. Spam is hidden — choose Spam in the status filter to see it."
       }
     },
     "detail": {

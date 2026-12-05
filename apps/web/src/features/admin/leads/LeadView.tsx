@@ -200,7 +200,7 @@ export function LeadView({ lead }: LeadViewProps) {
             <ul className={styles.list}>
               {lead.statusHistory.map((entry) => (
                 <li
-                  key={`${entry.changedAt}-${entry.toStatus}`}
+                  key={`${entry.changedAt}-${entry.fromStatus}-${entry.toStatus}`}
                   className={styles.entry}
                 >
                   <span className={styles.entryMeta}>

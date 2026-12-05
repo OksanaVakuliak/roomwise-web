@@ -280,14 +280,14 @@ function SettingsEditor({ settings }: EditorProps) {
               })
             : t('leads.neverRun')}
         </p>
-        {can.allowed ? (
-          <SaveBar dirty={form.dirty} saving={form.saving} onSave={onSave} />
-        ) : (
-          <DisabledReason reason={can.reason}>
-            <Button kind="fill">{t('validity.submit')}</Button>
-          </DisabledReason>
-        )}
       </section>
+      {can.allowed ? (
+        <SaveBar dirty={form.dirty} saving={form.saving} onSave={onSave} />
+      ) : (
+        <DisabledReason reason={can.reason}>
+          <Button kind="fill">{t('validity.submit')}</Button>
+        </DisabledReason>
+      )}
       <LimitsSection />
       <ConfirmDialog
         open={confirming}
