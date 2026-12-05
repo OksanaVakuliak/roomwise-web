@@ -125,6 +125,20 @@ th[aria-sort="descending"] .sortButton::after {
   .auto .head {
     padding: 0;
     border: 0;
+    background: transparent;
+  }
+
+  .auto .sortButton {
+    min-height: var(--size-target);
+    padding: 0 var(--space-12);
+    border: var(--stroke-1-2) solid var(--line);
+    background: var(--paper);
+  }
+
+  .auto th[aria-sort="ascending"] .sortButton,
+  .auto th[aria-sort="descending"] .sortButton {
+    background: var(--line);
+    color: var(--sheet);
   }
 
   .auto .head:not(.sortable) {
