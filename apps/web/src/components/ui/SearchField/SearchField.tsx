@@ -2,21 +2,21 @@
 
 import {
   type ChangeEvent,
-  type ComponentProps,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from 'react';
-import { cx } from '@/lib/cx';
+import { mergeControl } from '@/lib/form';
+import { FormField } from '../FormField/FormField';
 import { Icon } from '../Icon/Icon';
-import { TextField } from '../TextField/TextField';
+import type { TextFieldProps } from '../TextField/TextField';
 import styles from './SearchField.module.css';
 
 const SEARCH_DELAY_MS = 300;
 
 export type SearchFieldProps = Omit<
-  ComponentProps<typeof TextField>,
+  TextFieldProps,
   'type' | 'value' | 'loading' | 'loadingLabel' | 'ref' | 'hint' | 'error'
 > & {
   clearLabel: string;
@@ -24,6 +24,10 @@ export type SearchFieldProps = Omit<
 };
 
 export function SearchField({
+  label,
+  id,
+  required,
+  readOnly,
   clearLabel,
   onSearch,
   onChange,
@@ -58,25 +62,31 @@ export function SearchField({
   }, []);
 
   return (
-    <div className={cx(styles.root, className)}>
-      <TextField
-        {...rest}
-        ref={input}
-        type="search"
-        value={value}
-        onChange={handleChange}
-        className={styles.field}
-      />
-      {value ? (
-        <button
-          type="button"
-          className={styles.clear}
-          aria-label={clearLabel}
-          onClick={handleClear}
-        >
-          <Icon name="close" size="md" />
-        </button>
-      ) : null}
-    </div>
+    <FormField id={id} label={label} required={required} className={className}>
+      {(control) => (
+        <div className={styles.wrap}>
+          <input
+            {...rest}
+            {...mergeControl(control, rest)}
+            ref={input}
+            type="search"
+            value={value}
+            readOnly={readOnly}
+            onChange={handleChange}
+            className={styles.control}
+          />
+          {value ? (
+            <button
+              type="button"
+              className={styles.clear}
+              aria-label={clearLabel}
+              onClick={handleClear}
+            >
+              <Icon name="close" size="md" />
+            </button>
+          ) : null}
+        </div>
+      )}
+    </FormField>
   );
 }

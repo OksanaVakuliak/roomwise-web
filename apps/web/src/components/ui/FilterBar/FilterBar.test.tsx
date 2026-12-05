@@ -51,6 +51,20 @@ describe('FilterBar', () => {
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the reset button in a slot that mirrors the label row of a field', () => {
+    render(
+      <FilterBar toggleLabel="Filters" resetLabel="Reset" onReset={noop}>
+        <span>x</span>
+      </FilterBar>,
+    );
+    const slot = screen.getByRole('button', { name: 'Reset' }).parentElement;
+    expect(slot?.children).toHaveLength(2);
+    expect(slot?.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+    expect(slot?.lastElementChild).toBe(
+      screen.getByRole('button', { name: 'Reset' }),
+    );
+  });
+
   it('has no axe violations', async () => {
     const { container } = render(
       <FilterBar toggleLabel="Filters" resetLabel="Reset" onReset={noop}>

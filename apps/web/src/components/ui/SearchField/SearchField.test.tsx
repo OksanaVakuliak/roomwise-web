@@ -52,6 +52,17 @@ describe('SearchField', () => {
     expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
   });
 
+  it('places the clear button in the same box as the input, apart from the label and messages', () => {
+    render(<SearchField label="Search" clearLabel="Clear" defaultValue="x" />);
+    const input = screen.getByLabelText('Search');
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    expect(clear.parentElement).toBe(input.parentElement);
+    expect(input.parentElement?.children).toHaveLength(2);
+    expect(input.parentElement).not.toContainElement(
+      screen.getByText('Search'),
+    );
+  });
+
   it('clears the value, fires onSearch immediately and cancels a pending call', () => {
     const onSearch = vi.fn();
     render(
