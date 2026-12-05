@@ -113,6 +113,15 @@ th[aria-sort="descending"] .sortButton::after {
     background: var(--fill-a);
   }
 
+  .auto .caption {
+    display: block;
+  }
+
+  .auto thead tr:not(:has(.sortable)) {
+    padding: 0;
+    border-bottom: 0;
+  }
+
   .auto .head {
     padding: 0;
     border: 0;
