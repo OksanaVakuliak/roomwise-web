@@ -17,7 +17,7 @@ const SEARCH_DELAY_MS = 300;
 
 export type SearchFieldProps = Omit<
   ComponentProps<typeof TextField>,
-  'type' | 'value' | 'loading' | 'loadingLabel' | 'ref'
+  'type' | 'value' | 'loading' | 'loadingLabel' | 'ref' | 'hint' | 'error'
 > & {
   clearLabel: string;
   onSearch?: (value: string) => void;

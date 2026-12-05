@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Locale } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminSessionProvider } from '@/features/admin/session';
@@ -167,17 +167,109 @@ describe.each(forEachLocale)('AdminSettings (%s)', (locale) => {
     fireEvent.click(screen.getByRole('button', { name: saveName }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     expect(patch.mock.calls[0][1]).toEqual({
-      body: { calculationValidityDays: 60, revision: settings.revision },
+      body: {
+        calculationValidityDays: 60,
+        leadRetentionDays: settings.leadRetentionDays,
+        revision: settings.revision,
+      },
     });
     await waitFor(() =>
       expect(toastMessages()).toContain(catalog.Admin.form.saved),
     );
   });
 
+  it('shows the retention term and the last cleanup date', async () => {
+    renderPage(locale);
+    const input = await screen.findByLabelText(new RegExp(t.leads.label));
+    expect(input).toHaveValue(90);
+    expect(screen.getByText(t.leads.note)).toBeInTheDocument();
+    expect(screen.getByText(/2026/, { selector: 'p' })).toBeInTheDocument();
+  });
+
+  it('says the cleanup has not run when there is no date', async () => {
+    renderPage(
+      locale,
+      makeAdminMe(),
+      makeAdminSettings({ lastRetentionRunAt: null }),
+    );
+    expect(await screen.findByText(t.leads.neverRun)).toBeInTheDocument();
+  });
+
+  it.each(['0', '366', ''])('rejects the retention term %j', async (bad) => {
+    renderPage(locale);
+    const input = await screen.findByLabelText(new RegExp(t.leads.label));
+    fireEvent.change(input, { target: { value: bad } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    expect(await screen.findByText(t.leads.invalid)).toBeInTheDocument();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
+  it('saves a longer retention term without a confirmation', async () => {
+    const settings = makeAdminSettings();
+    renderPage(locale, makeAdminMe(), settings);
+    patch.mockResolvedValue(ok(makeAdminSettings({ leadRetentionDays: 120 })));
+    const input = await screen.findByLabelText(new RegExp(t.leads.label));
+    fireEvent.change(input, { target: { value: '120' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toEqual({
+      body: {
+        calculationValidityDays: settings.calculationValidityDays,
+        leadRetentionDays: 120,
+        revision: settings.revision,
+      },
+    });
+  });
+
+  it('asks to confirm a shorter retention term before saving', async () => {
+    const settings = makeAdminSettings();
+    renderPage(locale, makeAdminMe(), settings);
+    patch.mockResolvedValue(ok(makeAdminSettings({ leadRetentionDays: 30 })));
+    const input = await screen.findByLabelText(new RegExp(t.leads.label));
+    fireEvent.change(input, { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    const dialog = await screen.findByRole('dialog', {
+      name: t.leads.decrease.title,
+    });
+    expect(patch).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.leads.decrease.confirm }),
+    );
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][1]).toEqual({
+      body: {
+        calculationValidityDays: settings.calculationValidityDays,
+        leadRetentionDays: 30,
+        revision: settings.revision,
+      },
+    });
+  });
+
+  it('does not save when the shorter term is not confirmed', async () => {
+    renderPage(locale);
+    const input = await screen.findByLabelText(new RegExp(t.leads.label));
+    fireEvent.change(input, { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    const dialog = await screen.findByRole('dialog', {
+      name: t.leads.decrease.title,
+    });
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.leads.decrease.cancel }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: t.leads.decrease.title }),
+      ).toBeNull(),
+    );
+    expect(patch).not.toHaveBeenCalled();
+    expect(input).toHaveValue(30);
+  });
+
   it('disables the edit in demo mode with a reason', async () => {
     renderPage(locale, makeDemoMe());
     const input = await screen.findByLabelText(new RegExp(t.validity.label));
     await waitFor(() => expect(input).toBeDisabled());
+    expect(screen.getByLabelText(new RegExp(t.leads.label))).toBeDisabled();
     const button = screen.getByRole('button', { name: t.validity.submit });
     expect(button).toHaveAccessibleDescription(
       catalog.Admin.demo.reason.settings,
@@ -198,6 +290,41 @@ describe.each(forEachLocale)('AdminSettings (%s)', (locale) => {
         name: catalog.Admin.form.conflict.accept,
       }),
     ).toBeInTheDocument();
+  });
+
+  it('compares the retention term with the latest values after a conflict', async () => {
+    renderPage(locale);
+    const validity = await screen.findByLabelText(new RegExp(t.validity.label));
+    const latest = makeAdminSettings({
+      leadRetentionDays: 30,
+      revision: 'latest-revision',
+    });
+    get.mockImplementation((path: string) =>
+      path === settingsUrl
+        ? Promise.resolve(ok(latest))
+        : Promise.resolve(ok(makeAdminMe())),
+    );
+    patch.mockResolvedValueOnce(failure(adminErrors.staleRevision()));
+    fireEvent.change(validity, { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: catalog.Admin.form.conflict.accept,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText(new RegExp(t.leads.label))).toHaveValue(30),
+    );
+
+    patch.mockResolvedValue(ok(makeAdminSettings({ leadRetentionDays: 60 })));
+    fireEvent.change(screen.getByLabelText(new RegExp(t.leads.label)), {
+      target: { value: '60' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2));
+    expect(
+      screen.queryByRole('dialog', { name: t.leads.decrease.title }),
+    ).toBeNull();
   });
 
   it('shows a load failure with retry', async () => {
