@@ -129,119 +129,129 @@ export function LeadView({ lead }: LeadViewProps) {
           )}
         </Banner>
       ) : null}
-      <section className={styles.section}>
-        <SectionHeader title={t('sections.contacts')} />
-        <KeyValueGrid items={contacts} />
-      </section>
-      <section className={styles.section}>
-        <SectionHeader title={t('sections.consent')} />
-        <p className={styles.text}>{lead.consentText ?? t('consent.noText')}</p>
-        <p className={styles.muted}>
-          {t('consent.givenAt', { date: dateTime(lead.consentAt) })}
-        </p>
-      </section>
-      <section className={styles.section}>
-        <SectionHeader title={t('sections.comment')} />
-        {lead.comment ? (
-          <p className={styles.text}>{lead.comment}</p>
-        ) : (
-          <p className={styles.muted}>
-            {lead.masked ? t('comment.hiddenInDemo') : t('comment.empty')}
-          </p>
-        )}
-      </section>
-      <section className={styles.section}>
-        <SectionHeader title={t('sections.calculation')} />
-        {expired ? (
-          <Banner variant="warning">
-            {t('calculation.expired', {
-              date: dateTime(lead.calculation.expiresAt),
-            })}
-          </Banner>
-        ) : (
-          <p className={styles.muted}>
-            {t('calculation.validUntil', {
-              date: dateTime(lead.calculation.expiresAt),
-            })}
-          </p>
-        )}
-        {lead.expiredAtSubmission ? (
-          <p className={styles.muted}>{t('calculation.expiredAtSubmission')}</p>
-        ) : null}
-        <Link
-          href={calculationPath(
-            lead.calculation.publicId,
-            lead.calculation.number,
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t('calculation.open', { version: lead.calculation.number })}
-        </Link>
-      </section>
-      <section className={styles.section}>
-        <SectionHeader title={t('sections.status')} />
-        <LeadStatusChange
-          key={lead.revision}
-          lead={lead}
-          onFailure={setFailure}
-        />
-      </section>
-      <section className={styles.section}>
-        <SectionHeader title={t('sections.history')} />
-        <ul className={styles.list}>
-          {lead.statusHistory.map((entry) => (
-            <li
-              key={`${entry.changedAt}-${entry.toStatus}`}
-              className={styles.entry}
+      <div className={styles.columns}>
+        <div className={styles.column}>
+          <section className={styles.section}>
+            <SectionHeader title={t('sections.contacts')} />
+            <KeyValueGrid items={contacts} />
+          </section>
+          <section className={styles.section}>
+            <SectionHeader title={t('sections.consent')} />
+            <p className={styles.text}>
+              {lead.consentText ?? t('consent.noText')}
+            </p>
+            <p className={styles.muted}>
+              {t('consent.givenAt', { date: dateTime(lead.consentAt) })}
+            </p>
+          </section>
+          <section className={styles.section}>
+            <SectionHeader title={t('sections.comment')} />
+            {lead.comment ? (
+              <p className={styles.text}>{lead.comment}</p>
+            ) : (
+              <p className={styles.muted}>
+                {lead.masked ? t('comment.hiddenInDemo') : t('comment.empty')}
+              </p>
+            )}
+          </section>
+          <section className={styles.section}>
+            <SectionHeader title={t('sections.calculation')} />
+            {expired ? (
+              <Banner variant="warning">
+                {t('calculation.expired', {
+                  date: dateTime(lead.calculation.expiresAt),
+                })}
+              </Banner>
+            ) : (
+              <p className={styles.muted}>
+                {t('calculation.validUntil', {
+                  date: dateTime(lead.calculation.expiresAt),
+                })}
+              </p>
+            )}
+            {lead.expiredAtSubmission ? (
+              <p className={styles.muted}>
+                {t('calculation.expiredAtSubmission')}
+              </p>
+            ) : null}
+            <Link
+              href={calculationPath(
+                lead.calculation.publicId,
+                lead.calculation.number,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              <span className={styles.entryMeta}>
-                {entry.fromStatus === null ? (
-                  t('history.created')
-                ) : (
-                  <StatusBadge
-                    status={entry.fromStatus}
-                    label={tStatus(entry.fromStatus)}
-                  />
-                )}
-                {' → '}
-                <StatusBadge
-                  status={entry.toStatus}
-                  label={tStatus(entry.toStatus)}
-                />
-              </span>
-              <span className={styles.entryMeta}>
-                {entry.changedBy?.login ?? t('history.system')}
-                {' · '}
-                {dateTime(entry.changedAt)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className={styles.section}>
-        <SectionHeader title={t('sections.notes')} />
-        <LeadNotes lead={lead} onFailure={setFailure} />
-      </section>
-      <section className={styles.section}>
-        <SectionHeader title={t('sections.delete')} />
-        <div className={styles.actions}>
-          {can.allowed ? (
-            <Button
-              kind="outline"
-              loading={isPending}
-              loadingLabel={t('delete.deleting')}
-              onClick={askDelete}
-            >
-              {t('delete.button')}
-            </Button>
-          ) : (
-            <DisabledReason reason={can.reason}>
-              <Button kind="outline">{t('delete.button')}</Button>
-            </DisabledReason>
-          )}
+              {t('calculation.open', { version: lead.calculation.number })}
+            </Link>
+          </section>
         </div>
-      </section>
+        <div className={styles.column}>
+          <section className={styles.section}>
+            <SectionHeader title={t('sections.status')} />
+            <LeadStatusChange
+              key={lead.revision}
+              lead={lead}
+              onFailure={setFailure}
+            />
+          </section>
+          <section className={styles.section}>
+            <SectionHeader title={t('sections.history')} />
+            <ul className={styles.list}>
+              {lead.statusHistory.map((entry) => (
+                <li
+                  key={`${entry.changedAt}-${entry.toStatus}`}
+                  className={styles.entry}
+                >
+                  <span className={styles.entryMeta}>
+                    {entry.fromStatus === null ? (
+                      t('history.created')
+                    ) : (
+                      <StatusBadge
+                        status={entry.fromStatus}
+                        label={tStatus(entry.fromStatus)}
+                      />
+                    )}
+                    {' → '}
+                    <StatusBadge
+                      status={entry.toStatus}
+                      label={tStatus(entry.toStatus)}
+                    />
+                  </span>
+                  <span className={styles.entryMeta}>
+                    {entry.changedBy?.login ?? t('history.system')}
+                    {' · '}
+                    {dateTime(entry.changedAt)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className={styles.section}>
+            <SectionHeader title={t('sections.notes')} />
+            <LeadNotes lead={lead} onFailure={setFailure} />
+          </section>
+          <section className={styles.section}>
+            <SectionHeader title={t('sections.delete')} />
+            <div className={styles.actions}>
+              {can.allowed ? (
+                <Button
+                  kind="outline"
+                  loading={isPending}
+                  loadingLabel={t('delete.deleting')}
+                  onClick={askDelete}
+                >
+                  {t('delete.button')}
+                </Button>
+              ) : (
+                <DisabledReason reason={can.reason}>
+                  <Button kind="outline">{t('delete.button')}</Button>
+                </DisabledReason>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
       <ConfirmDialog
         open={confirming}
         title={t('delete.dialog.title')}
