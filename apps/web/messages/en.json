@@ -1490,7 +1490,9 @@
         "submit": "Sign in",
         "cancel": "Cancel",
         "close": "Close"
-      }
+      },
+      "loadingData": "Loading your data",
+      "loadingProgress": "Loading the admin panel"
     },
     "status": {
       "DRAFT": "Draft",

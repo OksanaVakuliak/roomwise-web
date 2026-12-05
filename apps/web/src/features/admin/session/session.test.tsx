@@ -89,7 +89,7 @@ const setup = (locale: 'en' | 'uk') =>
   );
 
 describe.each(forEachLocale)('admin session (%s)', (locale) => {
-  it('shows a skeleton and no content while checking', async () => {
+  it('shows the loading status and no content while checking', async () => {
     get.mockReturnValue(new Promise(() => {}));
     setup(locale);
 
