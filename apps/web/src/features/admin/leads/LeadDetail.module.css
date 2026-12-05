@@ -38,6 +38,10 @@
   gap: var(--space-12);
 }
 
+.row > :last-child {
+  margin-bottom: calc(var(--text-body-s-line) + var(--space-6));
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
