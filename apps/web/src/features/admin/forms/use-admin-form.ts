@@ -32,6 +32,7 @@ export type UseAdminFormOptions<T> = {
   initial: T;
   revision: string | null;
   fetchLatest: () => Promise<AdminFormLatest<T>>;
+  comparable?: (values: T) => T;
 };
 
 export type AdminForm<T extends object> = {
@@ -88,6 +89,7 @@ export function useAdminForm<T extends object>({
   initial,
   revision,
   fetchLatest,
+  comparable,
 }: UseAdminFormOptions<T>): AdminForm<T> {
   const t = useTranslations();
   const [baseline, setBaseline] = useState<Baseline<T>>({ initial, revision });
@@ -103,16 +105,19 @@ export function useAdminForm<T extends object>({
   const latestValues = useRef(values);
   latestValues.current = values;
 
-  const dirty = !isEqual(values, baseline.initial);
+  const dirty = comparable
+    ? !isEqual(comparable(values), comparable(baseline.initial))
+    : !isEqual(values, baseline.initial);
 
   const differing = useMemo(() => {
     if (!conflict || !conflictRevealed) return [];
-    const latest = conflict.values as Record<string, unknown>;
-    const mine = values as Record<string, unknown>;
+    const normalize = comparable ?? ((input: T) => input);
+    const latest = normalize(conflict.values) as Record<string, unknown>;
+    const mine = normalize(values) as Record<string, unknown>;
     return Object.keys({ ...latest, ...mine }).filter(
       (key) => !isEqual(latest[key], mine[key]),
     );
-  }, [conflict, conflictRevealed, values]);
+  }, [comparable, conflict, conflictRevealed, values]);
 
   const setField = useCallback(<K extends keyof T>(key: K, value: T[K]) => {
     const previous = latestValues.current;

@@ -165,16 +165,6 @@ export function useRoomTypes() {
   });
 }
 
-export function useRoomType(id: string | undefined) {
-  const ready = useCatalogReady();
-  return useQuery({
-    queryKey: adminKeys.area('catalog', 'room-types'),
-    queryFn: fetchRoomTypes,
-    enabled: ready && id !== undefined,
-    select: (items) => items.find((item) => item.id === id) ?? null,
-  });
-}
-
 export function useCategories() {
   const ready = useCatalogReady();
   return useQuery({

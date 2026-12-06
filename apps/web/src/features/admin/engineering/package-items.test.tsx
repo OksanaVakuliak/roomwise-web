@@ -308,6 +308,48 @@ describe.each(forEachLocale)('PackageItems (%s)', (locale: Locale) => {
     expect(patch.mock.calls[1][1].body.revision).toBe('rev-2');
   });
 
+  it('is not dirty when a hidden price and unit are left behind', async () => {
+    await setup();
+    const dialog = await openEdit(wiring);
+    fireEvent.click(within(dialog).getByLabelText(t.includedInBase));
+    fireEvent.change(within(dialog).getByLabelText(new RegExp(t.price)), {
+      target: { value: '40' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(t.unit), {
+      target: { value: 'ROOM' },
+    });
+    expect(saveButton(dialog)).toBeEnabled();
+    fireEvent.click(within(dialog).getByLabelText(t.includedInBase));
+
+    expect(saveButton(dialog)).toBeDisabled();
+  });
+
+  it('says the cost applies to new calculations when the status step saved before a failed patch', async () => {
+    post.mockResolvedValue({
+      data: { ...wiring, status: 'ARCHIVED', revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    patch
+      .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
+      .mockResolvedValueOnce({
+        data: { ...wiring, status: 'ARCHIVED', revision: 'rev-3' },
+        response: { status: 200 },
+      });
+    await setup();
+    const dialog = await openEdit(wiring);
+    fireEvent.change(descriptionField(dialog, 'uk'), { target: { value: '' } });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saveButton(dialog)).toBeEnabled());
+    expect(toastMessages()).toEqual([]);
+    save(dialog);
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain(labels.form.savedCost),
+    );
+  });
+
   it('skips the patch when only the status changes', async () => {
     post.mockResolvedValue({
       data: { ...wiring, status: 'ARCHIVED', revision: 'rev-2' },

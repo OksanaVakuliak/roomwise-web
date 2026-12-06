@@ -35,6 +35,7 @@ const NAMESPACES = [
   'ShowcaseSceneToolbar',
   'ShowcaseSectionCut',
   'ShowcaseDataDisplay',
+  'ShowcaseAdminUi',
   'ShowcaseSpecification',
   'ShowcaseOverlays',
   'ShowcaseEstimate',

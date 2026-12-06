@@ -58,6 +58,7 @@ export * from './SortableList/SortableList';
 export * from './SpecComponents/SpecComponents';
 export * from './SpecItem/SpecItem';
 export * from './SpecItemSkeleton/SpecItemSkeleton';
+export * from './SquaresLoader/SquaresLoader';
 export * from './StackBar/StackBar';
 export * from './StatusBadge/StatusBadge';
 export * from './Stepper/Stepper';

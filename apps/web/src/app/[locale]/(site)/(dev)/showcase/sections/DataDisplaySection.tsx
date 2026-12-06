@@ -11,6 +11,7 @@ import {
   ImageWithFallback,
   Progress,
   Skeleton,
+  SquaresLoader,
 } from '@/components/ui';
 import { DesktopFrame } from '../DesktopFrame';
 import styles from './DataDisplaySection.module.css';
@@ -173,6 +174,11 @@ export function DataDisplaySection() {
           label={t('progress.indeterminate')}
           caption={t('progress.indeterminate')}
         />
+      </div>
+
+      <h3 className={styles.title}>{t('squaresTitle')}</h3>
+      <div className={styles.stack}>
+        <SquaresLoader label={t('squaresLabel')} />
       </div>
 
       <h3 className={styles.title}>{t('emptyTitle')}</h3>

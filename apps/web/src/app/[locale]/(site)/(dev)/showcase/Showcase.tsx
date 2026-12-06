@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { ShowcaseToolbar } from './ShowcaseToolbar';
 import { SHOWCASE_SECTIONS, type ShowcaseSection } from './sections';
 import { ActionsSection } from './sections/ActionsSection';
+import { AdminUiSection } from './sections/AdminUiSection';
 import { ColorsSection } from './sections/ColorsSection';
 import { DataDisplaySection } from './sections/DataDisplaySection';
 import { EstimateSection } from './sections/EstimateSection';
@@ -38,6 +39,7 @@ const SECTION_CONTENT: Partial<Record<ShowcaseSection, ComponentType>> = {
   formFields: FormFieldsSection,
   overlays: OverlaysSection,
   dataDisplay: DataDisplaySection,
+  adminUi: AdminUiSection,
   systemStates: SystemStatesSection,
 };
 
