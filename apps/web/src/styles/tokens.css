@@ -172,6 +172,9 @@
   --skeleton-duration: 1400ms;
   --progress-height: 0.75rem;
   --progress-duration: 1200ms;
+  --squares-size: 0.875rem;
+  --squares-gap: 0.5rem;
+  --squares-duration: 1500ms;
   --banner-bar: 0.375rem;
   --empty-icon-box: 3.5rem;
   --warmup-progress-width: 16rem;

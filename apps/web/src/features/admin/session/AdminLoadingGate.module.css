@@ -27,9 +27,20 @@
   animation: enter var(--duration-base) var(--ease-standard);
 }
 
-.progress {
-  width: var(--warmup-progress-width);
-  max-width: 100%;
+.loader {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-16);
+  text-align: center;
+}
+
+.label {
+  margin: 0;
+  font-family: var(--text-title-s-family);
+  font-weight: var(--text-title-s-weight);
+  font-size: var(--text-title-s-size);
+  line-height: var(--text-title-s-line);
+  overflow-wrap: anywhere;
 }
 
 @keyframes enter {

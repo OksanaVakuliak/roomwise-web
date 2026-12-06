@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { EmptyState, Progress, VisuallyHidden } from '@/components/ui';
+import { SquaresLoader, VisuallyHidden } from '@/components/ui';
 import styles from './AdminLoadingGate.module.css';
 import {
   ADMIN_LOADING_DELAY_MS,
@@ -79,15 +79,10 @@ export function AdminLoadingGate({
         <div role="status" className={delayPassed ? styles.overlay : undefined}>
           {delayPassed ? (
             <div key={checking ? 'checking' : 'data'} className={styles.stage}>
-              <EmptyState
-                icon="info"
-                title={label}
-                action={
-                  <div className={styles.progress}>
-                    <Progress label={t('loadingProgress')} />
-                  </div>
-                }
-              />
+              <div className={styles.loader}>
+                <SquaresLoader label={t('loadingProgress')} />
+                <p className={styles.label}>{label}</p>
+              </div>
             </div>
           ) : (
             <VisuallyHidden>{label}</VisuallyHidden>
