@@ -708,7 +708,7 @@
     "brandCaption": "renovation blueprint with prices",
     "brandLink": "Roomwise, home page",
     "prefs": "Preferences",
-    "language": "Switch language to {language}",
+    "language": "Switch language to {language}. Current: {code}, {name}",
     "currency": "Switch currency to {currency}",
     "theme": "Switch theme to {theme}",
     "themeNeutral": "Switch theme",

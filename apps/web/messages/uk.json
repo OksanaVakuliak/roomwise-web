@@ -708,7 +708,7 @@
     "brandCaption": "кресленик ремонту з цінами",
     "brandLink": "Roomwise, головна сторінка",
     "prefs": "Налаштування",
-    "language": "Змінити мову на {language}",
+    "language": "Змінити мову на {language}. Поточна: {code}, {name}",
     "currency": "Змінити валюту на {currency}",
     "theme": "Змінити тему на {theme}",
     "themeNeutral": "Змінити тему",
@@ -1776,7 +1776,7 @@
   },
   "AdminShell": {
     "caption": "адмінка",
-    "brandLink": "Адмінка Roomwise, головна",
+    "brandLink": "Roomwise адмінка, головна",
     "logoutFailed": "Не вдалося вийти. Спробуйте ще раз."
   },
   "AdminCatalog": {

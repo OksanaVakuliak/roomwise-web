@@ -89,7 +89,9 @@ describe('switching the language', () => {
     renderWithProviders(<PreferenceSwitches />);
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Switch language to Ukrainian' }),
+      screen.getByRole('button', {
+        name: 'Switch language to Ukrainian. Current: EN, English',
+      }),
     );
 
     expect(navigation.replace).toHaveBeenCalledWith(
@@ -103,7 +105,9 @@ describe('switching the language', () => {
     renderWithProviders(<PreferenceSwitches />, { locale: 'uk' });
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Змінити мову на англійську' }),
+      screen.getByRole('button', {
+        name: 'Змінити мову на англійську. Поточна: UK, Українська',
+      }),
     );
 
     expect(navigation.replace).toHaveBeenCalledWith('/configurator?step=2', {
@@ -134,7 +138,9 @@ describe('switching the language', () => {
     fireEvent.change(field, { target: { value: '4.2' } });
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Switch language to Ukrainian' }),
+      screen.getByRole('button', {
+        name: 'Switch language to Ukrainian. Current: EN, English',
+      }),
     );
 
     expect(field.value).toBe('4.2');

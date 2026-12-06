@@ -67,7 +67,11 @@ export function PreferenceSwitches({
       value: 'locale',
       content: t(`languageCodes.${localeKey}`),
       fullContent: t(`languageFullNames.${localeKey}`),
-      label: t('language', { language: t(`languageNames.${nextLocale}`) }),
+      label: t('language', {
+        language: t(`languageNames.${nextLocale}`),
+        code: t(`languageCodes.${localeKey}`),
+        name: t(`languageFullNames.${localeKey}`),
+      }),
     } as const;
     const currencyOption = {
       value: 'currency',

@@ -40,7 +40,9 @@ describe('AppHeader', () => {
   it('switches the locale route and currency', () => {
     renderWithProviders(<AppHeader />);
     fireEvent.click(
-      screen.getByRole('button', { name: 'Switch language to Ukrainian' }),
+      screen.getByRole('button', {
+        name: 'Switch language to Ukrainian. Current: EN, English',
+      }),
     );
     expect(replace).toHaveBeenCalledWith('/', { locale: 'uk' });
     fireEvent.click(
