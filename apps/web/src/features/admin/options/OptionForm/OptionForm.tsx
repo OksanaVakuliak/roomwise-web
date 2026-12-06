@@ -124,6 +124,7 @@ export function OptionForm({
 
   const fetchLatest = useCallback(async () => {
     applied.current = null;
+    costSaved.current = false;
     const latest = await fetchOption(optionId as string);
     return {
       values: toValues(latest),
@@ -151,6 +152,7 @@ export function OptionForm({
   useEffect(() => {
     if (resetKey > 0) {
       applied.current = null;
+      costSaved.current = false;
     }
   }, [resetKey]);
   const { dialog } = useLeaveGuard(dirty);

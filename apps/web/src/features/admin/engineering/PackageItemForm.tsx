@@ -132,6 +132,7 @@ export function PackageItemForm({
 
   const fetchLatest = useCallback(async () => {
     applied.current = null;
+    costSaved.current = false;
     const latest = (await fetchPackageItems()).find(
       (candidate) => candidate.id === itemId,
     );
@@ -161,6 +162,7 @@ export function PackageItemForm({
   useEffect(() => {
     if (resetKey > 0) {
       applied.current = null;
+      costSaved.current = false;
     }
   }, [resetKey]);
 
