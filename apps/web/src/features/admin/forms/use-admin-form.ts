@@ -111,12 +111,13 @@ export function useAdminForm<T extends object>({
 
   const differing = useMemo(() => {
     if (!conflict || !conflictRevealed) return [];
-    const latest = conflict.values as Record<string, unknown>;
-    const mine = values as Record<string, unknown>;
+    const normalize = comparable ?? ((input: T) => input);
+    const latest = normalize(conflict.values) as Record<string, unknown>;
+    const mine = normalize(values) as Record<string, unknown>;
     return Object.keys({ ...latest, ...mine }).filter(
       (key) => !isEqual(latest[key], mine[key]),
     );
-  }, [conflict, conflictRevealed, values]);
+  }, [comparable, conflict, conflictRevealed, values]);
 
   const setField = useCallback(<K extends keyof T>(key: K, value: T[K]) => {
     const previous = latestValues.current;
