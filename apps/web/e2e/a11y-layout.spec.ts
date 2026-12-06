@@ -1,7 +1,9 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { ROOM_NAME_MAX } from '@/lib/draft/schema';
 import { THEME_STORAGE_KEY } from '@/lib/theme/constants';
 import {
+  adminIds,
   calculationIds,
   makeDraftRoom,
   makeFullRoomsDraft,
@@ -9,7 +11,7 @@ import {
   makeVersionView,
 } from '@/test/fixtures';
 import { seedDraft } from './draft';
-import { createMockStore, installMockApi, isLive } from './mock-api';
+import { createMockStore, installMockApi, isLive, loginAs } from './mock-api';
 
 const NARROW = { width: 320, height: 640 };
 const LONG_NAME = 'Extra long room name that fills the whole field width';
@@ -151,3 +153,53 @@ for (const theme of themes) {
     }
   }
 }
+
+const adminPages = [
+  { name: 'admin home', path: '/admin' },
+  { name: 'products list', path: '/admin/catalog/products' },
+  {
+    name: 'product form',
+    path: `/admin/catalog/products/${adminIds.products.laminate}`,
+  },
+  {
+    name: 'pricing rule form',
+    path: `/admin/pricing/rules/${adminIds.rules.categoryLaminate}`,
+  },
+  { name: 'lead page', path: `/admin/leads/${adminIds.leads.new}` },
+] as const;
+
+test.describe('admin accessibility', () => {
+  test.use({ viewport: { width: 900, height: 1600 } });
+
+  for (const theme of themes) {
+    for (const target of adminPages) {
+      test(`${target.name} in ${theme} theme has no axe violations`, async ({
+        page,
+      }) => {
+        test.skip(isLive(), 'relies on the mocked admin api');
+        const locale = test.info().project.name;
+        await installMockApi(page.context());
+        await loginAs(page, 'admin');
+        await page.addInitScript(
+          ([themeKey, mode]) => {
+            window.localStorage.setItem(themeKey, mode);
+          },
+          [THEME_STORAGE_KEY, theme] as const,
+        );
+
+        await page.goto(`/${locale}${target.path}`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await page.waitForLoadState('networkidle');
+
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(
+          violations.map(({ id, nodes }) => ({
+            id,
+            targets: nodes.map(({ target }) => target.join(' ')),
+          })),
+        ).toEqual([]);
+      });
+    }
+  }
+});
