@@ -133,6 +133,29 @@ describe('AdminLoadingGate', () => {
     );
   });
 
+  it('starts the data limit only after a long session check', async () => {
+    const { promise } = deferred();
+    const { rerender } = renderWithProviders(
+      <AdminLoadingGate checking>{null}</AdminLoadingGate>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ADMIN_LOADING_MAX_MS + 1000);
+    });
+    rerender(
+      <AdminLoadingGate checking={false}>
+        <Page release={promise} />
+      </AdminLoadingGate>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your data');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ADMIN_LOADING_MAX_MS);
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('gives up on slow data after the limit', async () => {
     const { promise } = deferred();
     renderWithProviders(
