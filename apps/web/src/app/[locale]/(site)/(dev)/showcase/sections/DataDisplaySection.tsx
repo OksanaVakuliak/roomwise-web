@@ -178,7 +178,7 @@ export function DataDisplaySection() {
 
       <h3 className={styles.title}>{t('squaresTitle')}</h3>
       <div className={styles.stack}>
-        <SquaresLoader label={t('progress.indeterminate')} />
+        <SquaresLoader label={t('squaresLabel')} />
       </div>
 
       <h3 className={styles.title}>{t('emptyTitle')}</h3>
