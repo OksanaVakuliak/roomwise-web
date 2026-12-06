@@ -54,4 +54,8 @@
   .square {
     animation: none !important;
   }
+
+  .square:first-child {
+    background: var(--heat);
+  }
 }
