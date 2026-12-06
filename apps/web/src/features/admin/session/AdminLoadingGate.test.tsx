@@ -7,6 +7,7 @@ import { renderWithProviders } from '@/test/render-with-providers';
 import { AdminLoadingGate } from './AdminLoadingGate';
 import {
   ADMIN_LOADING_DELAY_MS,
+  ADMIN_LOADING_MAX_MS,
   ADMIN_LOADING_QUIET_MS,
 } from './loading-timing';
 
@@ -120,6 +121,30 @@ describe('AdminLoadingGate', () => {
       'Checking your session',
     );
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('keeps the screen past the data limit until the session check ends', async () => {
+    renderWithProviders(<AdminLoadingGate checking>{null}</AdminLoadingGate>);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ADMIN_LOADING_MAX_MS + 1000);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Checking your session',
+    );
+  });
+
+  it('gives up on slow data after the limit', async () => {
+    const { promise } = deferred();
+    renderWithProviders(
+      <AdminLoadingGate checking={false}>
+        <Page release={promise} />
+      </AdminLoadingGate>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ADMIN_LOADING_MAX_MS);
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(content()).not.toHaveAttribute('inert');
   });
 });
 

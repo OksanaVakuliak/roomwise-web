@@ -51,10 +51,11 @@ export function AdminLoadingGate({
   const pending = useFirstDataPending();
   const [settled, setSettled] = useState(false);
   const [delayPassed, setDelayPassed] = useState(false);
+  const [maxPassed, setMaxPassed] = useState(false);
 
   useEffect(() => {
     const show = setTimeout(() => setDelayPassed(true), ADMIN_LOADING_DELAY_MS);
-    const giveUp = setTimeout(() => setSettled(true), ADMIN_LOADING_MAX_MS);
+    const giveUp = setTimeout(() => setMaxPassed(true), ADMIN_LOADING_MAX_MS);
     return () => {
       clearTimeout(show);
       clearTimeout(giveUp);
@@ -67,7 +68,7 @@ export function AdminLoadingGate({
     return () => clearTimeout(timer);
   }, [checking, pending, settled]);
 
-  const loading = !settled;
+  const loading = !settled && (checking || !maxPassed);
   const label = checking ? t('checking') : t('loadingData');
 
   return (
