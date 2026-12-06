@@ -547,7 +547,7 @@ function UploaderCase({
       setItems((current) => [
         ...current,
         ...files.map((file, index) => ({
-          localId: `${file.name}-${current.length + index}`,
+          localId: crypto.randomUUID(),
           previewUrl: sample(current.length + index),
           progress: done ? 100 : 0,
           state: done ? ('done' as const) : ('queued' as const),
