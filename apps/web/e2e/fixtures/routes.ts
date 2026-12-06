@@ -1,10 +1,13 @@
 import {
+  adminIds,
+  categoryIds,
   makeCategoryProducts,
   makeDefaultMaterials,
   makeEngineering,
   makeLeadCreated,
   makeLeadFormSettings,
   makePricingData,
+  makeProductCard,
   makeProductDetails,
   makeRoomTypes,
   makeSaveCalculationResponse,
@@ -13,6 +16,14 @@ import {
   type VersionView,
 } from '@/test/fixtures';
 import { makeSurfaceProducts } from '@/test/fixtures/catalog';
+import {
+  type AdminState,
+  addMockLead,
+  adminRoutes,
+  asBody,
+  createAdminState,
+  type Session,
+} from './admin-routes';
 
 export type Json = unknown;
 
@@ -20,22 +31,35 @@ export type MockReply = {
   status?: number;
   body?: Json;
   etag?: boolean;
+  headers?: Record<string, string>;
 };
 
 export type MockStore = {
   calculations: Map<string, VersionView>;
   idempotent: Map<string, MockReply>;
-  leadCount: number;
+  admin: AdminState;
 };
 
 export function createMockStore(): MockStore {
-  return { calculations: new Map(), idempotent: new Map(), leadCount: 1041 };
+  return {
+    calculations: new Map(),
+    idempotent: new Map(),
+    admin: createAdminState(),
+  };
 }
 
-type Route = {
-  method: 'GET' | 'POST';
+export type RouteContext = {
+  store: MockStore;
+  url: URL;
+  body: unknown;
+  raw: string | null;
+  session: Session | null;
+};
+
+export type Route = {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   pattern: RegExp;
-  reply: (match: RegExpMatchArray, request: { store: MockStore }) => MockReply;
+  reply: (match: RegExpMatchArray, context: RouteContext) => MockReply;
 };
 
 const ok = (body: Json): MockReply => ({ status: 200, body, etag: true });
@@ -52,10 +76,51 @@ const withSurface = (productId: string) =>
     (product) => product.id === productId,
   ) ?? makeProductDetails(productId);
 
+const publicCategoryOf: Record<string, string> = {
+  [adminIds.categories.flooring]: categoryIds.floor,
+  [adminIds.categories.wallFinish]: categoryIds.walls,
+  [adminIds.categories.ceilingFinish]: categoryIds.ceiling,
+};
+
+const seededProductIds: string[] = Object.values(adminIds.products);
+
+const publishedCards = (store: MockStore, categoryId: string) =>
+  store.admin.products
+    .filter(
+      (product) =>
+        product.status === 'PUBLISHED' &&
+        !seededProductIds.includes(product.id) &&
+        publicCategoryOf[product.categoryId] === categoryId,
+    )
+    .map((product) =>
+      makeProductCard(undefined, {
+        id: product.id,
+        name: product.name.en,
+        brand: product.brand,
+        manufacturer: product.manufacturer,
+        size: product.size.en,
+        color: product.color.en,
+        priceCents: product.priceCents,
+        unit: product.unit,
+        heatedFloorCompatible: product.heatedFloorCompatible,
+      }),
+    );
+
 const lookup = (store: MockStore, publicId: string) =>
   store.calculations.get(publicId);
 
+const nonEmptyString = (value: unknown) =>
+  typeof value === 'string' && value !== '' ? value : null;
+
+const calculationRefOf = (value: unknown) => {
+  const { publicId, versionNumber } = asBody(value);
+  return typeof publicId === 'string' && typeof versionNumber === 'number'
+    ? { publicId, versionNumber }
+    : null;
+};
+
 export const routes: Route[] = [
+  ...adminRoutes,
   { method: 'GET', pattern: /^\/health$/, reply: () => ok({ status: 'ok' }) },
   {
     method: 'GET',
@@ -80,7 +145,13 @@ export const routes: Route[] = [
   {
     method: 'GET',
     pattern: /^\/public\/categories\/([^/]+)\/products$/,
-    reply: ([, categoryId]) => ok(makeCategoryProducts(categoryId)),
+    reply: ([, categoryId], { store }) =>
+      ok({
+        items: [
+          ...makeCategoryProducts(categoryId).items,
+          ...publishedCards(store, categoryId),
+        ],
+      }),
   },
   {
     method: 'GET',
@@ -128,11 +199,36 @@ export const routes: Route[] = [
   {
     method: 'POST',
     pattern: /^\/public\/leads$/,
-    reply: (_match, { store }) => {
-      store.leadCount += 1;
+    reply: (_match, { store, body }) => {
+      const input = asBody(body);
+      const reference = calculationRefOf(input.calculation);
+      const version = reference ? lookup(store, reference.publicId) : undefined;
+      const resolved = version?.number === reference?.versionNumber;
+      const draft = asBody(input.draft);
+      const lead = addMockLead(store, {
+        name: String(input.name ?? ''),
+        phone: String(input.phone ?? ''),
+        email: nonEmptyString(input.email),
+        comment: nonEmptyString(input.comment),
+        locale: input.locale === 'uk' ? 'uk' : 'en',
+        consentText: String(asBody(input.consent).text ?? ''),
+        ...(typeof draft.clientTotalUsdCents === 'number'
+          ? { totalUsdCents: draft.clientTotalUsdCents }
+          : {}),
+        ...(version && resolved
+          ? {
+              calculation: version,
+              totalUsdCents: version.totals.usdCents,
+              expiredAtSubmission: version.expired,
+            }
+          : {}),
+      });
       return {
         status: 201,
-        body: makeLeadCreated({ leadNumber: store.leadCount }),
+        body: makeLeadCreated({
+          leadNumber: lead.number,
+          ...(reference ? { calculation: reference } : {}),
+        }),
       };
     },
   },

@@ -1,0 +1,76 @@
+.root {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.toggle {
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.toggleLabel {
+  font-family: var(--text-body-default-family);
+  font-weight: var(--text-button-default-weight);
+  font-size: var(--text-body-default-size);
+  color: var(--line);
+}
+
+.panel {
+  display: none;
+  gap: var(--space-12);
+}
+
+.panel[data-open] {
+  display: grid;
+}
+
+.filters {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.resetSlot {
+  display: grid;
+}
+
+.resetSpacer {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .toggle {
+    display: none;
+  }
+
+  .panel,
+  .panel[data-open] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-12);
+    align-items: flex-start;
+  }
+
+  .resetSlot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .resetSpacer {
+    display: block;
+    font-family: var(--text-button-default-family);
+    font-weight: var(--text-button-default-weight);
+    font-size: var(--text-label-size);
+  }
+
+  .resetSpacer::before {
+    content: "\00a0";
+  }
+}

@@ -1,0 +1,39 @@
+.wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.control {
+  composes: control from "../TextField/TextField.module.css";
+}
+
+.wrap .control {
+  padding-right: var(--size-target);
+}
+
+.control::-webkit-search-cancel-button {
+  display: none;
+}
+
+.clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-target);
+  height: var(--size-target);
+  margin: auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--line);
+  cursor: pointer;
+}
+
+.clear:hover {
+  background: var(--fill-a);
+}

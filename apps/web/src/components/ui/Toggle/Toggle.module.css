@@ -1,21 +1,29 @@
 .root {
-  position: relative;
+  display: inline-flex;
   flex: none;
-  width: var(--size-toggle-width);
-  height: var(--size-toggle-height);
+  align-items: center;
+  justify-content: center;
   padding: 0;
-  border: var(--stroke-1-5) solid var(--line);
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    opacity var(--duration-fast) var(--ease-standard);
+  transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
-.on {
+.track {
+  position: relative;
+  box-sizing: border-box;
+  width: var(--size-toggle-width);
+  height: var(--size-toggle-height);
+  border: var(--stroke-1-5) solid var(--line);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.on .track {
   background: var(--heat);
 }
 
-.off {
+.off .track {
   background: var(--fill-a);
 }
 

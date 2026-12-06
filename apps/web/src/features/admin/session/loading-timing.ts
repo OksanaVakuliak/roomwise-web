@@ -1,0 +1,3 @@
+export const ADMIN_LOADING_DELAY_MS = 300;
+export const ADMIN_LOADING_QUIET_MS = 80;
+export const ADMIN_LOADING_MAX_MS = 15000;
