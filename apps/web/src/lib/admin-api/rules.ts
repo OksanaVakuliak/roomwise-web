@@ -146,7 +146,3 @@ export function useReorderRules() {
 export function useValidateFormulas() {
   return useMutation({ mutationFn: validateFormulas });
 }
-
-export function usePreviewRule() {
-  return useMutation({ mutationFn: previewRule });
-}

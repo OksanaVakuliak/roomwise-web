@@ -12,16 +12,6 @@ export const IMAGE_ACCEPT = IMAGE_TYPES.join(',');
 
 const UPLOAD_URL = '/api/v1/admin/images';
 
-export type PendingUpload = {
-  localId: string;
-  file: File;
-  previewUrl: string;
-  progress: number;
-  state: 'queued' | 'uploading' | 'done' | 'error';
-  imageId?: string;
-  error?: unknown;
-};
-
 export type UploadOptions = {
   realSizeMm?: number;
   onProgress?: (percent: number) => void;

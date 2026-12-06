@@ -161,7 +161,6 @@
     "ruleHeading": "Tape rule",
     "ruleMobile": "Mobile, 58px",
     "ruleDesktop": "Desktop, 64px (scrolls horizontally on narrow screens)",
-    "ruleScrollLabel": "Desktop tape rule preview",
     "stepHeading": "Tape step",
     "stepHint": "Rows: done, now, later. Columns: label on and off.",
     "sizeMobile": "Mobile",
@@ -789,7 +788,6 @@
   },
   "Configurator": {
     "title": "Object",
-    "pageTitle": "Object. Roomwise",
     "base": "Base",
     "materials": "Materials",
     "worksAndMaterials": "Works and materials",
@@ -1474,7 +1472,6 @@
     },
     "demo": {
       "banner": "Demo mode. All changes reset at",
-      "unavailable": "Not available in demo mode",
       "reason": {
         "password": "The password cannot be changed in demo mode",
         "leads": "Leads cannot be changed in demo mode",
@@ -1554,7 +1551,6 @@
       "loadFailed": "The exchange rate could not be loaded",
       "retry": "Try again",
       "unit": "UAH per 1 USD",
-      "summaryTitle": "Current rate",
       "active": "Applied rate",
       "official": "NBU rate",
       "manual": "Manual rate",
