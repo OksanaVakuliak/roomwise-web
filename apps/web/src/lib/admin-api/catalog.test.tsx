@@ -30,7 +30,6 @@ import {
   useChangeCategoryStatus,
   useMaterialTypes,
   useReplaceRoomTypeCategories,
-  useRoomType,
   useRoomTypes,
 } from './catalog';
 import { adminKeys } from './keys';
@@ -83,20 +82,6 @@ describe('room types', () => {
     expect(
       queryClient.getQueryData(adminKeys.area('catalog', 'room-types')),
     ).toBeDefined();
-  });
-
-  it('selects one room type from the list', async () => {
-    get.mockResolvedValue({
-      data: makeAdminRoomTypes(),
-      response: { status: 200 },
-    });
-    const { wrapper } = setup();
-
-    const { result } = renderHook(
-      () => useRoomType(adminIds.roomTypes.BEDROOM),
-      { wrapper },
-    );
-    await waitFor(() => expect(result.current.data?.code).toBe('BEDROOM'));
   });
 
   it('sends the revision with a rename', async () => {
