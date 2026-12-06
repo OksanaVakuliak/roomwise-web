@@ -48,7 +48,9 @@ describe('PreferenceSwitches', () => {
     renderWithProviders(<PreferenceSwitches />);
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Switch language to Ukrainian' }),
+      screen.getByRole('button', {
+        name: 'Switch language to Ukrainian. Current: EN, English',
+      }),
     );
 
     expect(navigation.replace).toHaveBeenCalledWith('/configurator', {
@@ -61,7 +63,9 @@ describe('PreferenceSwitches', () => {
     renderWithProviders(<PreferenceSwitches />);
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Switch language to Ukrainian' }),
+      screen.getByRole('button', {
+        name: 'Switch language to Ukrainian. Current: EN, English',
+      }),
     );
 
     expect(navigation.replace).toHaveBeenCalledWith('/configurator?id=1#x', {

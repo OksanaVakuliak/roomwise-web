@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { type ChangeEvent, useCallback, useMemo } from 'react';
+import { type ChangeEvent, Fragment, useCallback, useMemo } from 'react';
 import {
   ButtonLink,
   type DataTableColumn,
@@ -33,6 +33,14 @@ const schema = {
 } as const satisfies ListSchema;
 
 const coefficientHref = (id: string) => `/admin/pricing/coefficients/${id}`;
+
+const keyParts = (key: string) =>
+  key.split(/(?<=_)/).map((part, index, parts) => (
+    <Fragment key={parts.slice(0, index + 1).join('')}>
+      {part}
+      {part.endsWith('_') ? <wbr /> : null}
+    </Fragment>
+  ));
 
 const usageCount = (row: AdminCoefficient) =>
   row.usedBy.length + row.usedByOptions.length;
@@ -92,7 +100,7 @@ export function CoefficientList() {
         key: 'key',
         header: t('columns.key'),
         sortable: true,
-        cell: (row) => row.key,
+        cell: (row) => <span className={styles.key}>{keyParts(row.key)}</span>,
       },
       {
         key: 'value',

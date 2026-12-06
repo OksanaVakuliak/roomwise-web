@@ -15,6 +15,7 @@ export const SHOWCASE_SECTIONS = [
   'formFields',
   'overlays',
   'dataDisplay',
+  'adminUi',
   'systemStates',
 ] as const;
 

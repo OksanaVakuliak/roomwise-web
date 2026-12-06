@@ -30,6 +30,14 @@
   gap: var(--space-12);
 }
 
+.resetSlot {
+  display: grid;
+}
+
+.resetSpacer {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .toggle {
     display: none;
@@ -39,17 +47,30 @@
   .panel[data-open] {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: flex-start;
   }
 
   .filters {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-12);
-    align-items: flex-end;
+    align-items: flex-start;
   }
 
-  .reset {
-    margin-bottom: calc(var(--text-body-s-line) + var(--space-6));
+  .resetSlot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .resetSpacer {
+    display: block;
+    font-family: var(--text-button-default-family);
+    font-weight: var(--text-button-default-weight);
+    font-size: var(--text-label-size);
+  }
+
+  .resetSpacer::before {
+    content: "\00a0";
   }
 }

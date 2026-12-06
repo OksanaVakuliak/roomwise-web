@@ -1,24 +1,32 @@
-.root {
+.wrap {
   position: relative;
+  display: flex;
+  align-items: center;
 }
 
-.field input {
+.control {
+  composes: control from "../TextField/TextField.module.css";
+}
+
+.wrap .control {
   padding-right: var(--size-target);
 }
 
-.field input::-webkit-search-cancel-button {
+.control::-webkit-search-cancel-button {
   display: none;
 }
 
 .clear {
   position: absolute;
+  top: 0;
   right: 0;
-  bottom: calc(var(--text-body-s-line) + var(--space-6));
+  bottom: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--size-target);
   height: var(--size-target);
+  margin: auto 0;
   padding: 0;
   border: 0;
   background: transparent;

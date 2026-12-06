@@ -49,6 +49,7 @@ import { ChoiceCheckbox } from './ChoiceCheckbox';
 import { CoefficientRow } from './CoefficientRow';
 import styles from './OptionForm.module.css';
 import {
+  comparableValues,
   costChanged,
   EMPTY_VALUES,
   hasUnchangedFixedPrice,
@@ -117,11 +118,13 @@ export function OptionForm({
   const [askingZero, setAskingZero] = useState(false);
   const zeroConfirmed = useRef(false);
   const applied = useRef<Applied | null>(null);
+  const costSaved = useRef(false);
   const optionId = option?.id;
   const protectedOption = option?.code != null;
 
   const fetchLatest = useCallback(async () => {
     applied.current = null;
+    costSaved.current = false;
     const latest = await fetchOption(optionId as string);
     return {
       values: toValues(latest),
@@ -139,6 +142,7 @@ export function OptionForm({
     initial,
     revision: option?.revision ?? null,
     fetchLatest,
+    comparable: comparableValues,
   });
   const { adoptSaved, conflict, conflictRevealed, dirty, setField, submit } =
     form;
@@ -146,7 +150,10 @@ export function OptionForm({
   const { initial: baseline } = form;
 
   useEffect(() => {
-    if (resetKey > 0) applied.current = null;
+    if (resetKey > 0) {
+      applied.current = null;
+      costSaved.current = false;
+    }
   }, [resetKey]);
   const { dialog } = useLeaveGuard(dirty);
   const { mutateAsync: createAsync } = create;
@@ -175,9 +182,10 @@ export function OptionForm({
           return createAsync(toCreateBody(kind, current, confirmed));
         }
         const prior = applied.current;
+        const server0 = serverValues();
         const result = await saveInStages<OptionValues, AdminOption>({
           current,
-          server: serverValues(),
+          server: server0,
           revision: prior?.revision ?? revision ?? option.revision,
           forcePatch: !prior && conflictRevealed,
           patch: (base, server) =>
@@ -196,7 +204,13 @@ export function OptionForm({
               id: option.id,
               body: { status: current.status, revision: base },
             }),
+          comparable: comparableValues,
           onStep: (progress) => {
+            if (
+              costChanged(progress.server, applied.current?.server ?? server0)
+            ) {
+              costSaved.current = true;
+            }
             applied.current = progress;
             adoptSaved(progress.server, progress.revision);
           },
@@ -226,14 +240,14 @@ export function OptionForm({
   const run = useCallback(
     (confirmed: boolean) => {
       zeroConfirmed.current = confirmed;
-      const affectsCost = !option || costChanged(values, baseline);
       void submit(save).then((ok) => {
         if (!ok) return;
-        notify({ affectsCost });
+        notify({ affectsCost: !option || costSaved.current });
+        costSaved.current = false;
         onSaved();
       });
     },
-    [submit, save, notify, onSaved, option, values, baseline],
+    [submit, save, notify, onSaved, option],
   );
 
   const onSave = useCallback(() => {
@@ -314,17 +328,11 @@ export function OptionForm({
     (index: number, key: string) => {
       const next = [...values.coefficientKeys];
       if (key === '') next.splice(index, 1);
-      else if (index >= next.length) {
-        next.push(key);
-        setField(
-          'coefficientKeys',
-          inCanonicalOrder(next, baseline.coefficientKeys, []),
-        );
-        return;
-      } else next[index] = key;
+      else if (index >= next.length) next.push(key);
+      else next[index] = key;
       setField('coefficientKeys', next);
     },
-    [values.coefficientKeys, baseline.coefficientKeys, setField],
+    [values.coefficientKeys, setField],
   );
   const onRoomTypeToggle = useCallback(
     (id: string, checked: boolean) =>

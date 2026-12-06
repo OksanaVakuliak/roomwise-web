@@ -1,19 +1,17 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { ErrorState } from '@/components/system';
-import { Skeleton, VisuallyHidden } from '@/components/ui';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { useAdminMe } from '@/lib/admin-api/auth';
 import { toAdminError } from '@/lib/admin-api/errors';
 import { adminKeys } from '@/lib/admin-api/keys';
+import { AdminLoadingGate } from './AdminLoadingGate';
 import { useAdminSession } from './context';
 
 export function AdminSessionGate({ children }: { children: ReactNode }) {
   const { session, reauthing, declined, requestReauth } = useAdminSession();
-  const t = useTranslations('Admin.session');
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
@@ -72,20 +70,15 @@ export function AdminSessionGate({ children }: { children: ReactNode }) {
     stale,
   ]);
 
-  if (session.status === 'checking') {
-    return (
-      <div role="status">
-        <VisuallyHidden>{t('checking')}</VisuallyHidden>
-        <Skeleton variant="block" height="3rem" />
-        <Skeleton variant="block" height="12rem" />
-      </div>
-    );
-  }
   if (session.status === 'error') {
     return <ErrorState headingLevel={2} onRetry={session.retry} />;
   }
   if (anonymous) {
     return null;
   }
-  return children;
+  return (
+    <AdminLoadingGate checking={session.status === 'checking'}>
+      {session.status === 'authenticated' ? children : null}
+    </AdminLoadingGate>
+  );
 }

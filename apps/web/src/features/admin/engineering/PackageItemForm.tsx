@@ -85,6 +85,11 @@ const toValues = (item: AdminPackageItem): Values => ({
   status: item.status,
 });
 
+const comparableValues = (values: Values): Values =>
+  values.includedInBase
+    ? { ...values, priceCents: null, unit: EMPTY.unit }
+    : values;
+
 const pricing = (values: Values) =>
   values.includedInBase
     ? {}
@@ -122,10 +127,12 @@ export function PackageItemForm({
   const [priceValid, setPriceValid] = useState(true);
   const [priceResetKey, setPriceResetKey] = useState(0);
   const applied = useRef<Applied | null>(null);
+  const costSaved = useRef(false);
   const itemId = item?.id;
 
   const fetchLatest = useCallback(async () => {
     applied.current = null;
+    costSaved.current = false;
     const latest = (await fetchPackageItems()).find(
       (candidate) => candidate.id === itemId,
     );
@@ -145,6 +152,7 @@ export function PackageItemForm({
     initial,
     revision: item?.revision ?? null,
     fetchLatest,
+    comparable: comparableValues,
   });
   const { dialog } = useLeaveGuard(form.dirty);
   const { adoptSaved, conflict, conflictRevealed, dirty, setField, submit } =
@@ -152,7 +160,10 @@ export function PackageItemForm({
   const { resetKey } = form;
 
   useEffect(() => {
-    if (resetKey > 0) applied.current = null;
+    if (resetKey > 0) {
+      applied.current = null;
+      costSaved.current = false;
+    }
   }, [resetKey]);
 
   const serverValues = useCallback(
@@ -192,9 +203,10 @@ export function PackageItemForm({
       const saved = await withReauth(async () => {
         if (!item) return createAsync(common as CreatePackageItemBody);
         const prior = applied.current;
+        const server0 = serverValues();
         const result = await saveInStages<Values, AdminPackageItem>({
           current: values,
-          server: serverValues(),
+          server: server0,
           revision: prior?.revision ?? revision ?? item.revision,
           forcePatch: !prior && conflictRevealed,
           patch: (base) =>
@@ -204,7 +216,13 @@ export function PackageItemForm({
               id: item.id,
               body: { status: values.status, revision: base },
             }),
+          comparable: comparableValues,
           onStep: (progress) => {
+            if (
+              costChanged(progress.server, applied.current?.server ?? server0)
+            ) {
+              costSaved.current = true;
+            }
             applied.current = progress;
             adoptSaved(progress.server, progress.revision);
           },
@@ -230,13 +248,13 @@ export function PackageItemForm({
   );
 
   const onSave = useCallback(() => {
-    const affectsCost = !item || costChanged(form.values, form.initial);
     void submit(save).then((ok) => {
       if (!ok) return;
-      notify({ affectsCost });
+      notify({ affectsCost: !item || costSaved.current });
+      costSaved.current = false;
       onSaved();
     });
-  }, [submit, save, notify, onSaved, item, form.values, form.initial]);
+  }, [submit, save, notify, onSaved, item]);
 
   const onSubmit = useCallback(
     (event: FormEvent) => {

@@ -63,6 +63,16 @@ export const EMPTY_VALUES: OptionValues = {
 
 export const isPerRoom = (unit: Unit) => unit === 'ROOM_SQM' || unit === 'ROOM';
 
+export const comparableValues = (values: OptionValues): OptionValues => ({
+  ...values,
+  priceCents: values.priceSource === 'fixed' ? values.priceCents : null,
+  coefficientKeys:
+    values.priceSource === 'fixed' ? [] : [...values.coefficientKeys].sort(),
+  minQuantity: values.unit === 'PIECE' ? values.minQuantity : '',
+  maxQuantity: values.unit === 'PIECE' ? values.maxQuantity : '',
+  roomTypeIds: isPerRoom(values.unit) ? values.roomTypeIds : [],
+});
+
 export const hasUnchangedFixedPrice = (
   values: OptionValues,
   baseline: OptionValues,
@@ -71,17 +81,22 @@ export const hasUnchangedFixedPrice = (
   baseline.priceSource === 'fixed' &&
   values.priceCents === baseline.priceCents;
 
-export const costChanged = (values: OptionValues, baseline: OptionValues) =>
-  values.priceSource !== baseline.priceSource ||
-  (values.priceSource === 'fixed'
-    ? values.priceCents !== baseline.priceCents
-    : !isEqual(values.coefficientKeys, baseline.coefficientKeys)) ||
-  values.unit !== baseline.unit ||
-  values.minQuantity !== baseline.minQuantity ||
-  values.maxQuantity !== baseline.maxQuantity ||
-  !isEqual(values.roomTypeIds, baseline.roomTypeIds) ||
-  !isEqual(values.scopes, baseline.scopes) ||
-  values.status !== baseline.status;
+export const costChanged = (current: OptionValues, saved: OptionValues) => {
+  const values = comparableValues(current);
+  const baseline = comparableValues(saved);
+  return (
+    values.priceSource !== baseline.priceSource ||
+    (values.priceSource === 'fixed'
+      ? values.priceCents !== baseline.priceCents
+      : !isEqual(values.coefficientKeys, baseline.coefficientKeys)) ||
+    values.unit !== baseline.unit ||
+    values.minQuantity !== baseline.minQuantity ||
+    values.maxQuantity !== baseline.maxQuantity ||
+    !isEqual(values.roomTypeIds, baseline.roomTypeIds) ||
+    !isEqual(values.scopes, baseline.scopes) ||
+    values.status !== baseline.status
+  );
+};
 
 export const toValues = (option: AdminOption): OptionValues => ({
   name: { en: option.name.en, uk: option.name.uk },

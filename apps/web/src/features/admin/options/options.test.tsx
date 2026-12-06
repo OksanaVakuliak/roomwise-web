@@ -1146,10 +1146,107 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
       target: { value: 'heated_floor_per_sqm' },
     });
     fireEvent.change(
-      within(dialog).getByLabelText(message(t.coefficient, { number: 2 })),
+      within(dialog).getByLabelText(message(t.coefficient, { number: 1 })),
       { target: { value: '' } },
     );
     expect(saveButton).toBeDisabled();
+  });
+
+  it('appends a coefficient without reordering the rows already shown', async () => {
+    await setup();
+    const dialog = await openEdit(heatedFloor);
+    fireEvent.change(await within(dialog).findByLabelText(t.addCoefficient), {
+      target: { value: 'labor_per_sqm' },
+    });
+    fireEvent.change(
+      within(dialog).getByLabelText(message(t.coefficient, { number: 1 })),
+      { target: { value: '' } },
+    );
+    fireEvent.change(within(dialog).getByLabelText(t.addCoefficient), {
+      target: { value: 'heated_floor_per_sqm' },
+    });
+
+    const rows = [1, 2].map(
+      (number) =>
+        (
+          within(dialog).getByLabelText(
+            message(t.coefficient, { number }),
+          ) as HTMLSelectElement
+        ).value,
+    );
+    expect(rows).toEqual(['labor_per_sqm', 'heated_floor_per_sqm']);
+  });
+
+  it('is not dirty when hidden quantity bounds are left behind', async () => {
+    await setup('ADDITIONAL');
+    const dialog = await openEdit(smartHome);
+    setUnit(dialog, 'PIECE');
+    setBounds(dialog, '2', '9');
+    expect(saveButton(dialog)).toBeEnabled();
+    setUnit(dialog, 'PROJECT');
+
+    expect(within(dialog).getByText(labels.form.clean)).toBeInTheDocument();
+    expect(saveButton(dialog)).toBeDisabled();
+  });
+
+  it('is not dirty when a hidden fixed price is left behind', async () => {
+    await setup();
+    const dialog = await openEdit(heatedFloor);
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.fixed }),
+    );
+    setPrice(dialog, '500');
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: t.priceSource.coefficients }),
+    );
+
+    expect(saveButton(dialog)).toBeDisabled();
+  });
+
+  it('says the cost applies to new calculations when the status step saved before a failed patch', async () => {
+    post.mockResolvedValue({
+      data: { ...airConditioner, status: 'ARCHIVED', revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    patch
+      .mockResolvedValueOnce(failure(adminErrors.translationMissing()))
+      .mockResolvedValueOnce({
+        data: { ...airConditioner, status: 'ARCHIVED', revision: 'rev-3' },
+        response: { status: 200 },
+      });
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    fireEvent.change(fieldDescription(dialog, 'uk'), { target: { value: '' } });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saveButton(dialog)).toBeEnabled());
+    expect(toastMessages()).toEqual([]);
+    save(dialog);
+
+    await waitFor(() =>
+      expect(toastMessages()).toContain(labels.form.savedCost),
+    );
+  });
+
+  it('keeps the plain toast when a retry saves only non-cost fields after a failed status change', async () => {
+    patch.mockResolvedValue({
+      data: { ...airConditioner, revision: 'rev-2' },
+      response: { status: 200 },
+    });
+    post.mockResolvedValue(failure(adminErrors.translationMissing()));
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    fireEvent.change(nameField(dialog, 'en'), { target: { value: 'Split' } });
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(saveButton(dialog)).toBeEnabled());
+    fireEvent.change(statusSelect(dialog), { target: { value: 'PUBLISHED' } });
+    save(dialog);
+
+    await waitFor(() => expect(toastMessages()).toContain(labels.form.saved));
+    expect(toastMessages()).not.toContain(labels.form.savedCost);
   });
 
   it('keeps focus on the coefficient select after choosing a coefficient', async () => {

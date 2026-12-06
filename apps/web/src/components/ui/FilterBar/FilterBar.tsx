@@ -45,9 +45,12 @@ export function FilterBar({
       >
         <div className={styles.filters}>{children}</div>
         {onReset ? (
-          <Button kind="outline" className={styles.reset} onClick={onReset}>
-            {resetLabel}
-          </Button>
+          <div className={styles.resetSlot}>
+            <span className={styles.resetSpacer} aria-hidden="true" />
+            <Button kind="outline" onClick={onReset}>
+              {resetLabel}
+            </Button>
+          </div>
         ) : null}
       </div>
     </div>

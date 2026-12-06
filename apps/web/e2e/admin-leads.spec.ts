@@ -39,6 +39,7 @@ async function submitLead(page: Page) {
 const newLeadsCount = async (page: Page) => {
   await page.goto(`/${locale()}/admin`);
   const link = page.locator('main a[href$="/admin/leads?status=NEW"]');
+  await expect(link).toBeVisible();
   const text = await link.innerText();
   return Number(text.match(/\d+/)?.[0] ?? 0);
 };

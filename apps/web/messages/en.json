@@ -76,7 +76,8 @@
       "formFields": "Form fields",
       "overlays": "Overlays",
       "dataDisplay": "Data display",
-      "systemStates": "System states"
+      "systemStates": "System states",
+      "adminUi": "Admin components"
     },
     "desktopFrame": "Desktop variant: {name}, scrollable"
   },
@@ -160,7 +161,6 @@
     "ruleHeading": "Tape rule",
     "ruleMobile": "Mobile, 58px",
     "ruleDesktop": "Desktop, 64px (scrolls horizontally on narrow screens)",
-    "ruleScrollLabel": "Desktop tape rule preview",
     "stepHeading": "Tape step",
     "stepHint": "Rows: done, now, later. Columns: label on and off.",
     "sizeMobile": "Mobile",
@@ -707,7 +707,7 @@
     "brandCaption": "renovation blueprint with prices",
     "brandLink": "Roomwise, home page",
     "prefs": "Preferences",
-    "language": "Switch language to {language}",
+    "language": "Switch language to {language}. Current: {code}, {name}",
     "currency": "Switch currency to {currency}",
     "theme": "Switch theme to {theme}",
     "themeNeutral": "Switch theme",
@@ -788,7 +788,6 @@
   },
   "Configurator": {
     "title": "Object",
-    "pageTitle": "Object. Roomwise",
     "base": "Base",
     "materials": "Materials",
     "worksAndMaterials": "Works and materials",
@@ -1473,7 +1472,6 @@
     },
     "demo": {
       "banner": "Demo mode. All changes reset at",
-      "unavailable": "Not available in demo mode",
       "reason": {
         "password": "The password cannot be changed in demo mode",
         "leads": "Leads cannot be changed in demo mode",
@@ -1490,7 +1488,9 @@
         "submit": "Sign in",
         "cancel": "Cancel",
         "close": "Close"
-      }
+      },
+      "loadingData": "Loading your data",
+      "loadingProgress": "Loading the admin panel"
     },
     "status": {
       "DRAFT": "Draft",
@@ -1551,7 +1551,6 @@
       "loadFailed": "The exchange rate could not be loaded",
       "retry": "Try again",
       "unit": "UAH per 1 USD",
-      "summaryTitle": "Current rate",
       "active": "Applied rate",
       "official": "NBU rate",
       "manual": "Manual rate",
@@ -2662,6 +2661,167 @@
       "moveDown": "Move {name} down",
       "instructions": "Press space to pick up an option, arrow keys to move it, space to drop, escape to cancel.",
       "reorderFailed": "Could not save the new order"
+    }
+  },
+  "ShowcaseAdminUi": {
+    "note": "Components added for the admin panel. Interactive demos keep their state locally.",
+    "states": {
+      "filled": "Filled",
+      "error": "Error",
+      "disabled": "Disabled"
+    },
+    "table": {
+      "title": "Data table: sorting, row click, cards on phones",
+      "caption": "Materials",
+      "captionEmpty": "Materials (empty)",
+      "name": "Material",
+      "status": "Status",
+      "price": "Price, USD",
+      "opened": "Opened: {name}",
+      "emptyTitle": "No materials",
+      "emptyText": "Nothing matches the filters.",
+      "names": {
+        "oak": "Oak laminate",
+        "vinyl": "Quartz vinyl",
+        "tile": "Graphite tile"
+      }
+    },
+    "statusTitle": "Status badge",
+    "statuses": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "ARCHIVED": "Archived",
+      "NEW": "New",
+      "IN_PROGRESS": "In progress",
+      "DONE": "Done",
+      "REJECTED": "Rejected",
+      "SPAM": "Spam"
+    },
+    "pagination": {
+      "title": "Pagination",
+      "many": "Many pages",
+      "few": "Few pages",
+      "label": "Materials pages",
+      "shortLabel": "Short list pages",
+      "prev": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}"
+    },
+    "search": {
+      "title": "Search and filters",
+      "label": "Search materials",
+      "placeholder": "Name or code",
+      "clear": "Clear search",
+      "result": "Searching for: {query}"
+    },
+    "filter": {
+      "toggle": "Filters",
+      "reset": "Reset filters",
+      "floor": "Material",
+      "any": "Any material"
+    },
+    "toast": {
+      "title": "Toast region",
+      "label": "Notifications",
+      "dismiss": "Close notification",
+      "infoButton": "Show info",
+      "successButton": "Show success",
+      "errorButton": "Show error",
+      "infoText": "The list was refreshed.",
+      "successText": "Changes saved.",
+      "errorText": "Could not save the changes."
+    },
+    "localized": {
+      "title": "Localized field",
+      "label": "Name",
+      "description": "Description",
+      "en": "English",
+      "uk": "Ukrainian",
+      "enValue": "Oak laminate",
+      "ukValue": "Дубовий ламінат",
+      "requiredForPublish": "Required before publishing",
+      "missing": "Ukrainian is empty, required for publishing",
+      "multiline": "Multiline",
+      "error": "Enter a name without special characters."
+    },
+    "money": {
+      "title": "Money and color fields",
+      "label": "Price per unit, USD",
+      "hint": "Stored in whole cents.",
+      "negative": "The price cannot be negative.",
+      "invalid": "Enter an amount like 12.50."
+    },
+    "color": {
+      "label": "Color",
+      "hint": "Format #RRGGBB.",
+      "picker": "Pick a color",
+      "invalid": "Enter a color as #RRGGBB."
+    },
+    "demoBanner": {
+      "title": "Demo banner",
+      "label": "Demo data. It resets on"
+    },
+    "disabledReason": {
+      "title": "Disabled action with a reason",
+      "enabled": "Save",
+      "blocked": "Delete",
+      "reason": "Not available in the demo."
+    },
+    "sortable": {
+      "title": "Sortable list",
+      "label": "Rooms order",
+      "instructions": "Press space to pick up an item, arrows to move it, space to drop, Escape to cancel.",
+      "drag": "Drag {name}",
+      "up": "Move {name} up",
+      "down": "Move {name} down",
+      "items": {
+        "a": "Bathroom",
+        "b": "Kitchen",
+        "c": "Bedroom",
+        "d": "Hallway (fixed)"
+      },
+      "announce": {
+        "start": "Item picked up.",
+        "over": "Item moved.",
+        "end": "Item dropped.",
+        "cancel": "Move cancelled."
+      }
+    },
+    "uploader": {
+      "title": "Image uploader",
+      "label": "Product images",
+      "mixed": "Done, uploading, and failed items",
+      "emptyCaption": "Empty",
+      "add": "Add images",
+      "empty": "No images yet.",
+      "list": "Uploaded images",
+      "primary": "Main image",
+      "progress": "Upload progress",
+      "failed": "Upload failed.",
+      "preview": "Image {n}",
+      "remove": "Remove image {n}",
+      "drag": "Drag image {n}",
+      "up": "Move image {n} up",
+      "down": "Move image {n} down",
+      "wrongType": "{name} is not a supported image.",
+      "tooLarge": "{name} is larger than 5 MB.",
+      "instructions": "Press space to pick up an image, arrows to move it, space to drop, Escape to cancel.",
+      "announce": {
+        "start": "Image picked up.",
+        "over": "Image moved.",
+        "end": "Image dropped.",
+        "cancel": "Move cancelled."
+      }
+    },
+    "texture": {
+      "title": "Texture preview",
+      "note": "Repeats the tile on a 2 × 2 m area in real scale.",
+      "large": "Tile 600 × 600 mm",
+      "plank": "Plank 200 × 1200 mm",
+      "fallback": "No image, fallback color",
+      "largeLabel": "Tile texture on a 2 by 2 meter area",
+      "plankLabel": "Plank texture on a 2 by 2 meter area",
+      "fallbackLabel": "Fallback color on a 2 by 2 meter area"
     }
   }
 }
