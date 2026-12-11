@@ -1,0 +1,15 @@
+.root {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.skeleton {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.hint {
+  margin: 0;
+  color: var(--line-2);
+}
