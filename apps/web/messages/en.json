@@ -1045,7 +1045,9 @@
     "components": {
       "material": "Material",
       "labor": "Labor",
-      "prep": "Preparation"
+      "prep": "Preparation",
+      "plaster": "Plastering",
+      "putty": "Puttying"
     },
     "prepShared": "Preparation of {surface} is in the row “{name}”",
     "laborMissing": "Labor price is not set"
@@ -2348,6 +2350,18 @@
         "label": "Puttied wall area of all rooms",
         "hint": "Sum of the wall areas that need putty, in square meters."
       },
+      "roomsPlasterWallArea": {
+        "label": "Plastered wall area of all rooms",
+        "hint": "Sum of the wall areas that need plaster, in square meters."
+      },
+      "roomsPlasterCeilingArea": {
+        "label": "Plastered ceiling area of all rooms",
+        "hint": "Sum of the ceiling areas that need plaster, in square meters."
+      },
+      "roomsPuttyCeilingArea": {
+        "label": "Puttied ceiling area of all rooms",
+        "hint": "Sum of the ceiling areas that need putty, in square meters."
+      },
       "roomsPerimeter": {
         "label": "Perimeter of all rooms",
         "hint": "Sum of the perimeters of all rooms, in meters."
@@ -2367,6 +2381,10 @@
       "puttyArea": {
         "label": "Putty area",
         "hint": "Area of the surface that needs putty, in square meters."
+      },
+      "plasterArea": {
+        "label": "Plaster area",
+        "hint": "Area of the surface that needs plaster, in square meters."
       },
       "quantity": {
         "label": "Quantity",

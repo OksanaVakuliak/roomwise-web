@@ -291,7 +291,11 @@ describe('material types', () => {
     post.mockResolvedValue({ data: material, response: { status: 201 } });
     patch.mockResolvedValue({ data: material, response: { status: 200 } });
 
-    const created = { code: 'LAMINATE', name: material.name };
+    const created = {
+      code: 'LAMINATE',
+      name: material.name,
+      surfacePrep: 'FULL' as const,
+    };
     await createMaterialType(createWriteGate(), created);
     expect(post).toHaveBeenCalledWith('/api/v1/admin/material-types', {
       body: created,

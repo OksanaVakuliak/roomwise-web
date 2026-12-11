@@ -112,7 +112,11 @@ export function MaterialTypeForm({
                 revision: revision ?? item.revision,
               },
             })
-          : createAsync({ code: values.code.trim(), name: values.name }),
+          : createAsync({
+              code: values.code.trim(),
+              name: values.name,
+              surfacePrep: 'FULL',
+            }),
       );
       return { revision: saved.revision, values: toValues(saved) };
     },
