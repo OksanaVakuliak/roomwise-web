@@ -283,6 +283,8 @@ export function RoomPreview({ room, name }: RoomPreviewProps) {
                 widthLabel={widthLabel}
                 heightLabel={heightLabel}
                 surfaces={toSceneSurfaces(surfaces)}
+                section="floor"
+                sectionLabel={t('sectionLetter')}
                 description={t('fallbackDescription', {
                   name,
                   length: lengthLabel,

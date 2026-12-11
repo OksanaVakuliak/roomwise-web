@@ -1012,6 +1012,7 @@
     "descriptionNoArea": "{name}, {length} × {width}, висота {height}",
     "keys": "Клавіші",
     "keysHint": "Стрілки обертають кімнату, + і − наближають і віддаляють.",
+    "sectionLetter": "А",
     "fallbackDescription": "{name} {length} на {width}, висота {height}",
     "fallback": {
       "unsupported": "Ваш пристрій не показує 3D, тому тут схема кімнати.",
