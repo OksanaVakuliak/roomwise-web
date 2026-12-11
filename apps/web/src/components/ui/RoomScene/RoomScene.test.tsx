@@ -135,6 +135,55 @@ describe('RoomScene', () => {
     },
   );
 
+  it.each([
+    [420, 360, 270],
+    [100, 100, 220],
+    [100, 3000, 270],
+    [100, 400, 500],
+    [150, 600, 270],
+    [200, 200, 250],
+    [500, 400, 270],
+    [3000, 100, 270],
+  ])(
+    'keeps the wall section letters of a %ix%ix%i room off every stroke',
+    (length, width, height) => {
+      const geometry = computeGeometry(length, width, height, 'wall');
+      const corners = geometry.outline
+        .split(' ')
+        .map((pair) => pair.split(',').map(Number));
+      const segments = corners
+        .slice(1)
+        .map((point, index) => [corners[index], point]);
+      for (const path of geometry.dimensionPaths) {
+        const match = path.match(/^M(\S+) (\S+)L(\S+) (\S+)$/);
+        if (match) {
+          const [, x1, y1, x2, y2] = match.map(Number);
+          segments.push([
+            [x1, y1],
+            [x2, y2],
+          ]);
+        }
+      }
+      const cut = geometry.cut;
+      if (!cut) throw new Error('no section');
+      segments.push([
+        [cut.line.x1, cut.line.y1],
+        [cut.line.x2, cut.line.y2],
+      ]);
+      for (const label of cut.labels) {
+        for (const [[x1, y1], [x2, y2]] of segments) {
+          for (let step = 0; step <= 100; step += 1) {
+            const x = x1 + ((x2 - x1) * step) / 100;
+            const y = y1 + ((y2 - y1) * step) / 100;
+            expect(Math.abs(x - label.x) < 8 && Math.abs(y - label.y) < 8).toBe(
+              false,
+            );
+          }
+        }
+      }
+    },
+  );
+
   it('keeps one image with the section described in its text', () => {
     renderWithProviders(
       <RoomScene
