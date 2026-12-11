@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { axe } from '@/test/axe';
 import { CutLayer, type CutLayerKind } from './CutLayer';
 
-const kinds: CutLayerKind[] = ['problem', 'new', 'included'];
+const kinds: CutLayerKind[] = ['problem', 'new', 'included', 'existing'];
 
 function layer(overrides: Partial<Parameters<typeof CutLayer>[0]> = {}) {
   return (
@@ -71,6 +71,20 @@ describe('CutLayer', () => {
       'aria-describedby',
       'remark-1',
     );
+  });
+
+  it('defaults to a layer and marks inserts', () => {
+    const { rerender } = render(layer());
+    expect(screen.getByRole('listitem')).toHaveAttribute('data-role', 'layer');
+    rerender(layer({ role: 'insert' }));
+    expect(screen.getByRole('listitem')).toHaveAttribute('data-role', 'insert');
+  });
+
+  it('passes the existing label and price through', () => {
+    render(layer({ kind: 'existing', kindLabel: 'Already there', price: '0' }));
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('Already there');
+    expect(item).toHaveTextContent('0');
   });
 
   it('has no cloud for non-problem layers', () => {

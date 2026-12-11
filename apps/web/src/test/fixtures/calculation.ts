@@ -1,3 +1,4 @@
+import { ConfigurationSchema, cuts, estimate } from '@roomwise/calc-engine';
 import type { components } from '@/generated/api';
 import { categoryIds, productIds } from './catalog';
 import { makePricingData } from './pricing-data';
@@ -300,6 +301,107 @@ export function makeVersionView(
     versions: makeVersions(),
     ...overrides,
   };
+}
+
+export type VersionRisk = NonNullable<VersionView['risks']>[number];
+
+export function makeCutsVersionView(
+  overrides: Partial<VersionView> = {},
+): VersionView {
+  const base = makeVersionView();
+  const pricing = makePricingData();
+  const configuration = ConfigurationSchema.parse({
+    ...base.configuration,
+    rooms: base.configuration.rooms.map((room) =>
+      room.clientId === calculationIds.bathroom
+        ? {
+            ...room,
+            selections: room.selections.map((selection) =>
+              selection.categoryId === categoryIds.floor
+                ? { ...selection, productId: productIds.laminate }
+                : selection,
+            ),
+          }
+        : room,
+    ),
+    options: [
+      ...base.configuration.options,
+      {
+        optionId: 'opt-heated-floor',
+        roomClientIds: [calculationIds.bathroom],
+      },
+    ],
+  });
+  const priced = estimate(configuration, pricing);
+  const frozen = cuts(configuration, pricing, priced);
+  const rooms = frozen.rooms.map((room) => ({
+    ...room,
+    constructions: room.constructions.map((construction) => ({
+      ...construction,
+      remarks: construction.remarks.map(
+        ({ replacement: _replacement, ...remark }) => remark,
+      ),
+    })),
+  }));
+  const risks: VersionRisk[] = frozen.rooms.flatMap((room) =>
+    room.constructions.flatMap((construction) =>
+      construction.remarks
+        .filter((remark) => remark.severity === 'PROBLEM')
+        .flatMap((remark) =>
+          remark.ruleIds.map((ruleId, index) => ({
+            roomClientId: room.roomClientId,
+            roomName:
+              base.rooms.find((item) => item.clientId === room.roomClientId)
+                ?.name ?? '',
+            surface: construction.surface,
+            categoryId: construction.categoryId,
+            number: remark.number,
+            ruleId,
+            title: {
+              en: remark.messages[index]?.en.title ?? '',
+              uk: remark.messages[index]?.uk.title ?? '',
+            },
+          })),
+        ),
+    ),
+  );
+  const known = new Map(base.lines.map((line) => [line.id, line]));
+  const products = new Map(
+    base.lines.map((line) => [line.productId, line.product]),
+  );
+  const lines = priced.lines.map((line): VersionLine => {
+    const twin = known.get(line.id);
+    return makeLine({
+      ...line,
+      roomName: twin?.roomName ?? null,
+      categoryName: twin?.categoryName ?? null,
+      optionName:
+        twin?.optionName ??
+        (line.optionId === 'opt-heated-floor' ? 'Heated floor' : null),
+      packageItemName: twin?.packageItemName ?? null,
+      ruleName: twin?.ruleName ?? null,
+      product: products.get(line.productId) ?? null,
+    });
+  });
+  const usedKeys = new Set(
+    lines.flatMap((line) =>
+      (line.components ?? []).flatMap((component) =>
+        component.coefficientKey ? [component.coefficientKey] : [],
+      ),
+    ),
+  );
+  return makeVersionView({
+    configuration,
+    lines,
+    accessories: Object.fromEntries(
+      Object.entries(pricing.accessories ?? {})
+        .filter(([key]) => usedKeys.has(key))
+        .map(([key, name]) => [key, name.en]),
+    ),
+    cuts: { rooms },
+    risks,
+    ...overrides,
+  });
 }
 
 export function makeLatestVersionView(

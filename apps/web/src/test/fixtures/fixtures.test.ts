@@ -1,8 +1,16 @@
-import { ConfigurationSchema, PricingDataSchema } from '@roomwise/calc-engine';
+import {
+  CompatibilityRuleSchema,
+  ConfigurationSchema,
+  CutsSchema,
+  LayerTemplateSchema,
+  PricingDataSchema,
+} from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
 import {
   categoryIds,
   makeCategoryProducts,
+  makeCuts,
+  makeCutsVersionView,
   makeDefaultMaterials,
   makeEngineering,
   makePartialDraft,
@@ -93,5 +101,68 @@ describe('fixtures', () => {
 
   it('builds a partial draft', () => {
     expect(makePartialDraft().object.scope).toBe('PARTIAL');
+  });
+
+  it('ships a floor template and four compatibility rules', () => {
+    expect(pricing.layerTemplates).toHaveLength(1);
+    expect(pricing.compatibilityRules).toHaveLength(4);
+    for (const template of pricing.layerTemplates ?? []) {
+      expect(LayerTemplateSchema.safeParse(template).success).toBe(true);
+    }
+    for (const rule of pricing.compatibilityRules ?? []) {
+      expect(CompatibilityRuleSchema.safeParse(rule).success).toBe(true);
+    }
+  });
+
+  it('builds cuts for every scenario', () => {
+    const plain = makeCuts('laminate');
+    const heated = makeCuts('heatedLaminate');
+    const shared = makeCuts('shares');
+    for (const result of [plain, heated, shared]) {
+      expect(CutsSchema.safeParse(result).success).toBe(true);
+    }
+    expect(plain.rooms[0]?.constructions[0]?.remarks).toEqual([]);
+    const remark = heated.rooms[0]?.constructions[0]?.remarks[0];
+    expect(remark?.severity).toBe('PROBLEM');
+    expect(remark?.replacement?.productId).toBe(productIds.tile);
+    const shares = shared.rooms[0]?.constructions.map((item) => item.areaShare);
+    expect(shares).toEqual([60, 40]);
+  });
+
+  it('builds a version view with cuts and risks', () => {
+    const view = makeCutsVersionView();
+    expect(CutsSchema.safeParse(view.cuts).success).toBe(true);
+    expect(view.risks?.length).toBeGreaterThan(0);
+    expect(makeVersionView().cuts).toBeUndefined();
+  });
+
+  it('keeps the cuts version view lines in step with its cuts', () => {
+    const view = makeCutsVersionView();
+    const lineIds = new Set(view.lines.map((line) => line.id));
+    const layers = (view.cuts?.rooms ?? []).flatMap((room) =>
+      room.constructions.flatMap((construction) => construction.layers),
+    );
+    const sources = layers.flatMap((layer) => layer.sources);
+    expect(sources.length).toBeGreaterThan(0);
+    for (const source of sources) {
+      expect(lineIds).toContain(source.lineId);
+      if (source.component) {
+        const parts = view.lines.find(
+          (line) => line.id === source.lineId,
+        )?.components;
+        expect(parts?.map((part) => part.kind)).toContain(source.component);
+      }
+    }
+    expect(sources.some((source) => source.component === 'ACCESSORY')).toBe(
+      true,
+    );
+    expect(view.accessories.laminate_underlay).toBe('Laminate underlay');
+    expect(
+      view.lines.find((line) => line.id === 'MATERIALS:bath:cat-floor')
+        ?.productId,
+    ).toBe(productIds.laminate);
+    expect(view.totals.usdCents).toBe(
+      view.lines.reduce((sum, line) => sum + line.amountCents, 0),
+    );
   });
 });

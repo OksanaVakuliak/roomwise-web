@@ -256,6 +256,19 @@
       "ready": "ready",
       "error": "error",
       "lost": "context lost"
+    },
+    "sectionHeading": "RoomScene: section line",
+    "sectionCaption": "Section line with a letter at both ends: floor A–A, wall B–B, ceiling C–C.",
+    "sectionLetters": {
+      "floor": "A",
+      "wall": "B",
+      "ceiling": "C"
+    },
+    "sectionDescription": "{name} {length} by {width}, height {height}, section line {letter}–{letter} through {part}",
+    "sectionParts": {
+      "floor": "the floor",
+      "wall": "the wall",
+      "ceiling": "the ceiling"
     }
   },
   "ShowcaseSceneToolbar": {
@@ -384,7 +397,10 @@
       "front": "Front view",
       "side": "Side view",
       "close": "Close-up"
-    }
+    },
+    "tagHeading": "Compatibility tag",
+    "tagOk": "can go over the cable",
+    "tagBad": "not over the cable"
   },
   "ShowcaseFormFields": {
     "note": "Every field is shown in its default, filled, error, disabled and loading states. All of them accept native props and work controlled or uncontrolled.",
@@ -458,7 +474,17 @@
       "glue": "glue",
       "cable": "cable",
       "screed": "screed",
-      "concrete": "concrete"
+      "concrete": "concrete",
+      "plaster": "plaster",
+      "putty": "putty",
+      "paint": "paint",
+      "tile": "tile",
+      "gypsum": "gypsum board",
+      "insulation": "insulation",
+      "pipe": "pipe",
+      "air": "air",
+      "membrane": "membrane",
+      "brick": "brick"
     },
     "layers": "Cut layer by kind and position",
     "mobile": "Mobile",
@@ -466,6 +492,11 @@
     "kindProblem": "Problem layer",
     "kindNew": "New layer",
     "kindIncluded": "Already included",
+    "kindExisting": "Already there",
+    "existingLabel": "already there",
+    "insertLayers": "Existing layer and insert",
+    "insertNote": "cable inside the screed",
+    "wallLayer": "Brick wall",
     "first": "first",
     "rest": "rest",
     "cut": "Floor section",

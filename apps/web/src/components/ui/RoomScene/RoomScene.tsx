@@ -1,7 +1,7 @@
 import { type CSSProperties, useId } from 'react';
 import { cx } from '@/lib/cx';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
-import { computeGeometry, type Label } from './geometry';
+import { computeGeometry, type Label, type SectionKind } from './geometry';
 import styles from './RoomScene.module.css';
 
 export type SceneSurface =
@@ -29,6 +29,8 @@ export type RoomSceneProps = {
   size?: 'mobile' | 'desktop';
   fill?: boolean;
   surfaces?: SceneSurfaces;
+  section?: SectionKind;
+  sectionLabel?: string;
 };
 
 export function RoomScene({
@@ -42,10 +44,12 @@ export function RoomScene({
   size = 'mobile',
   fill = false,
   surfaces,
+  section,
+  sectionLabel,
 }: RoomSceneProps) {
   const descriptionId = useId();
   const patternPrefix = useId();
-  const geometry = computeGeometry(lengthCm, widthCm, heightCm);
+  const geometry = computeGeometry(lengthCm, widthCm, heightCm, section);
   const { backLeft } = geometry;
 
   const labels: { label: Label; text: string; className: string }[] = [
@@ -53,6 +57,11 @@ export function RoomScene({
     { label: geometry.length, text: lengthLabel, className: styles.dim },
     { label: geometry.height, text: heightLabel, className: styles.dim },
   ];
+  if (geometry.cut && sectionLabel) {
+    for (const label of geometry.cut.labels) {
+      labels.push({ label, text: sectionLabel, className: styles.cutmark });
+    }
+  }
 
   const faces: {
     key: string;
@@ -158,6 +167,12 @@ export function RoomScene({
           {geometry.dimensionPaths.map((path) => (
             <path key={path} className={styles.dimension} d={path} />
           ))}
+          {geometry.cut ? (
+            <>
+              <line className={styles.cutLine} {...geometry.cut.line} />
+              <path className={styles.cutTicks} d={geometry.cut.ticks} />
+            </>
+          ) : null}
         </svg>
         {labels.map(({ label, text, className }) => {
           const { left, top } = geometry.place(label);
