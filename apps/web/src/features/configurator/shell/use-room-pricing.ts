@@ -2,13 +2,14 @@
 
 import {
   type Cuts,
+  convertCentsToKopecks,
   type EstimateLine,
   type PricingData,
 } from '@roomwise/calc-engine';
 import { type Locale, useLocale } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import { type CardCostContext, cardCostContext } from '@/lib/engine/card-cost';
-import { type CutLayerData, layerKopecks, runCuts } from '@/lib/engine/cuts';
+import { type CutLayerData, cutsKopecks, runCuts } from '@/lib/engine/cuts';
 import { partKopecks } from '@/lib/engine/part-kopecks';
 import { runEstimate } from '@/lib/engine/run-estimate';
 import { displayMoney, type ExchangeRate, unitPrice } from '@/lib/format';
@@ -56,6 +57,26 @@ export function useRoomPricing(): RoomPricing | null {
     return new Map((estimate?.lines ?? []).map((line) => [line.id, line]));
   }, [draft, revision, pricing, version]);
 
+  const layerKopecks = useMemo(() => {
+    if (pricing === null || version === null || lines === null) {
+      return new Map<CutLayerData, number | null>();
+    }
+    try {
+      const cuts = runCuts({
+        draft,
+        draftRevision: revision,
+        pricing,
+        pricingVersion: version,
+        currency: 'UAH',
+      });
+      return cuts === null
+        ? new Map<CutLayerData, number | null>()
+        : cutsKopecks(cuts, lines, pricing.exchangeRate?.rate ?? null);
+    } catch {
+      return new Map<CutLayerData, number | null>();
+    }
+  }, [draft, revision, pricing, version, lines]);
+
   const productsById = useMemo(
     () => new Map((pricing?.products ?? []).map((item) => [item.id, item])),
     [pricing],
@@ -91,7 +112,13 @@ export function useRoomPricing(): RoomPricing | null {
       formatLayer: (layer) =>
         displayMoney(
           layer.amountCents ?? 0,
-          layerKopecks(layer, lines, pricing.exchangeRate?.rate ?? null),
+          layerKopecks.get(layer) ??
+            (pricing.exchangeRate
+              ? convertCentsToKopecks(
+                  layer.amountCents ?? 0,
+                  pricing.exchangeRate.rate,
+                )
+              : null),
           currency,
           locale,
         ),
@@ -112,7 +139,17 @@ export function useRoomPricing(): RoomPricing | null {
         );
       },
     };
-  }, [pricing, version, lines, draft, productsById, currency, rate, locale]);
+  }, [
+    pricing,
+    version,
+    lines,
+    layerKopecks,
+    draft,
+    productsById,
+    currency,
+    rate,
+    locale,
+  ]);
 }
 
 export type RoomCutsState =

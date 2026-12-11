@@ -1,4 +1,9 @@
-import { cuts, estimate } from '@roomwise/calc-engine';
+import {
+  type Cuts,
+  cuts,
+  type EstimateLine,
+  estimate,
+} from '@roomwise/calc-engine';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   makeEmptyDraft,
@@ -7,7 +12,7 @@ import {
 } from '@/test/fixtures';
 import { makeCuts, makeCutsConfiguration } from '@/test/fixtures/cuts';
 import type { DraftV1 } from '@/test/fixtures/draft';
-import { layerKopecks, runCuts } from './cuts';
+import { type CutLayerData, cutsKopecks, runCuts } from './cuts';
 import { clearEstimateCache } from './run-estimate';
 
 const pricing = makePricingData();
@@ -50,29 +55,31 @@ describe('runCuts', () => {
   });
 });
 
-describe('layerKopecks', () => {
+describe('cutsKopecks', () => {
   const data = makePricingData();
   const rate = data.exchangeRate?.rate ?? null;
 
   it.each(['laminate', 'heatedLaminate'] as const)(
-    'splits the estimate kopecks of the %s floor across new layers',
+    'splits the estimate kopecks of the %s floor across its layers',
     (scenario) => {
       const configuration = makeCutsConfiguration(scenario);
       const result = estimate(configuration, data);
       const lines = new Map(result.lines.map((line) => [line.id, line]));
+      const cutsResult = cuts(configuration, data, result);
+      const kopecks = cutsKopecks(cutsResult, lines, rate);
       const layers =
-        cuts(configuration, data, result).rooms[0]?.constructions[0]?.layers ??
-        [];
-      const priced = layers.filter((layer) => layer.sources.length > 0);
+        cutsResult.rooms[0]?.constructions[0]?.layers.filter(
+          (layer) => layer.sources.length > 0,
+        ) ?? [];
       const sourceLines = new Set(
-        priced.flatMap((layer) => layer.sources.map((source) => source.lineId)),
+        layers.flatMap((layer) => layer.sources.map((source) => source.lineId)),
       );
       const expected = [...sourceLines].reduce(
         (sum, id) => sum + (lines.get(id)?.amountUahKopecks ?? 0),
         0,
       );
-      const total = priced.reduce(
-        (sum, layer) => sum + (layerKopecks(layer, lines, rate) ?? Number.NaN),
+      const total = layers.reduce(
+        (sum, layer) => sum + (kopecks.get(layer) ?? Number.NaN),
         0,
       );
       expect(rate).not.toBeNull();
@@ -80,8 +87,77 @@ describe('layerKopecks', () => {
     },
   );
 
-  it('gives no kopecks when the source line is missing', () => {
-    const layer = makeCuts('laminate').rooms[0]?.constructions[0]?.layers[0];
-    expect(layer && layerKopecks(layer, new Map(), rate)).toBeNull();
+  function withLayers(amounts: number[], lineId: string): Cuts {
+    const base = makeCuts('laminate');
+    const room = base.rooms[0];
+    const construction = room?.constructions[0];
+    const template = construction?.layers[0];
+    if (!room || !construction || !template) {
+      throw new Error('fixture without layers');
+    }
+    return {
+      rooms: amounts.map((amountCents, index) => ({
+        ...room,
+        roomClientId: `room-${index}`,
+        constructions: [
+          {
+            ...construction,
+            layers: [
+              {
+                ...template,
+                key: `layer-${index}`,
+                amountCents,
+                sources: [{ lineId }],
+              },
+            ],
+          },
+        ],
+      })),
+    };
+  }
+
+  function line(amountCents: number, amountUahKopecks: number): EstimateLine {
+    const [first] = estimate(makeCutsConfiguration('laminate'), data).lines;
+    if (!first) {
+      throw new Error('estimate without lines');
+    }
+    return { ...first, id: 'shared', amountCents, amountUahKopecks };
+  }
+
+  it('gives each room its share of an option line, summing to the line', () => {
+    const shared = withLayers([24000, 16000], 'shared');
+    const kopecks = cutsKopecks(
+      shared,
+      new Map([['shared', line(40000, 1600001)]]),
+      rate,
+    );
+    const values = shared.rooms.map((room) =>
+      kopecks.get(room.constructions[0]?.layers[0] as CutLayerData),
+    );
+    expect(values).toEqual([960001, 640000]);
+  });
+
+  it('scales by the line ratio when layers cover only part of the line', () => {
+    const partial = withLayers([1000], 'shared');
+    const kopecks = cutsKopecks(
+      partial,
+      new Map([['shared', line(4000, 160000)]]),
+      rate,
+    );
+    expect(
+      kopecks.get(
+        partial.rooms[0]?.constructions[0]?.layers[0] as CutLayerData,
+      ),
+    ).toBe(40000);
+  });
+
+  it('falls back to the exchange rate when the source line is missing', () => {
+    const missing = withLayers([1000], 'absent');
+    const kopecks = cutsKopecks(missing, new Map(), rate);
+    expect(
+      kopecks.get(
+        missing.rooms[0]?.constructions[0]?.layers[0] as CutLayerData,
+      ),
+    ).toBeGreaterThan(0);
   });
 });
