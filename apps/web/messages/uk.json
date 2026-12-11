@@ -969,7 +969,7 @@
     "share": "{share} % площі",
     "total": "{mm} мм до плити",
     "totalAtLeast": "не менше {mm} мм до плити",
-    "thickness": "{mm} мм",
+    "layerName": "{name}, {mm} мм",
     "thicknessUnknown": "товщину не вказано",
     "priceIncluded": "у базі",
     "revisionLabel": "Примітка {number}",

@@ -121,7 +121,7 @@ export function ConstructionCut({
                 size={size}
                 material={layer.material}
                 thickness={layer.thickness}
-                name={layer.name}
+                name={nameText(layer)}
                 note={noteText(layer)}
                 price={priceText(layer)}
                 revision={
@@ -153,18 +153,23 @@ export function ConstructionCut({
     return t('share', { share: construction.areaShare ?? 100 });
   }
 
+  function nameText(layer: CutLayerView) {
+    return layer.thicknessMm === null
+      ? layer.name
+      : t('layerName', { name: layer.name, mm: layer.thicknessMm });
+  }
+
   function noteText(layer: CutLayerView) {
-    const thickness =
-      layer.thicknessMm !== null
-        ? t('thickness', { mm: layer.thicknessMm })
-        : t('thicknessUnknown');
-    return `${thickness} · ${t(`statusNote.${layer.statusKey}`)}`;
+    const status = t(`statusNote.${layer.statusKey}`);
+    return layer.thicknessMm === null
+      ? `${t('thicknessUnknown')} · ${status}`
+      : status;
   }
 
   function priceText(layer: CutLayerView) {
-    if (layer.price !== null) {
-      return layer.price;
+    if (layer.statusKey === 'existing') {
+      return '0';
     }
-    return layer.statusKey === 'existing' ? '0' : t('priceIncluded');
+    return layer.price ?? t('priceIncluded');
   }
 }

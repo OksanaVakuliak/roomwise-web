@@ -88,8 +88,11 @@ describe('ConstructionCut', () => {
       ).getAllByRole('listitem');
       expect(layers.length).toBeGreaterThan(2);
       expect(layers[0]).toHaveTextContent(text.statusNote.new);
-      expect(layers[0]).toHaveTextContent(text.thickness.replace('{mm}', '8'));
+      expect(layers[0]).toHaveTextContent(
+        text.layerName.replace('{name}', '').replace('{mm}', '8'),
+      );
       expect(layers.at(-1)).toHaveTextContent(text.statusNote.existing);
+      expect(layers.at(-1)).not.toHaveTextContent(/\$|₴|грн|UAH/);
       expect(
         screen.getByText(text.total.replace('{mm}', '260')),
       ).toBeInTheDocument();

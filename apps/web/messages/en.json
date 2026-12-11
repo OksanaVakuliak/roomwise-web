@@ -969,7 +969,7 @@
     "share": "{share}% of the area",
     "total": "{mm} mm to the slab",
     "totalAtLeast": "at least {mm} mm to the slab",
-    "thickness": "{mm} mm",
+    "layerName": "{name}, {mm} mm",
     "thicknessUnknown": "thickness not specified",
     "priceIncluded": "in base",
     "revisionLabel": "Revision {number}",
