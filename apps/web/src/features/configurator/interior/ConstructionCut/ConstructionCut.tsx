@@ -77,11 +77,15 @@ export function ConstructionCut({
     );
   }
 
-  const constructions = toCutConstructions(
+  const floor = toCutConstructions(
     state.room.constructions,
     { locale, formatPrice: pricing.formatLayer },
     'FLOOR',
   );
+  const chosen = floor.filter(
+    (construction) => construction.productId !== null,
+  );
+  const constructions = chosen.length > 0 ? chosen : floor.slice(0, 1);
 
   if (constructions.length === 0) {
     return (
@@ -99,20 +103,20 @@ export function ConstructionCut({
       {header()}
       {constructions.map((construction) => (
         <div key={`${construction.categoryId}:${construction.productId}`}>
-          {single ? null : (
+          {single || construction.areaShare === null ? null : (
             <SectionHeader
               level={(headingLevel + 1) as 3 | 4}
               size={size}
-              title={shareText(construction)}
+              title={t('share', { share: construction.areaShare })}
             />
           )}
           <ThicknessDimension label={totalText(construction)} size={size}>
             <CutLayers
               label={
-                single
+                single || construction.areaShare === null
                   ? t('layersLabel')
                   : t('shareLayersLabel', {
-                      share: construction.areaShare ?? 100,
+                      share: construction.areaShare,
                     })
               }
             >
@@ -155,10 +159,6 @@ export function ConstructionCut({
     });
   }
 
-  function shareText(construction: CutConstructionView) {
-    return t('share', { share: construction.areaShare ?? 100 });
-  }
-
   function nameText(layer: CutLayerView) {
     return layer.thicknessMm === null
       ? layer.name
@@ -176,6 +176,9 @@ export function ConstructionCut({
     if (layer.statusKey === 'existing') {
       return '0';
     }
-    return layer.price ?? t('priceIncluded');
+    if (layer.statusKey === 'included') {
+      return t('priceIncluded');
+    }
+    return layer.price ?? t('priceUnknown');
   }
 }

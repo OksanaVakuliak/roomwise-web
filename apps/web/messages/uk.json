@@ -972,6 +972,7 @@
     "layerName": "{name}, {mm} мм",
     "thicknessUnknown": "товщину не вказано",
     "priceIncluded": "у базі",
+    "priceUnknown": "без ціни",
     "revisionLabel": "Примітка {number}",
     "loading": "Розріз завантажується",
     "empty": "Оберіть покриття підлоги в специфікації, і тут з'являться шари.",

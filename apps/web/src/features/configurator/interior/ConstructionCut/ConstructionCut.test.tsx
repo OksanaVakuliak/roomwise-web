@@ -1,3 +1,4 @@
+import type { Cuts } from '@roomwise/calc-engine';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -17,7 +18,10 @@ import en from '../../../../../messages/en.json';
 import uk from '../../../../../messages/uk.json';
 import { ConstructionCut } from './ConstructionCut';
 
-const runCutsControl = vi.hoisted(() => ({ fail: false }));
+const runCutsControl = vi.hoisted(() => ({
+  fail: false,
+  transform: null as ((cuts: Cuts) => Cuts) | null,
+}));
 
 vi.mock('@/lib/engine/cuts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/engine/cuts')>();
@@ -27,7 +31,10 @@ vi.mock('@/lib/engine/cuts', async (importOriginal) => {
       if (runCutsControl.fail) {
         throw new Error('cuts failed');
       }
-      return actual.runCuts(...args);
+      const result = actual.runCuts(...args);
+      return result && runCutsControl.transform
+        ? runCutsControl.transform(result)
+        : result;
     },
   };
 });
@@ -68,6 +75,7 @@ function renderCut(options: Parameters<typeof renderWithProviders>[1] = {}) {
 describe('ConstructionCut', () => {
   beforeEach(() => {
     runCutsControl.fail = false;
+    runCutsControl.transform = null;
     resetExchangeRate();
     clearEstimateCache();
     seedDraft();
@@ -139,6 +147,52 @@ describe('ConstructionCut', () => {
     ).toBeInTheDocument();
   });
 
+  function mapFloor(
+    change: (
+      construction: Cuts['rooms'][number]['constructions'][number],
+    ) => Cuts['rooms'][number]['constructions'],
+  ) {
+    runCutsControl.transform = (cuts) => ({
+      rooms: cuts.rooms.map((room) => ({
+        ...room,
+        constructions: room.constructions.flatMap((construction) =>
+          construction.surface === 'FLOOR'
+            ? change(construction)
+            : [construction],
+        ),
+      })),
+    });
+  }
+
+  it('labels a new layer the engine could not price as not priced', () => {
+    mapFloor((construction) => [
+      {
+        ...construction,
+        layers: construction.layers.map((layer, index) =>
+          index === 0 ? { ...layer, amountCents: null } : layer,
+        ),
+      },
+    ]);
+    renderCut({ locale: 'en' });
+    const [first] = within(
+      screen.getByRole('list', { name: en.Cut.layersLabel }),
+    ).getAllByRole('listitem');
+    expect(first).toHaveTextContent(en.Cut.priceUnknown);
+    expect(first).not.toHaveTextContent(en.Cut.priceIncluded);
+  });
+
+  it('hides floor categories with nothing chosen when another one is chosen', () => {
+    mapFloor((construction) => [
+      construction,
+      { ...construction, categoryId: 'cat-floor-extra', productId: null },
+    ]);
+    renderCut({ locale: 'en' });
+    expect(
+      screen.getAllByRole('list', { name: en.Cut.layersLabel }),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/% of the area/)).not.toBeInTheDocument();
+  });
+
   it('shows a hint when no floor covering is chosen', () => {
     seedDraft(null);
     renderCut();
@@ -155,6 +209,7 @@ describe('ConstructionCut', () => {
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
     runCutsControl.fail = false;
+    runCutsControl.transform = null;
     await act(async () => {
       fireEvent.click(
         screen.getByRole('button', { name: en.SystemStates.retry }),
