@@ -14,6 +14,9 @@
 
 .bracket {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-right: var(--space-4);
   border-right: var(--stroke-1-2) solid var(--line);
 }
@@ -35,10 +38,8 @@
 }
 
 .label {
-  position: absolute;
-  top: 50%;
-  left: calc(-1 * var(--stroke-2));
-  transform: translateY(-50%) rotate(180deg);
+  padding-inline: var(--space-4);
+  transform: rotate(180deg);
   writing-mode: vertical-rl;
   font-family: var(--text-number-s-family);
   font-size: var(--dimension-label-size);
