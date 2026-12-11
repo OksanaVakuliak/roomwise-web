@@ -1,5 +1,6 @@
 .root {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-12);
   min-width: 0;
 }
@@ -12,4 +13,9 @@
 .hint {
   margin: 0;
   color: var(--line-2);
+}
+
+.total {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

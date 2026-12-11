@@ -42,7 +42,9 @@ export function ConstructionCut({
       size={size}
       title={t('title')}
       note={t('note')}
-      amount={amount}
+      amount={
+        amount ? <span className={styles.total}>{amount}</span> : undefined
+      }
     />
   );
 
@@ -99,7 +101,9 @@ export function ConstructionCut({
               level={(headingLevel + 1) as 3 | 4}
               size={size}
               title={shareText(construction)}
-              amount={totalText(construction)}
+              amount={
+                <span className={styles.total}>{totalText(construction)}</span>
+              }
             />
           )}
           <CutLayers
