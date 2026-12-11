@@ -1,6 +1,9 @@
 import type { Cuts } from '@roomwise/calc-engine';
-import type { CutLayerKind, CutLayerRole } from '@/components/ui';
-import type { HatchMaterial } from '@/components/ui/Hatch/Hatch';
+import type {
+  CutLayerKind,
+  CutLayerRole,
+  HatchMaterial,
+} from '@/components/ui';
 import type { CutLayerData } from '@/lib/engine/cuts';
 
 type Construction = Cuts['rooms'][number]['constructions'][number];

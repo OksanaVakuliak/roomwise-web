@@ -3,7 +3,13 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { ErrorState } from '@/components/system';
-import { CutLayer, CutLayers, SectionHeader, Skeleton } from '@/components/ui';
+import {
+  CutLayer,
+  CutLayers,
+  SectionHeader,
+  Skeleton,
+  ThicknessDimension,
+} from '@/components/ui';
 import { useRoomCuts, useRoomPricing } from '../../shell/use-room-pricing';
 import {
   type CutConstructionView,
@@ -35,16 +41,13 @@ export function ConstructionCut({
     return <ErrorState headingLevel={headingLevel} onRetry={state.retry} />;
   }
 
-  const header = (amount?: string) => (
+  const header = () => (
     <SectionHeader
       id={headingId}
       level={headingLevel}
       size={size}
       title={t('title')}
       note={t('note')}
-      amount={
-        amount ? <span className={styles.total}>{amount}</span> : undefined
-      }
     />
   );
 
@@ -93,7 +96,7 @@ export function ConstructionCut({
 
   return (
     <section className={styles.root} aria-labelledby={headingId}>
-      {header(single ? totalText(constructions[0]) : undefined)}
+      {header()}
       {constructions.map((construction) => (
         <div key={`${construction.categoryId}:${construction.productId}`}>
           {single ? null : (
@@ -101,44 +104,43 @@ export function ConstructionCut({
               level={(headingLevel + 1) as 3 | 4}
               size={size}
               title={shareText(construction)}
-              amount={
-                <span className={styles.total}>{totalText(construction)}</span>
-              }
             />
           )}
-          <CutLayers
-            label={
-              single
-                ? t('layersLabel')
-                : t('shareLayersLabel', {
-                    share: construction.areaShare ?? 100,
-                  })
-            }
-          >
-            {construction.layers.map((layer) => (
-              <CutLayer
-                key={layer.key}
-                kind={layer.kind}
-                kindLabel={t(`status.${layer.statusKey}`)}
-                role={layer.role}
-                position={layer.position}
-                size={size}
-                material={layer.material}
-                thickness={layer.thickness}
-                name={nameText(layer)}
-                note={noteText(layer)}
-                price={priceText(layer)}
-                revision={
-                  layer.revision === null
-                    ? undefined
-                    : {
-                        number: layer.revision,
-                        label: t('revisionLabel', { number: layer.revision }),
-                      }
-                }
-              />
-            ))}
-          </CutLayers>
+          <ThicknessDimension label={totalText(construction)} size={size}>
+            <CutLayers
+              label={
+                single
+                  ? t('layersLabel')
+                  : t('shareLayersLabel', {
+                      share: construction.areaShare ?? 100,
+                    })
+              }
+            >
+              {construction.layers.map((layer) => (
+                <CutLayer
+                  key={layer.key}
+                  kind={layer.kind}
+                  kindLabel={t(`status.${layer.statusKey}`)}
+                  role={layer.role}
+                  position={layer.position}
+                  size={size}
+                  material={layer.material}
+                  thickness={layer.thickness}
+                  name={nameText(layer)}
+                  note={noteText(layer)}
+                  price={priceText(layer)}
+                  revision={
+                    layer.revision === null
+                      ? undefined
+                      : {
+                          number: layer.revision,
+                          label: t('revisionLabel', { number: layer.revision }),
+                        }
+                  }
+                />
+              ))}
+            </CutLayers>
+          </ThicknessDimension>
           {construction.productId === null ? (
             <p className={styles.hint}>{t('empty')}</p>
           ) : null}
