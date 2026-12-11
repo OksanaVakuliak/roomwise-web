@@ -72,6 +72,7 @@ export * from './TapeStep/TapeStep';
 export * from './TextArea/TextArea';
 export * from './TextField/TextField';
 export * from './TexturePreview/TexturePreview';
+export * from './ThicknessDimension/ThicknessDimension';
 export * from './Toast/Toast';
 export * from './ToastRegion/ToastRegion';
 export * from './Toggle/Toggle';

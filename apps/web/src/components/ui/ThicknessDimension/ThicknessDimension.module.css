@@ -1,0 +1,51 @@
+.root {
+  --dimension-column: var(--space-22);
+  --dimension-label-size: var(--text-caption-s-size);
+  display: grid;
+  grid-template-columns: var(--dimension-column) minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.desktop {
+  --dimension-column: var(--space-28);
+  --dimension-label-size: var(--text-body-s-size);
+}
+
+.bracket {
+  position: relative;
+  margin-right: var(--space-4);
+  border-right: var(--stroke-1-2) solid var(--line);
+}
+
+.tick {
+  position: absolute;
+  right: calc(-1 * var(--space-6));
+  width: var(--space-12);
+  height: 0;
+  border-top: var(--stroke-1-2) solid var(--line);
+}
+
+.top {
+  top: 0;
+}
+
+.bottom {
+  bottom: 0;
+}
+
+.label {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--stroke-2));
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  font-family: var(--text-number-s-family);
+  font-size: var(--dimension-label-size);
+  white-space: nowrap;
+  color: var(--line);
+}
+
+.content {
+  min-width: 0;
+}
