@@ -118,11 +118,6 @@
   opacity: 0.6;
 }
 
-.insert .block {
-  margin-inline: var(--space-8);
-  border-top-width: var(--stroke-1-2);
-}
-
 .cloud {
   position: absolute;
   top: var(--cut-cloud-block);
