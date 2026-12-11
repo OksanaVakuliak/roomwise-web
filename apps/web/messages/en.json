@@ -1045,7 +1045,9 @@
     "components": {
       "material": "Material",
       "labor": "Labor",
-      "prep": "Preparation"
+      "prep": "Preparation",
+      "plaster": "Plastering",
+      "putty": "Puttying"
     },
     "prepShared": "Preparation of {surface} is in the row “{name}”",
     "laborMissing": "Labor price is not set"

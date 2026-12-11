@@ -1045,7 +1045,9 @@
     "components": {
       "material": "Матеріал",
       "labor": "Робота",
-      "prep": "Підготовка"
+      "prep": "Підготовка",
+      "plaster": "Штукатурка",
+      "putty": "Шпаклівка"
     },
     "prepShared": "Підготовка {surface} — у рядку «{name}»",
     "laborMissing": "Ціну роботи не задано"
