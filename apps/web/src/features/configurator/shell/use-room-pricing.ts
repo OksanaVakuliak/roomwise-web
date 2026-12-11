@@ -1,9 +1,14 @@
 'use client';
 
-import { type EstimateLine, type PricingData } from '@roomwise/calc-engine';
+import {
+  type Cuts,
+  type EstimateLine,
+  type PricingData,
+} from '@roomwise/calc-engine';
 import { type Locale, useLocale } from 'next-intl';
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { type CardCostContext, cardCostContext } from '@/lib/engine/card-cost';
+import { runCuts } from '@/lib/engine/cuts';
 import { partKopecks } from '@/lib/engine/part-kopecks';
 import { runEstimate } from '@/lib/engine/run-estimate';
 import { displayMoney, type ExchangeRate, unitPrice } from '@/lib/format';
@@ -100,4 +105,43 @@ export function useRoomPricing(): RoomPricing | null {
       },
     };
   }, [pricing, version, lines, draft, productsById, currency, rate, locale]);
+}
+
+export type RoomCutsState =
+  | { status: 'loading' }
+  | { status: 'error'; attempt: number; retry: () => void }
+  | { status: 'empty' }
+  | { status: 'ready'; room: Cuts['rooms'][number] };
+
+export function useRoomCuts(roomClientId: string): RoomCutsState {
+  const draft = useDraftValue();
+  const revision = useDraft((state) => state.revision);
+  const pricing = usePricingData((state) => state.data);
+  const version = usePricingData((state) => state.version);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+
+  return useMemo<RoomCutsState>(() => {
+    if (pricing === null || version === null) {
+      return { status: 'loading' };
+    }
+    try {
+      const result = runCuts({
+        draft,
+        draftRevision: revision,
+        pricing,
+        pricingVersion: version,
+        currency: 'UAH',
+      });
+      const room = result?.rooms.find(
+        (entry) => entry.roomClientId === roomClientId,
+      );
+      if (!room || room.constructions.length === 0) {
+        return { status: 'empty' };
+      }
+      return { status: 'ready', room };
+    } catch {
+      return { status: 'error', attempt, retry };
+    }
+  }, [draft, revision, pricing, version, roomClientId, retry, attempt]);
 }
