@@ -43,7 +43,6 @@
   font-family: var(--text-number-s-family);
   font-size: var(--dimension-label-size);
   white-space: nowrap;
-  color: var(--line);
 }
 
 .content {
