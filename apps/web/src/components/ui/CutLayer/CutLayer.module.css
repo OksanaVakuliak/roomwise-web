@@ -101,11 +101,26 @@
   padding-right: var(--space-14);
 }
 
-.included .price {
+.included .price,
+.existing .price {
   color: var(--line-2);
   font-family: var(--text-body-default-family);
   font-weight: 500;
   font-size: var(--text-body-s-size);
+}
+
+.existing .label b,
+.existing .label span {
+  color: var(--line-2);
+}
+
+.existing .block {
+  opacity: 0.6;
+}
+
+.insert .block {
+  margin-inline: var(--space-8);
+  border-top-width: var(--stroke-1-2);
 }
 
 .cloud {

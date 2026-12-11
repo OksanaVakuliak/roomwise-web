@@ -5,11 +5,13 @@ import { RevisionMark } from '../RevisionMark/RevisionMark';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import styles from './CutLayer.module.css';
 
-export type CutLayerKind = 'problem' | 'new' | 'included';
+export type CutLayerKind = 'problem' | 'new' | 'included' | 'existing';
+export type CutLayerRole = 'layer' | 'insert';
 
 export type CutLayerProps = {
   kind: CutLayerKind;
   kindLabel: string;
+  role?: CutLayerRole;
   position: 'first' | 'rest';
   size?: 'mobile' | 'desktop';
   material: HatchMaterial;
@@ -27,6 +29,7 @@ const cloudPath =
 export function CutLayer({
   kind,
   kindLabel,
+  role = 'layer',
   position,
   size = 'mobile',
   material,
@@ -37,7 +40,13 @@ export function CutLayer({
   revision,
   remarkId,
 }: CutLayerProps) {
-  const classes = cx(styles.root, styles[kind], styles[position], styles[size]);
+  const classes = cx(
+    styles.root,
+    styles[kind],
+    styles[position],
+    styles[size],
+    styles[role],
+  );
 
   return (
     <li
@@ -45,6 +54,7 @@ export function CutLayer({
       style={{ '--h': `${thickness}px` } as CSSProperties}
       aria-describedby={remarkId}
       data-kind={kind}
+      data-role={role}
     >
       <div className={styles.block}>
         <Hatch material={material} />

@@ -18,6 +18,16 @@ const materials: HatchMaterial[] = [
   'cable',
   'screed',
   'concrete',
+  'plaster',
+  'putty',
+  'paint',
+  'tile',
+  'gypsum',
+  'insulation',
+  'pipe',
+  'air',
+  'membrane',
+  'brick',
 ];
 const sizes = ['mobile', 'desktop'] as const;
 
@@ -150,6 +160,43 @@ export function SectionCutSection() {
           </CutLayers>
         </div>
         <p className={styles.caption}>{t('thickness')}</p>
+      </div>
+
+      <h3 className={styles.heading}>{t('insertLayers')}</h3>
+      <div className={styles.frame}>
+        <CutLayers label={t('cutLabel')}>
+          <CutLayer
+            kind="existing"
+            kindLabel={t('kindExisting')}
+            position="first"
+            material="brick"
+            thickness={46}
+            name={t('wallLayer')}
+            note={t('existingLabel')}
+            price="0"
+          />
+          <CutLayer
+            kind="included"
+            kindLabel={t('kindIncluded')}
+            position="rest"
+            material="screed"
+            thickness={62}
+            name={t('screed')}
+            note={t('screedNote')}
+            price={t('screedPrice')}
+          />
+          <CutLayer
+            kind="new"
+            kindLabel={t('kindNew')}
+            role="insert"
+            position="rest"
+            material="cable"
+            thickness={24}
+            name={t('cable')}
+            note={t('insertNote')}
+            price={usd(38400)}
+          />
+        </CutLayers>
       </div>
 
       <h3 className={styles.heading}>{t('revision')}</h3>
