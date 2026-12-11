@@ -135,4 +135,24 @@ describe('fixtures', () => {
     expect(view.risks?.length).toBeGreaterThan(0);
     expect(makeVersionView().cuts).toBeUndefined();
   });
+
+  it('keeps the cuts version view lines in step with its cuts', () => {
+    const view = makeCutsVersionView();
+    const lineIds = new Set(view.lines.map((line) => line.id));
+    const layers = (view.cuts?.rooms ?? []).flatMap((room) =>
+      room.constructions.flatMap((construction) => construction.layers),
+    );
+    const sources = layers.flatMap((layer) => layer.sources);
+    expect(sources.length).toBeGreaterThan(0);
+    for (const source of sources) {
+      expect(lineIds).toContain(source.lineId);
+    }
+    expect(
+      view.lines.find((line) => line.id === 'MATERIALS:bath:cat-floor')
+        ?.productId,
+    ).toBe(productIds.laminate);
+    expect(view.totals.usdCents).toBe(
+      view.lines.reduce((sum, line) => sum + line.amountCents, 0),
+    );
+  });
 });

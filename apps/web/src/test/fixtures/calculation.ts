@@ -332,7 +332,8 @@ export function makeCutsVersionView(
       },
     ],
   });
-  const frozen = cuts(configuration, pricing, estimate(configuration, pricing));
+  const priced = estimate(configuration, pricing);
+  const frozen = cuts(configuration, pricing, priced);
   const rooms = frozen.rooms.map((room) => ({
     ...room,
     constructions: room.constructions.map((construction) => ({
@@ -364,16 +365,29 @@ export function makeCutsVersionView(
         ),
     ),
   );
-  const laminate =
-    base.lines.find((line) => line.productId === productIds.laminate)
-      ?.product ?? null;
+  const known = new Map(base.lines.map((line) => [line.id, line]));
+  const products = new Map(
+    base.lines.map((line) => [line.productId, line.product]),
+  );
+  const lines = priced.lines.map(
+    ({ components: _components, ...line }): VersionLine => {
+      const twin = known.get(line.id);
+      return makeLine({
+        ...line,
+        roomName: twin?.roomName ?? null,
+        categoryName: twin?.categoryName ?? null,
+        optionName:
+          twin?.optionName ??
+          (line.optionId === 'opt-heated-floor' ? 'Heated floor' : null),
+        packageItemName: twin?.packageItemName ?? null,
+        ruleName: twin?.ruleName ?? null,
+        product: products.get(line.productId) ?? null,
+      });
+    },
+  );
   return makeVersionView({
     configuration,
-    lines: base.lines.map((line) =>
-      line.id === 'MATERIALS:bath:cat-floor'
-        ? { ...line, productId: productIds.laminate, product: laminate }
-        : line,
-    ),
+    lines,
     cuts: { rooms },
     risks,
     ...overrides,
