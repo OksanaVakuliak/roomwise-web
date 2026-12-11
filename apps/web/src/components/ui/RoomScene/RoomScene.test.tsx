@@ -68,6 +68,71 @@ describe('RoomScene', () => {
     );
   });
 
+  it('draws no section line without a section', () => {
+    const { container } = renderWithProviders(
+      <RoomScene {...props} sectionLabel="A" />,
+    );
+    expect(container.querySelectorAll('line')).toHaveLength(1);
+    expect(container.querySelectorAll('path')).toHaveLength(15);
+    expect(screen.queryByText('A')).toBeNull();
+  });
+
+  it('reproduces the design floor section line with a label at both ends', () => {
+    const { container } = renderWithProviders(
+      <RoomScene {...props} section="floor" sectionLabel="A" />,
+    );
+    const lines = container.querySelectorAll('line');
+    const cut = lines[lines.length - 1];
+    expect(Number(cut.getAttribute('x1'))).toBeCloseTo(-58, 0);
+    expect(Number(cut.getAttribute('y1'))).toBeCloseTo(18, 0);
+    expect(Number(cut.getAttribute('x2'))).toBeCloseTo(70, 0);
+    expect(Number(cut.getAttribute('y2'))).toBeCloseTo(92, 0);
+    expect(container.querySelectorAll('path')).toHaveLength(16);
+    const marks = screen.getAllByText('A');
+    expect(marks).toHaveLength(2);
+    for (const mark of marks) {
+      expect(mark).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
+  it.each(['floor', 'wall', 'ceiling'] as const)(
+    'places the %s section line inside the view box',
+    (section) => {
+      const { container } = renderWithProviders(
+        <RoomScene {...props} section={section} sectionLabel="X" />,
+      );
+      const [minX, minY, width, height] = (
+        container.querySelector('svg')?.getAttribute('viewBox') ?? ''
+      )
+        .split(' ')
+        .map(Number);
+      const lines = container.querySelectorAll('line');
+      const cut = lines[lines.length - 1];
+      for (const [x, y] of [
+        [cut.getAttribute('x1'), cut.getAttribute('y1')],
+        [cut.getAttribute('x2'), cut.getAttribute('y2')],
+      ].map((pair) => pair.map(Number))) {
+        expect(x).toBeGreaterThan(minX);
+        expect(x).toBeLessThan(minX + width);
+        expect(y).toBeGreaterThan(minY);
+        expect(y).toBeLessThan(minY + height);
+      }
+    },
+  );
+
+  it('keeps one image with the section described in its text', () => {
+    renderWithProviders(
+      <RoomScene
+        {...props}
+        description={`${props.description}, section A to A through the floor`}
+        section="floor"
+        sectionLabel="A"
+      />,
+    );
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(screen.getByRole('img')).toHaveAccessibleName(/section A to A/);
+  });
+
   it('draws no patterns without surfaces', () => {
     const { container } = renderWithProviders(<RoomScene {...props} />);
     expect(container.querySelector('pattern')).toBeNull();

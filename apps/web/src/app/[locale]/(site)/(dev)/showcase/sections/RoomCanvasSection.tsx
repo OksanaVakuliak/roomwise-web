@@ -11,6 +11,8 @@ import styles from './RoomCanvasSection.module.css';
 
 const ROOM = { lengthM: 4.2, widthM: 3.6, heightM: 2.7 };
 
+const SECTIONS = ['floor', 'wall', 'ceiling'] as const;
+
 const NEUTRAL = { kind: 'neutral', reason: 'unselected' } as const;
 
 const NEUTRAL_INPUT: RoomSceneInput = {
@@ -135,6 +137,34 @@ export function RoomCanvasSection() {
           })}
         />
       </div>
+
+      <h3>{t('sectionHeading')}</h3>
+      <p>{t('sectionCaption')}</p>
+      {SECTIONS.map((section) => {
+        const letter = t(`sectionLetters.${section}`);
+        return (
+          <div key={section} className={styles.fallback}>
+            <RoomScene
+              lengthCm={Math.round(ROOM.lengthM * 100)}
+              widthCm={Math.round(ROOM.widthM * 100)}
+              heightCm={Math.round(ROOM.heightM * 100)}
+              lengthLabel={lengthLabel}
+              widthLabel={widthLabel}
+              heightLabel={heightLabel}
+              section={section}
+              sectionLabel={letter}
+              description={t('sectionDescription', {
+                name: bedroom,
+                length: lengthLabel,
+                width: widthLabel,
+                height: heightLabel,
+                letter,
+                part: t(`sectionParts.${section}`),
+              })}
+            />
+          </div>
+        );
+      })}
     </>
   );
 }

@@ -92,7 +92,8 @@
   color: var(--line);
 }
 
-.no {
+.no,
+.bad {
   color: var(--heat);
 }
 

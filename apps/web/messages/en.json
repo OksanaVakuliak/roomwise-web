@@ -256,6 +256,19 @@
       "ready": "ready",
       "error": "error",
       "lost": "context lost"
+    },
+    "sectionHeading": "RoomScene: section line",
+    "sectionCaption": "Section line with a letter at both ends: floor A–A, wall B–B, ceiling C–C.",
+    "sectionLetters": {
+      "floor": "A",
+      "wall": "B",
+      "ceiling": "C"
+    },
+    "sectionDescription": "{name} {length} by {width}, height {height}, section line {letter}–{letter} through {part}",
+    "sectionParts": {
+      "floor": "the floor",
+      "wall": "the wall",
+      "ceiling": "the ceiling"
     }
   },
   "ShowcaseSceneToolbar": {
@@ -384,7 +397,10 @@
       "front": "Front view",
       "side": "Side view",
       "close": "Close-up"
-    }
+    },
+    "tagHeading": "Compatibility tag",
+    "tagOk": "can go over the cable",
+    "tagBad": "not over the cable"
   },
   "ShowcaseFormFields": {
     "note": "Every field is shown in its default, filled, error, disabled and loading states. All of them accept native props and work controlled or uncontrolled.",

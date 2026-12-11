@@ -13,6 +13,14 @@ export type Segment = {
   y2: number;
 };
 
+export type SectionKind = 'floor' | 'wall' | 'ceiling';
+
+export type SectionCut = {
+  line: Segment;
+  ticks: string;
+  labels: Label[];
+};
+
 export type SceneGeometry = {
   viewBox: string;
   aspectRatio: string;
@@ -26,6 +34,7 @@ export type SceneGeometry = {
   width: Label;
   length: Label;
   height: Label;
+  cut?: SectionCut;
   place: (label: Label) => { left: string; top: string };
   tileUnit: (millimetres: number) => number;
   floorTransform: string;
@@ -39,6 +48,12 @@ const SIN = 0.5;
 const LABEL_HALF_WIDTH = 26;
 const LABEL_HALF_HEIGHT = 10;
 const PADDING = 6;
+const CUT_POSITION = 0.55;
+const CUT_BEFORE = 0.6;
+const CUT_AFTER = 0.9;
+const CUT_TICK: Point = [-8, 12];
+const CUT_START_LABEL: Point = [-13, -5];
+const CUT_END_LABEL: Point = [-19, 21];
 
 function round(value: number): number {
   return Math.round(value * 10) / 10;
@@ -77,6 +92,7 @@ export function computeGeometry(
   lengthCm: number,
   widthCm: number,
   heightCm: number,
+  section?: SectionKind,
 ): SceneGeometry {
   const length = (lengthCm / 100) * SCALE;
   const width = (widthCm / 100) * SCALE;
@@ -168,6 +184,52 @@ export function computeGeometry(
       [label.x + LABEL_HALF_WIDTH, label.y + LABEL_HALF_HEIGHT],
     );
   }
+  let cut: SectionCut | undefined;
+  if (section) {
+    const at = (a: number, b: number, z: number): Point => [
+      (a - b) * COS * SCALE,
+      (a + b) * SIN * SCALE - z * SCALE,
+    ];
+    const lengthM = lengthCm / 100;
+    const widthM = widthCm / 100;
+    const heightM = heightCm / 100;
+    const [start, end] =
+      section === 'wall'
+        ? [
+            at(CUT_POSITION * lengthM, -CUT_BEFORE, heightM / 2),
+            at(CUT_POSITION * lengthM, widthM + CUT_AFTER, heightM / 2),
+          ]
+        : [
+            at(
+              -CUT_BEFORE,
+              CUT_POSITION * widthM,
+              section === 'ceiling' ? heightM : 0,
+            ),
+            at(
+              lengthM + CUT_AFTER,
+              CUT_POSITION * widthM,
+              section === 'ceiling' ? heightM : 0,
+            ),
+          ];
+    const tick = (from: Point) => barbs(from, `l${CUT_TICK[0]} ${CUT_TICK[1]}`);
+    const place = (from: Point, offset: Point): Label => {
+      const [x, y] = move(from, ...offset);
+      return { x, y, rotation: 0 };
+    };
+    const labels = [place(start, CUT_START_LABEL), place(end, CUT_END_LABEL)];
+    cut = {
+      line: segment(start, end),
+      ticks: `${tick(start)}${tick(end)}`,
+      labels,
+    };
+    extent.push(start, end, move(start, ...CUT_TICK), move(end, ...CUT_TICK));
+    for (const label of labels) {
+      extent.push(
+        [label.x - LABEL_HALF_WIDTH / 2, label.y - LABEL_HALF_HEIGHT],
+        [label.x + LABEL_HALF_WIDTH / 2, label.y + LABEL_HALF_HEIGHT],
+      );
+    }
+  }
   const minX = Math.min(...extent.map(([x]) => x)) - PADDING;
   const maxX = Math.max(...extent.map(([x]) => x)) + PADDING;
   const minY = Math.min(...extent.map(([, y]) => y)) - PADDING;
@@ -184,6 +246,7 @@ export function computeGeometry(
     outline: points([leftTop, backTop, rightTop, right, front, left, leftTop]),
     edges: points([backTop, back, right]),
     backLeft: segment(back, left),
+    cut,
     dimensionPaths,
     ...labels,
     tileUnit: (millimetres) => (millimetres / 1000) * SCALE,

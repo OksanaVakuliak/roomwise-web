@@ -13,6 +13,8 @@ import styles from './SpecItem.module.css';
 
 export type SpecItemFit = 'ok' | 'no';
 
+export type SpecItemTag = { kind: 'ok' | 'bad'; label: ReactNode };
+
 export type SpecItemProps = {
   size?: 'mobile' | 'desktop';
   image: ReactNode;
@@ -22,6 +24,7 @@ export type SpecItemProps = {
   color?: ReactNode;
   fit?: SpecItemFit;
   fitLabel?: ReactNode;
+  tag?: SpecItemTag;
   components?: readonly SpecComponentsItem[];
   warning?: ReactNode;
   unavailable?: boolean;
@@ -55,6 +58,7 @@ export function SpecItem({
   color,
   fit,
   fitLabel,
+  tag,
   components,
   warning,
   unavailable = false,
@@ -118,6 +122,11 @@ export function SpecItem({
           {collapsible ? null : <>{extra}</>}
           {fit && fitLabel ? (
             <span className={cx(styles.fit, styles[fit])}>{fitLabel}</span>
+          ) : null}
+          {tag ? (
+            <span className={cx(styles.fit, styles[tag.kind])}>
+              {tag.label}
+            </span>
           ) : null}
           {warning ? <span className={styles.warning}>{warning}</span> : null}
           {unavailable && unavailableLabel ? (
