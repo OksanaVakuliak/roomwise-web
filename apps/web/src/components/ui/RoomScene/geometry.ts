@@ -211,9 +211,13 @@ export function computeGeometry(
               section === 'ceiling' ? heightM : 0,
             ),
           ];
-    const tick = (from: Point) => barbs(from, `l${CUT_TICK[0]} ${CUT_TICK[1]}`);
+    const side = section === 'wall' ? -1 : 1;
+    const toSide = ([x, y]: Point): Point => [x * side, y];
+    const tickOffset = toSide(CUT_TICK);
+    const tick = (from: Point) =>
+      barbs(from, `l${tickOffset[0]} ${tickOffset[1]}`);
     const place = (from: Point, offset: Point): Label => {
-      const [x, y] = move(from, ...offset);
+      const [x, y] = move(from, ...toSide(offset));
       return { x, y, rotation: 0 };
     };
     const labels = [place(start, CUT_START_LABEL), place(end, CUT_END_LABEL)];
@@ -222,7 +226,12 @@ export function computeGeometry(
       ticks: `${tick(start)}${tick(end)}`,
       labels,
     };
-    extent.push(start, end, move(start, ...CUT_TICK), move(end, ...CUT_TICK));
+    extent.push(
+      start,
+      end,
+      move(start, ...tickOffset),
+      move(end, ...tickOffset),
+    );
     for (const label of labels) {
       extent.push(
         [label.x - LABEL_HALF_WIDTH / 2, label.y - LABEL_HALF_HEIGHT],

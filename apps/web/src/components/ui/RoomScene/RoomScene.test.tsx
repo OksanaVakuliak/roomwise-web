@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { axe } from '@/test/axe';
 import { renderWithProviders } from '@/test/render-with-providers';
+import { computeGeometry } from './geometry';
 import { RoomScene } from './RoomScene';
 
 const props = {
@@ -117,6 +118,20 @@ describe('RoomScene', () => {
         expect(y).toBeGreaterThan(minY);
         expect(y).toBeLessThan(minY + height);
       }
+    },
+  );
+
+  it.each(['floor', 'wall', 'ceiling'] as const)(
+    'draws the %s section ticks across the line',
+    (section) => {
+      const cut = computeGeometry(420, 360, 270, section).cut;
+      const [, tx, ty] =
+        cut?.ticks.match(/l(-?[\d.]+) (-?[\d.]+)/)?.map(Number) ?? [];
+      const dx = (cut?.line.x2 ?? 0) - (cut?.line.x1 ?? 0);
+      const dy = (cut?.line.y2 ?? 0) - (cut?.line.y1 ?? 0);
+      const cosine =
+        Math.abs(dx * tx + dy * ty) / (Math.hypot(dx, dy) * Math.hypot(tx, ty));
+      expect(cosine).toBeLessThan(0.2);
     },
   );
 
