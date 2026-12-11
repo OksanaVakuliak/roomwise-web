@@ -1,9 +1,10 @@
 import type { Cuts } from '@roomwise/calc-engine';
 import type { CutLayerKind, CutLayerRole } from '@/components/ui';
 import type { HatchMaterial } from '@/components/ui/Hatch/Hatch';
+import type { CutLayerData } from '@/lib/engine/cuts';
 
 type Construction = Cuts['rooms'][number]['constructions'][number];
-type Layer = Construction['layers'][number];
+type Layer = CutLayerData;
 
 export type CutSurface = Construction['surface'];
 export type CutLayerStatusKey = Lowercase<Layer['status']>;
@@ -35,7 +36,7 @@ export type CutConstructionView = {
 
 export type CutViewOptions = {
   locale: 'uk' | 'en';
-  formatPrice: (amountCents: number) => string;
+  formatPrice: (layer: CutLayerData) => string;
 };
 
 export const MIN_LAYER_HEIGHT = 28;
@@ -75,7 +76,7 @@ function toLayerView(
     thicknessMm: layer.thicknessMm,
     thicknessKnown: layer.thicknessMm !== null,
     name: layer.name[locale],
-    price: layer.amountCents === null ? null : formatPrice(layer.amountCents),
+    price: layer.amountCents === null ? null : formatPrice(layer),
     revision: layer.revision,
   };
 }

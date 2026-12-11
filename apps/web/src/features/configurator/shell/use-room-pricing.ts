@@ -8,7 +8,7 @@ import {
 import { type Locale, useLocale } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 import { type CardCostContext, cardCostContext } from '@/lib/engine/card-cost';
-import { runCuts } from '@/lib/engine/cuts';
+import { type CutLayerData, layerKopecks, runCuts } from '@/lib/engine/cuts';
 import { partKopecks } from '@/lib/engine/part-kopecks';
 import { runEstimate } from '@/lib/engine/run-estimate';
 import { displayMoney, type ExchangeRate, unitPrice } from '@/lib/format';
@@ -31,6 +31,7 @@ export type RoomPricing = {
   formatTotal: (lines: readonly EstimateLine[]) => string;
   formatUnitPrice: (cents: number) => string;
   formatParts: (line: EstimateLine) => string[];
+  formatLayer: (layer: CutLayerData) => string;
 };
 
 export function useRoomPricing(): RoomPricing | null {
@@ -87,6 +88,13 @@ export function useRoomPricing(): RoomPricing | null {
         return displayMoney(cents, kopecks, currency, locale);
       },
       formatUnitPrice: (cents) => unitPrice(cents, currency, locale, rate),
+      formatLayer: (layer) =>
+        displayMoney(
+          layer.amountCents ?? 0,
+          layerKopecks(layer, lines, pricing.exchangeRate?.rate ?? null),
+          currency,
+          locale,
+        ),
       formatParts: (line) => {
         const parts = line.components ?? [];
         const kopecks = partKopecks(

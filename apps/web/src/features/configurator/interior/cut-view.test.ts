@@ -11,7 +11,7 @@ import {
 
 const options: CutViewOptions = {
   locale: 'uk',
-  formatPrice: (cents) => `$${cents}`,
+  formatPrice: (layer) => `$${layer.amountCents}`,
 };
 
 function constructionsOf(cuts: Cuts) {
