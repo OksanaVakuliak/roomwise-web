@@ -783,6 +783,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cuts/layer-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LayerTemplatesController_list"];
+        put?: never;
+        post: operations["LayerTemplatesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cuts/layer-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LayerTemplatesController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["LayerTemplatesController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["LayerTemplatesController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/cuts/layer-templates/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LayerTemplatesController_updateStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cuts/compatibility-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CompatibilityRulesController_list"];
+        put?: never;
+        post: operations["CompatibilityRulesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cuts/compatibility-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CompatibilityRulesController_get"];
+        put?: never;
+        post?: never;
+        delete: operations["CompatibilityRulesController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["CompatibilityRulesController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/cuts/compatibility-rules/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CompatibilityRulesController_reorder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/calculations": {
         parameters: {
             query?: never;
@@ -1363,6 +1459,8 @@ export interface components {
                 };
                 /** @enum {string} */
                 status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+                /** @enum {string} */
+                surfacePrep: "FULL" | "PUTTY" | "NONE";
                 /** Format: uuid */
                 revision: string;
                 /** Format: date-time */
@@ -1380,6 +1478,11 @@ export interface components {
                 en: string;
                 uk: string;
             };
+            /**
+             * @default FULL
+             * @enum {string}
+             */
+            surfacePrep: "FULL" | "PUTTY" | "NONE";
         };
         MaterialTypeAdminDto_Output: {
             /** Format: uuid */
@@ -1391,6 +1494,8 @@ export interface components {
             };
             /** @enum {string} */
             status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** @enum {string} */
+            surfacePrep: "FULL" | "PUTTY" | "NONE";
             /** Format: uuid */
             revision: string;
             /** Format: date-time */
@@ -1408,6 +1513,8 @@ export interface components {
             };
             /** @enum {string} */
             status?: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** @enum {string} */
+            surfacePrep?: "FULL" | "PUTTY" | "NONE";
             /** Format: uuid */
             revision: string;
         };
@@ -1501,6 +1608,7 @@ export interface components {
             }[];
             tileWidthMm: number | null;
             tileLengthMm: number | null;
+            thicknessMm: number | null;
             fallbackColor: string | null;
             texture: {
                 /** Format: uuid */
@@ -1571,6 +1679,7 @@ export interface components {
             textureImageId?: string | null;
             tileWidthMm?: number | null;
             tileLengthMm?: number | null;
+            thicknessMm?: number | null;
             fallbackColor?: string | null;
         };
         PatchProductDto: {
@@ -1621,6 +1730,7 @@ export interface components {
             textureImageId?: string | null;
             tileWidthMm?: number | null;
             tileLengthMm?: number | null;
+            thicknessMm?: number | null;
             fallbackColor?: string | null;
             /** Format: uuid */
             revision: string;
@@ -1684,6 +1794,7 @@ export interface components {
             }[];
             tileWidthMm: number | null;
             tileLengthMm: number | null;
+            thicknessMm: number | null;
             fallbackColor: string | null;
             texture: {
                 /** Format: uuid */
@@ -2180,6 +2291,11 @@ export interface components {
             materialTypes: {
                 id: string;
                 code: string;
+                /**
+                 * @default FULL
+                 * @enum {string}
+                 */
+                surfacePrep: "FULL" | "PUTTY" | "NONE";
             }[];
             products: {
                 id: string;
@@ -2191,6 +2307,10 @@ export interface components {
                 wastePercentOverride: number | null;
                 heatedFloorCompatible: boolean;
                 available: boolean;
+                thicknessMm?: number | null;
+                attributes?: {
+                    [key: string]: boolean | number;
+                };
             }[];
             packageItems: {
                 id: string;
@@ -2212,6 +2332,106 @@ export interface components {
                 minQuantity: number | null;
                 maxQuantity: number | null;
                 available: boolean;
+            }[];
+            layerTemplates?: {
+                id: string;
+                /** @enum {string} */
+                surface: "FLOOR" | "WALLS" | "CEILING";
+                categoryId: string | null;
+                materialTypeId: string | null;
+                name: {
+                    en: string;
+                    uk: string;
+                };
+                layers: {
+                    key: string;
+                    name: {
+                        en: string;
+                        uk: string;
+                    };
+                    /** @enum {string} */
+                    hatch: "wood" | "glue" | "cable" | "screed" | "concrete" | "plaster" | "putty" | "paint" | "tile" | "gypsum" | "insulation" | "pipe" | "air" | "membrane" | "brick";
+                    thicknessMm?: number;
+                    binding: {
+                        /** @constant */
+                        kind: "FINISH";
+                    } | {
+                        /** @constant */
+                        kind: "ACCESSORY";
+                        coefficientKey: string;
+                    } | {
+                        /** @constant */
+                        kind: "PREP";
+                        ruleId?: string;
+                    } | {
+                        /** @constant */
+                        kind: "BASE";
+                        ruleId: string;
+                    } | {
+                        /** @constant */
+                        kind: "OPTION";
+                        optionId: string;
+                    } | {
+                        /** @constant */
+                        kind: "NONE";
+                    };
+                    existingFrom: ("ROUGH" | "PRE_FINISH" | "LIVED_IN")[];
+                    when?: {
+                        heatedFloor?: boolean;
+                        optionId?: string;
+                    };
+                    /** @enum {string} */
+                    role: "LAYER" | "INSERT";
+                }[];
+            }[];
+            compatibilityRules?: {
+                id: string;
+                key: string;
+                /** @enum {string} */
+                severity: "PROBLEM" | "HINT";
+                subject: {
+                    /** @enum {string} */
+                    surface: "FLOOR" | "WALLS" | "CEILING";
+                    categoryId?: string;
+                    materialTypeId?: string;
+                };
+                context: {
+                    /** @constant */
+                    heatedFloor?: true;
+                    roomTypeCodes?: ("LIVING_ROOM" | "BEDROOM" | "KITCHEN" | "KITCHEN_LIVING" | "BATHROOM" | "HALLWAY" | "STORAGE")[];
+                    layerKeys?: string[];
+                    surfaceLayerKeys?: string[];
+                    optionIds?: string[];
+                };
+                requires: {
+                    /** @enum {string} */
+                    attribute: "heatedFloorCompatible" | "moistureResistant" | "maxWeightKgSqm";
+                    equals?: boolean;
+                    max?: number;
+                };
+                message: {
+                    uk: {
+                        title: string;
+                        text: string;
+                        suggestion: string;
+                    };
+                    en: {
+                        title: string;
+                        text: string;
+                        suggestion: string;
+                    };
+                };
+                tag: {
+                    ok: {
+                        en: string;
+                        uk: string;
+                    };
+                    bad: {
+                        en: string;
+                        uk: string;
+                    };
+                };
+                sortOrder: number;
             }[];
         };
         EstimateRequestDto: {
@@ -2286,6 +2506,8 @@ export interface components {
                         amountCents: number;
                         sharedWithCategoryId?: string;
                         coefficientKey?: string;
+                        /** @enum {string} */
+                        prepPart?: "PLASTER" | "PUTTY";
                     }[];
                     warnings: {
                         code: string;
@@ -2430,6 +2652,7 @@ export interface components {
                 surfaceArea?: number;
                 puttyRequired?: boolean;
                 puttyArea?: number;
+                plasterArea?: number;
                 object: {
                     /** @enum {string} */
                     scope: "FULL" | "PARTIAL";
@@ -2442,7 +2665,10 @@ export interface components {
                     bathroomsCount: number;
                     roomsFloorArea: number;
                     roomsWallArea: number;
+                    roomsPlasterWallArea?: number;
                     roomsPuttyWallArea?: number;
+                    roomsPlasterCeilingArea?: number;
+                    roomsPuttyCeilingArea?: number;
                     roomsPerimeter: number;
                     wetRoomsCount: number;
                 };
@@ -2644,6 +2870,463 @@ export interface components {
         ManualRateInputDto: {
             rate: string;
         };
+        LayerTemplateAdminListResponseDto_Output: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                surface: "FLOOR" | "WALLS" | "CEILING";
+                categoryId: string | null;
+                materialTypeId: string | null;
+                name: {
+                    en: string;
+                    uk: string;
+                };
+                layers: {
+                    key: string;
+                    name: {
+                        en: string;
+                        uk: string;
+                    };
+                    /** @enum {string} */
+                    hatch: "wood" | "glue" | "cable" | "screed" | "concrete" | "plaster" | "putty" | "paint" | "tile" | "gypsum" | "insulation" | "pipe" | "air" | "membrane" | "brick";
+                    thicknessMm?: number;
+                    binding: {
+                        /** @constant */
+                        kind: "FINISH";
+                    } | {
+                        /** @constant */
+                        kind: "ACCESSORY";
+                        coefficientKey: string;
+                    } | {
+                        /** @constant */
+                        kind: "PREP";
+                        ruleId?: string;
+                    } | {
+                        /** @constant */
+                        kind: "BASE";
+                        ruleId: string;
+                    } | {
+                        /** @constant */
+                        kind: "OPTION";
+                        optionId: string;
+                    } | {
+                        /** @constant */
+                        kind: "NONE";
+                    };
+                    existingFrom: ("ROUGH" | "PRE_FINISH" | "LIVED_IN")[];
+                    when?: {
+                        heatedFloor?: boolean;
+                        optionId?: string;
+                    };
+                    /** @enum {string} */
+                    role: "LAYER" | "INSERT";
+                }[];
+                /** @enum {string} */
+                status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+                /** Format: uuid */
+                revision: string;
+                /** Format: date-time */
+                updatedAt: string;
+                updatedBy: {
+                    /** Format: uuid */
+                    id: string;
+                    login: string;
+                } | null;
+            }[];
+        };
+        LayerTemplateAdminDto_Output: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            surface: "FLOOR" | "WALLS" | "CEILING";
+            categoryId: string | null;
+            materialTypeId: string | null;
+            name: {
+                en: string;
+                uk: string;
+            };
+            layers: {
+                key: string;
+                name: {
+                    en: string;
+                    uk: string;
+                };
+                /** @enum {string} */
+                hatch: "wood" | "glue" | "cable" | "screed" | "concrete" | "plaster" | "putty" | "paint" | "tile" | "gypsum" | "insulation" | "pipe" | "air" | "membrane" | "brick";
+                thicknessMm?: number;
+                binding: {
+                    /** @constant */
+                    kind: "FINISH";
+                } | {
+                    /** @constant */
+                    kind: "ACCESSORY";
+                    coefficientKey: string;
+                } | {
+                    /** @constant */
+                    kind: "PREP";
+                    ruleId?: string;
+                } | {
+                    /** @constant */
+                    kind: "BASE";
+                    ruleId: string;
+                } | {
+                    /** @constant */
+                    kind: "OPTION";
+                    optionId: string;
+                } | {
+                    /** @constant */
+                    kind: "NONE";
+                };
+                existingFrom: ("ROUGH" | "PRE_FINISH" | "LIVED_IN")[];
+                when?: {
+                    heatedFloor?: boolean;
+                    optionId?: string;
+                };
+                /** @enum {string} */
+                role: "LAYER" | "INSERT";
+            }[];
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** Format: uuid */
+            revision: string;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy: {
+                /** Format: uuid */
+                id: string;
+                login: string;
+            } | null;
+        };
+        CreateLayerTemplateDto: {
+            /** @enum {string} */
+            surface: "FLOOR" | "WALLS" | "CEILING";
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            materialTypeId?: string;
+            name: {
+                en: string;
+                uk: string;
+            };
+            layers: {
+                key: string;
+                name: {
+                    en: string;
+                    uk: string;
+                };
+                /** @enum {string} */
+                hatch: "wood" | "glue" | "cable" | "screed" | "concrete" | "plaster" | "putty" | "paint" | "tile" | "gypsum" | "insulation" | "pipe" | "air" | "membrane" | "brick";
+                thicknessMm?: number;
+                binding: {
+                    /** @constant */
+                    kind: "FINISH";
+                } | {
+                    /** @constant */
+                    kind: "ACCESSORY";
+                    coefficientKey: string;
+                } | {
+                    /** @constant */
+                    kind: "PREP";
+                    ruleId?: string;
+                } | {
+                    /** @constant */
+                    kind: "BASE";
+                    ruleId: string;
+                } | {
+                    /** @constant */
+                    kind: "OPTION";
+                    optionId: string;
+                } | {
+                    /** @constant */
+                    kind: "NONE";
+                };
+                existingFrom: ("ROUGH" | "PRE_FINISH" | "LIVED_IN")[];
+                when?: {
+                    heatedFloor?: boolean;
+                    optionId?: string;
+                };
+                /** @enum {string} */
+                role: "LAYER" | "INSERT";
+            }[];
+        };
+        PatchLayerTemplateDto: {
+            name?: {
+                en: string;
+                uk: string;
+            };
+            layers?: {
+                key: string;
+                name: {
+                    en: string;
+                    uk: string;
+                };
+                /** @enum {string} */
+                hatch: "wood" | "glue" | "cable" | "screed" | "concrete" | "plaster" | "putty" | "paint" | "tile" | "gypsum" | "insulation" | "pipe" | "air" | "membrane" | "brick";
+                thicknessMm?: number;
+                binding: {
+                    /** @constant */
+                    kind: "FINISH";
+                } | {
+                    /** @constant */
+                    kind: "ACCESSORY";
+                    coefficientKey: string;
+                } | {
+                    /** @constant */
+                    kind: "PREP";
+                    ruleId?: string;
+                } | {
+                    /** @constant */
+                    kind: "BASE";
+                    ruleId: string;
+                } | {
+                    /** @constant */
+                    kind: "OPTION";
+                    optionId: string;
+                } | {
+                    /** @constant */
+                    kind: "NONE";
+                };
+                existingFrom: ("ROUGH" | "PRE_FINISH" | "LIVED_IN")[];
+                when?: {
+                    heatedFloor?: boolean;
+                    optionId?: string;
+                };
+                /** @enum {string} */
+                role: "LAYER" | "INSERT";
+            }[];
+            /** Format: uuid */
+            revision: string;
+        };
+        UpdateLayerTemplateStatusDto: {
+            /** @enum {string} */
+            status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
+            /** Format: uuid */
+            revision: string;
+        };
+        CompatibilityRuleAdminListResponseDto_Output: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                key: string;
+                /** @enum {string} */
+                severity: "PROBLEM" | "HINT";
+                subject: {
+                    /** @enum {string} */
+                    surface: "FLOOR" | "WALLS" | "CEILING";
+                    categoryId?: string;
+                    materialTypeId?: string;
+                };
+                context: {
+                    /** @constant */
+                    heatedFloor?: true;
+                    roomTypeCodes?: ("LIVING_ROOM" | "BEDROOM" | "KITCHEN" | "KITCHEN_LIVING" | "BATHROOM" | "HALLWAY" | "STORAGE")[];
+                    layerKeys?: string[];
+                    surfaceLayerKeys?: string[];
+                    optionIds?: string[];
+                };
+                requires: {
+                    /** @enum {string} */
+                    attribute: "heatedFloorCompatible" | "moistureResistant" | "maxWeightKgSqm";
+                    equals?: boolean;
+                    max?: number;
+                };
+                message: {
+                    uk: {
+                        title: string;
+                        text: string;
+                        suggestion: string;
+                    };
+                    en: {
+                        title: string;
+                        text: string;
+                        suggestion: string;
+                    };
+                };
+                tag: {
+                    ok: {
+                        en: string;
+                        uk: string;
+                    };
+                    bad: {
+                        en: string;
+                        uk: string;
+                    };
+                };
+                sortOrder: number;
+                enabled: boolean;
+                /** Format: uuid */
+                revision: string;
+                /** Format: date-time */
+                updatedAt: string;
+                updatedBy: {
+                    /** Format: uuid */
+                    id: string;
+                    login: string;
+                } | null;
+            }[];
+        };
+        CompatibilityRuleAdminDto_Output: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            /** @enum {string} */
+            severity: "PROBLEM" | "HINT";
+            subject: {
+                /** @enum {string} */
+                surface: "FLOOR" | "WALLS" | "CEILING";
+                categoryId?: string;
+                materialTypeId?: string;
+            };
+            context: {
+                /** @constant */
+                heatedFloor?: true;
+                roomTypeCodes?: ("LIVING_ROOM" | "BEDROOM" | "KITCHEN" | "KITCHEN_LIVING" | "BATHROOM" | "HALLWAY" | "STORAGE")[];
+                layerKeys?: string[];
+                surfaceLayerKeys?: string[];
+                optionIds?: string[];
+            };
+            requires: {
+                /** @enum {string} */
+                attribute: "heatedFloorCompatible" | "moistureResistant" | "maxWeightKgSqm";
+                equals?: boolean;
+                max?: number;
+            };
+            message: {
+                uk: {
+                    title: string;
+                    text: string;
+                    suggestion: string;
+                };
+                en: {
+                    title: string;
+                    text: string;
+                    suggestion: string;
+                };
+            };
+            tag: {
+                ok: {
+                    en: string;
+                    uk: string;
+                };
+                bad: {
+                    en: string;
+                    uk: string;
+                };
+            };
+            sortOrder: number;
+            enabled: boolean;
+            /** Format: uuid */
+            revision: string;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy: {
+                /** Format: uuid */
+                id: string;
+                login: string;
+            } | null;
+        };
+        CreateCompatibilityRuleDto: {
+            key: string;
+            /** @enum {string} */
+            severity: "PROBLEM" | "HINT";
+            subject: {
+                /** @enum {string} */
+                surface: "FLOOR" | "WALLS" | "CEILING";
+                categoryId?: string;
+                materialTypeId?: string;
+            };
+            context: {
+                /** @constant */
+                heatedFloor?: true;
+                roomTypeCodes?: ("LIVING_ROOM" | "BEDROOM" | "KITCHEN" | "KITCHEN_LIVING" | "BATHROOM" | "HALLWAY" | "STORAGE")[];
+                layerKeys?: string[];
+                surfaceLayerKeys?: string[];
+                optionIds?: string[];
+            };
+            requires: {
+                /** @enum {string} */
+                attribute: "heatedFloorCompatible" | "moistureResistant" | "maxWeightKgSqm";
+                equals?: boolean;
+                max?: number;
+            };
+            message: {
+                uk: {
+                    title: string;
+                    text: string;
+                    suggestion: string;
+                };
+                en: {
+                    title: string;
+                    text: string;
+                    suggestion: string;
+                };
+            };
+            tag: {
+                ok: {
+                    en: string;
+                    uk: string;
+                };
+                bad: {
+                    en: string;
+                    uk: string;
+                };
+            };
+            enabled: boolean;
+        };
+        PatchCompatibilityRuleDto: {
+            key?: string;
+            /** @enum {string} */
+            severity?: "PROBLEM" | "HINT";
+            subject?: {
+                /** @enum {string} */
+                surface: "FLOOR" | "WALLS" | "CEILING";
+                categoryId?: string;
+                materialTypeId?: string;
+            };
+            context?: {
+                /** @constant */
+                heatedFloor?: true;
+                roomTypeCodes?: ("LIVING_ROOM" | "BEDROOM" | "KITCHEN" | "KITCHEN_LIVING" | "BATHROOM" | "HALLWAY" | "STORAGE")[];
+                layerKeys?: string[];
+                surfaceLayerKeys?: string[];
+                optionIds?: string[];
+            };
+            requires?: {
+                /** @enum {string} */
+                attribute: "heatedFloorCompatible" | "moistureResistant" | "maxWeightKgSqm";
+                equals?: boolean;
+                max?: number;
+            };
+            message?: {
+                uk: {
+                    title: string;
+                    text: string;
+                    suggestion: string;
+                };
+                en: {
+                    title: string;
+                    text: string;
+                    suggestion: string;
+                };
+            };
+            tag?: {
+                ok: {
+                    en: string;
+                    uk: string;
+                };
+                bad: {
+                    en: string;
+                    uk: string;
+                };
+            };
+            enabled?: boolean;
+            /** Format: uuid */
+            revision: string;
+        };
+        CompatibilityRuleOrderDto: {
+            ids: string[];
+        };
         SaveCalculationRequestDto: {
             configuration: {
                 /**
@@ -2767,6 +3450,8 @@ export interface components {
                         amountCents: number;
                         sharedWithCategoryId?: string;
                         coefficientKey?: string;
+                        /** @enum {string} */
+                        prepPart?: "PLASTER" | "PUTTY";
                     }[];
                     warnings: {
                         code: string;
@@ -2829,6 +3514,93 @@ export interface components {
                     /** @enum {string} */
                     source: "NBU" | "MANUAL";
                 } | null;
+                cuts?: {
+                    rooms: {
+                        roomClientId: string;
+                        constructions: {
+                            /** @enum {string} */
+                            surface: "FLOOR" | "WALLS" | "CEILING";
+                            categoryId: string;
+                            productId: string | null;
+                            areaShare: number | null;
+                            totalThicknessMm: number;
+                            thicknessKnown: boolean;
+                            layers: {
+                                key: string;
+                                name: {
+                                    en: string;
+                                    uk: string;
+                                };
+                                /** @enum {string} */
+                                hatch: "wood" | "glue" | "cable" | "screed" | "concrete" | "plaster" | "putty" | "paint" | "tile" | "gypsum" | "insulation" | "pipe" | "air" | "membrane" | "brick";
+                                thicknessMm: number | null;
+                                /** @enum {string} */
+                                role: "LAYER" | "INSERT";
+                                /** @enum {string} */
+                                status: "NEW" | "INCLUDED" | "EXISTING" | "PROBLEM";
+                                amountCents: number | null;
+                                sources: {
+                                    lineId: string;
+                                    /** @enum {string} */
+                                    component?: "MATERIAL" | "ACCESSORY" | "LABOR" | "PREP";
+                                }[];
+                                revision: number | null;
+                            }[];
+                            remarks: {
+                                number: number;
+                                layerKey: string;
+                                ruleIds: string[];
+                                /** @enum {string} */
+                                severity: "PROBLEM" | "HINT";
+                                messages: {
+                                    uk: {
+                                        title: string;
+                                        text: string;
+                                        suggestion: string;
+                                    };
+                                    en: {
+                                        title: string;
+                                        text: string;
+                                        suggestion: string;
+                                    };
+                                }[];
+                                replacement?: {
+                                    productId: string;
+                                    deltaCents: number;
+                                };
+                            }[];
+                            hints: {
+                                ruleId: string;
+                                layerKey: string;
+                                message: {
+                                    uk: {
+                                        title: string;
+                                        text: string;
+                                        suggestion: string;
+                                    };
+                                    en: {
+                                        title: string;
+                                        text: string;
+                                        suggestion: string;
+                                    };
+                                };
+                            }[];
+                        }[];
+                    }[];
+                };
+                risks: {
+                    roomClientId: string;
+                    roomName: string;
+                    /** @enum {string} */
+                    surface: "FLOOR" | "WALLS" | "CEILING";
+                    categoryId: string;
+                    number: number;
+                    ruleId: string;
+                    title: {
+                        en: string;
+                        uk: string;
+                    };
+                }[];
                 priceStatus: {
                     changed: boolean;
                     snapshotTotalUsdCents: number;
@@ -2941,6 +3713,8 @@ export interface components {
                     amountCents: number;
                     sharedWithCategoryId?: string;
                     coefficientKey?: string;
+                    /** @enum {string} */
+                    prepPart?: "PLASTER" | "PUTTY";
                 }[];
                 warnings: {
                     code: string;
@@ -3003,6 +3777,93 @@ export interface components {
                 /** @enum {string} */
                 source: "NBU" | "MANUAL";
             } | null;
+            cuts?: {
+                rooms: {
+                    roomClientId: string;
+                    constructions: {
+                        /** @enum {string} */
+                        surface: "FLOOR" | "WALLS" | "CEILING";
+                        categoryId: string;
+                        productId: string | null;
+                        areaShare: number | null;
+                        totalThicknessMm: number;
+                        thicknessKnown: boolean;
+                        layers: {
+                            key: string;
+                            name: {
+                                en: string;
+                                uk: string;
+                            };
+                            /** @enum {string} */
+                            hatch: "wood" | "glue" | "cable" | "screed" | "concrete" | "plaster" | "putty" | "paint" | "tile" | "gypsum" | "insulation" | "pipe" | "air" | "membrane" | "brick";
+                            thicknessMm: number | null;
+                            /** @enum {string} */
+                            role: "LAYER" | "INSERT";
+                            /** @enum {string} */
+                            status: "NEW" | "INCLUDED" | "EXISTING" | "PROBLEM";
+                            amountCents: number | null;
+                            sources: {
+                                lineId: string;
+                                /** @enum {string} */
+                                component?: "MATERIAL" | "ACCESSORY" | "LABOR" | "PREP";
+                            }[];
+                            revision: number | null;
+                        }[];
+                        remarks: {
+                            number: number;
+                            layerKey: string;
+                            ruleIds: string[];
+                            /** @enum {string} */
+                            severity: "PROBLEM" | "HINT";
+                            messages: {
+                                uk: {
+                                    title: string;
+                                    text: string;
+                                    suggestion: string;
+                                };
+                                en: {
+                                    title: string;
+                                    text: string;
+                                    suggestion: string;
+                                };
+                            }[];
+                            replacement?: {
+                                productId: string;
+                                deltaCents: number;
+                            };
+                        }[];
+                        hints: {
+                            ruleId: string;
+                            layerKey: string;
+                            message: {
+                                uk: {
+                                    title: string;
+                                    text: string;
+                                    suggestion: string;
+                                };
+                                en: {
+                                    title: string;
+                                    text: string;
+                                    suggestion: string;
+                                };
+                            };
+                        }[];
+                    }[];
+                }[];
+            };
+            risks: {
+                roomClientId: string;
+                roomName: string;
+                /** @enum {string} */
+                surface: "FLOOR" | "WALLS" | "CEILING";
+                categoryId: string;
+                number: number;
+                ruleId: string;
+                title: {
+                    en: string;
+                    uk: string;
+                };
+            }[];
             priceStatus: {
                 changed: boolean;
                 snapshotTotalUsdCents: number;
@@ -3274,6 +4135,8 @@ export interface components {
                         amountCents: number;
                         sharedWithCategoryId?: string;
                         coefficientKey?: string;
+                        /** @enum {string} */
+                        prepPart?: "PLASTER" | "PUTTY";
                     }[];
                     warnings: {
                         code: string;
@@ -3336,6 +4199,93 @@ export interface components {
                     /** @enum {string} */
                     source: "NBU" | "MANUAL";
                 } | null;
+                cuts?: {
+                    rooms: {
+                        roomClientId: string;
+                        constructions: {
+                            /** @enum {string} */
+                            surface: "FLOOR" | "WALLS" | "CEILING";
+                            categoryId: string;
+                            productId: string | null;
+                            areaShare: number | null;
+                            totalThicknessMm: number;
+                            thicknessKnown: boolean;
+                            layers: {
+                                key: string;
+                                name: {
+                                    en: string;
+                                    uk: string;
+                                };
+                                /** @enum {string} */
+                                hatch: "wood" | "glue" | "cable" | "screed" | "concrete" | "plaster" | "putty" | "paint" | "tile" | "gypsum" | "insulation" | "pipe" | "air" | "membrane" | "brick";
+                                thicknessMm: number | null;
+                                /** @enum {string} */
+                                role: "LAYER" | "INSERT";
+                                /** @enum {string} */
+                                status: "NEW" | "INCLUDED" | "EXISTING" | "PROBLEM";
+                                amountCents: number | null;
+                                sources: {
+                                    lineId: string;
+                                    /** @enum {string} */
+                                    component?: "MATERIAL" | "ACCESSORY" | "LABOR" | "PREP";
+                                }[];
+                                revision: number | null;
+                            }[];
+                            remarks: {
+                                number: number;
+                                layerKey: string;
+                                ruleIds: string[];
+                                /** @enum {string} */
+                                severity: "PROBLEM" | "HINT";
+                                messages: {
+                                    uk: {
+                                        title: string;
+                                        text: string;
+                                        suggestion: string;
+                                    };
+                                    en: {
+                                        title: string;
+                                        text: string;
+                                        suggestion: string;
+                                    };
+                                }[];
+                                replacement?: {
+                                    productId: string;
+                                    deltaCents: number;
+                                };
+                            }[];
+                            hints: {
+                                ruleId: string;
+                                layerKey: string;
+                                message: {
+                                    uk: {
+                                        title: string;
+                                        text: string;
+                                        suggestion: string;
+                                    };
+                                    en: {
+                                        title: string;
+                                        text: string;
+                                        suggestion: string;
+                                    };
+                                };
+                            }[];
+                        }[];
+                    }[];
+                };
+                risks: {
+                    roomClientId: string;
+                    roomName: string;
+                    /** @enum {string} */
+                    surface: "FLOOR" | "WALLS" | "CEILING";
+                    categoryId: string;
+                    number: number;
+                    ruleId: string;
+                    title: {
+                        en: string;
+                        uk: string;
+                    };
+                }[];
                 priceStatus: {
                     changed: boolean;
                     snapshotTotalUsdCents: number;
@@ -3356,6 +4306,19 @@ export interface components {
                     expired: boolean;
                 }[];
             };
+            risks: {
+                roomClientId: string;
+                roomName: string;
+                /** @enum {string} */
+                surface: "FLOOR" | "WALLS" | "CEILING";
+                categoryId: string;
+                number: number;
+                ruleId: string;
+                title: {
+                    en: string;
+                    uk: string;
+                };
+            }[];
         };
         ChangeLeadStatusDto: {
             /** @enum {string} */
@@ -5964,6 +6927,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
+            /** @description RULE_REFERENCED_BY_LAYER_TEMPLATE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
         };
     };
     RulesController_update: {
@@ -6007,7 +6979,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description STALE_REVISION */
+            /** @description STALE_REVISION, RULE_REFERENCED_BY_LAYER_TEMPLATE */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6326,6 +7298,568 @@ export interface operations {
             };
             /** @description UNAUTHENTICATED */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    LayerTemplatesController_list: {
+        parameters: {
+            query?: {
+                surface?: "FLOOR" | "WALLS" | "CEILING";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerTemplateAdminListResponseDto_Output"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    LayerTemplatesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLayerTemplateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerTemplateAdminDto_Output"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description CATEGORY_NOT_FOUND | MATERIAL_TYPE_NOT_FOUND | UNKNOWN_REFERENCE */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    LayerTemplatesController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerTemplateAdminDto_Output"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    LayerTemplatesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description TEMPLATE_PUBLISHED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    LayerTemplatesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchLayerTemplateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerTemplateAdminDto_Output"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description STALE_REVISION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description TRANSLATION_MISSING | UNKNOWN_REFERENCE */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    LayerTemplatesController_updateStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLayerTemplateStatusDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayerTemplateAdminDto_Output"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description STALE_REVISION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description TRANSLATION_MISSING | TEMPLATE_TARGET_TAKEN */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    CompatibilityRulesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompatibilityRuleAdminListResponseDto_Output"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    CompatibilityRulesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCompatibilityRuleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompatibilityRuleAdminDto_Output"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description KEY_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    CompatibilityRulesController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompatibilityRuleAdminDto_Output"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    CompatibilityRulesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    CompatibilityRulesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchCompatibilityRuleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompatibilityRuleAdminDto_Output"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description STALE_REVISION | KEY_TAKEN */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    CompatibilityRulesController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompatibilityRuleOrderDto"];
+            };
+        };
+        responses: {
+            /** @description Reordered. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description CONFLICT */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

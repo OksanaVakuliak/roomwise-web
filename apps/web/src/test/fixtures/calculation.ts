@@ -213,6 +213,7 @@ export function makeVersionView(
   return {
     publicId: calculationIds.publicId,
     number: latestNumber,
+    risks: [],
     createdAt: '2026-09-13T09:30:00.000Z',
     expiresAt: '2026-12-12T09:30:00.000Z',
     expired: false,

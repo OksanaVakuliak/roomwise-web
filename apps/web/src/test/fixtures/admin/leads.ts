@@ -15,6 +15,7 @@ export function makeAdminLeadCalculation(
   return {
     publicId: 'k3m9x2q7',
     number: 3,
+    risks: [],
     createdAt: '2026-11-18T10:00:00.000Z',
     expiresAt: '2026-12-18T10:00:00.000Z',
     expired: false,
@@ -81,6 +82,7 @@ export function makeAdminLead(overrides: Partial<AdminLead> = {}): AdminLead {
   return {
     id: adminIds.leads.new,
     number: 1042,
+    risks: [],
     createdAt: '2026-11-18T10:05:00.000Z',
     status: 'NEW',
     name: 'Test Client',

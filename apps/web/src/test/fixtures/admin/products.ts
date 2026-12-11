@@ -17,6 +17,7 @@ export function makeAdminProduct(
     categoryId: adminIds.categories.flooring,
     materialTypeId: adminIds.materialTypes.laminate,
     name: { en: 'Oak Natural Laminate', uk: 'Ламінат Дуб натуральний' },
+    thicknessMm: null,
     description: {
       en: 'Water-resistant 8 mm laminate with an oak finish.',
       uk: 'Вологостійкий ламінат 8 мм з оздобленням під дуб.',
