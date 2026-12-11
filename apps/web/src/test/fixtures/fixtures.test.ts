@@ -146,7 +146,17 @@ describe('fixtures', () => {
     expect(sources.length).toBeGreaterThan(0);
     for (const source of sources) {
       expect(lineIds).toContain(source.lineId);
+      if (source.component) {
+        const parts = view.lines.find(
+          (line) => line.id === source.lineId,
+        )?.components;
+        expect(parts?.map((part) => part.kind)).toContain(source.component);
+      }
     }
+    expect(sources.some((source) => source.component === 'ACCESSORY')).toBe(
+      true,
+    );
+    expect(view.accessories.laminate_underlay).toBe('Laminate underlay');
     expect(
       view.lines.find((line) => line.id === 'MATERIALS:bath:cat-floor')
         ?.productId,

@@ -369,25 +369,35 @@ export function makeCutsVersionView(
   const products = new Map(
     base.lines.map((line) => [line.productId, line.product]),
   );
-  const lines = priced.lines.map(
-    ({ components: _components, ...line }): VersionLine => {
-      const twin = known.get(line.id);
-      return makeLine({
-        ...line,
-        roomName: twin?.roomName ?? null,
-        categoryName: twin?.categoryName ?? null,
-        optionName:
-          twin?.optionName ??
-          (line.optionId === 'opt-heated-floor' ? 'Heated floor' : null),
-        packageItemName: twin?.packageItemName ?? null,
-        ruleName: twin?.ruleName ?? null,
-        product: products.get(line.productId) ?? null,
-      });
-    },
+  const lines = priced.lines.map((line): VersionLine => {
+    const twin = known.get(line.id);
+    return makeLine({
+      ...line,
+      roomName: twin?.roomName ?? null,
+      categoryName: twin?.categoryName ?? null,
+      optionName:
+        twin?.optionName ??
+        (line.optionId === 'opt-heated-floor' ? 'Heated floor' : null),
+      packageItemName: twin?.packageItemName ?? null,
+      ruleName: twin?.ruleName ?? null,
+      product: products.get(line.productId) ?? null,
+    });
+  });
+  const usedKeys = new Set(
+    lines.flatMap((line) =>
+      (line.components ?? []).flatMap((component) =>
+        component.coefficientKey ? [component.coefficientKey] : [],
+      ),
+    ),
   );
   return makeVersionView({
     configuration,
     lines,
+    accessories: Object.fromEntries(
+      Object.entries(pricing.accessories ?? {})
+        .filter(([key]) => usedKeys.has(key))
+        .map(([key, name]) => [key, name.en]),
+    ),
     cuts: { rooms },
     risks,
     ...overrides,
