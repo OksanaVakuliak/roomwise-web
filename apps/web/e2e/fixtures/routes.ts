@@ -2,6 +2,7 @@ import {
   adminIds,
   categoryIds,
   makeCategoryProducts,
+  makeCutsVersionView,
   makeDefaultMaterials,
   makeEngineering,
   makeLeadCreated,
@@ -40,9 +41,13 @@ export type MockStore = {
   admin: AdminState;
 };
 
+export const cutsCalculationId = 'cuts0001';
+
 export function createMockStore(): MockStore {
   return {
-    calculations: new Map(),
+    calculations: new Map([
+      [cutsCalculationId, makeCutsVersionView({ publicId: cutsCalculationId })],
+    ]),
     idempotent: new Map(),
     admin: createAdminState(),
   };

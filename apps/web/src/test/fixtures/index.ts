@@ -106,6 +106,7 @@ export {
 export {
   calculationIds,
   makeChangedPriceVersionView,
+  makeCutsVersionView,
   makeExpiredVersionView,
   makeLatestVersionView,
   makeOldVersionView,
@@ -114,6 +115,7 @@ export {
   makeVersionView,
   type SaveCalculationResponse,
   type VersionLine,
+  type VersionRisk,
   type VersionView,
 } from './calculation';
 export {
@@ -141,6 +143,13 @@ export {
   type StylesResponse,
   styleIds,
 } from './catalog';
+export {
+  type CutsScenario,
+  cutsRoomIds,
+  makeCuts,
+  makeCutsConfiguration,
+  sharesIds,
+} from './cuts';
 export {
   type DraftOption,
   type DraftRoom,

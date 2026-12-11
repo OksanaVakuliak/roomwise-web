@@ -1,3 +1,4 @@
+import { ConfigurationSchema, cuts, estimate } from '@roomwise/calc-engine';
 import type { components } from '@/generated/api';
 import { categoryIds, productIds } from './catalog';
 import { makePricingData } from './pricing-data';
@@ -300,6 +301,83 @@ export function makeVersionView(
     versions: makeVersions(),
     ...overrides,
   };
+}
+
+export type VersionRisk = NonNullable<VersionView['risks']>[number];
+
+export function makeCutsVersionView(
+  overrides: Partial<VersionView> = {},
+): VersionView {
+  const base = makeVersionView();
+  const pricing = makePricingData();
+  const configuration = ConfigurationSchema.parse({
+    ...base.configuration,
+    rooms: base.configuration.rooms.map((room) =>
+      room.clientId === calculationIds.bathroom
+        ? {
+            ...room,
+            selections: room.selections.map((selection) =>
+              selection.categoryId === categoryIds.floor
+                ? { ...selection, productId: productIds.laminate }
+                : selection,
+            ),
+          }
+        : room,
+    ),
+    options: [
+      ...base.configuration.options,
+      {
+        optionId: 'opt-heated-floor',
+        roomClientIds: [calculationIds.bathroom],
+      },
+    ],
+  });
+  const frozen = cuts(configuration, pricing, estimate(configuration, pricing));
+  const rooms = frozen.rooms.map((room) => ({
+    ...room,
+    constructions: room.constructions.map((construction) => ({
+      ...construction,
+      remarks: construction.remarks.map(
+        ({ replacement: _replacement, ...remark }) => remark,
+      ),
+    })),
+  }));
+  const risks: VersionRisk[] = frozen.rooms.flatMap((room) =>
+    room.constructions.flatMap((construction) =>
+      construction.remarks
+        .filter((remark) => remark.severity === 'PROBLEM')
+        .flatMap((remark) =>
+          remark.ruleIds.map((ruleId, index) => ({
+            roomClientId: room.roomClientId,
+            roomName:
+              base.rooms.find((item) => item.clientId === room.roomClientId)
+                ?.name ?? '',
+            surface: construction.surface,
+            categoryId: construction.categoryId,
+            number: remark.number,
+            ruleId,
+            title: {
+              en: remark.messages[index]?.en.title ?? '',
+              uk: remark.messages[index]?.uk.title ?? '',
+            },
+          })),
+        ),
+    ),
+  );
+  const laminate =
+    base.lines.find((line) => line.productId === productIds.laminate)
+      ?.product ?? null;
+  return makeVersionView({
+    configuration,
+    lines: base.lines.map((line) =>
+      line.id === 'MATERIALS:bath:cat-floor'
+        ? { ...line, productId: productIds.laminate, product: laminate }
+        : line,
+    ),
+    cuts: { rooms },
+    risks,
+    ...overrides,
+  });
 }
 
 export function makeLatestVersionView(

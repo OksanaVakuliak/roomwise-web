@@ -186,6 +186,164 @@ const reference = {
       baseComponent: false,
     },
   ],
+  layerTemplates: [
+    {
+      id: 'lt-floor',
+      surface: 'FLOOR',
+      categoryId: 'cat-floor',
+      materialTypeId: null,
+      name: { en: 'Floor', uk: 'Підлога' },
+      layers: [
+        {
+          key: 'finish',
+          name: { en: 'Floor covering', uk: 'Покриття підлоги' },
+          hatch: 'wood',
+          binding: { kind: 'FINISH' },
+          existingFrom: [],
+          role: 'LAYER',
+        },
+        {
+          key: 'underlay',
+          name: { en: 'Underlay', uk: 'Підкладка' },
+          hatch: 'membrane',
+          thicknessMm: 2,
+          binding: { kind: 'ACCESSORY', coefficientKey: 'laminate_underlay' },
+          existingFrom: [],
+          role: 'LAYER',
+        },
+        {
+          key: 'heating_cable',
+          name: { en: 'Heating cable', uk: 'Гріючий кабель' },
+          hatch: 'cable',
+          thicknessMm: 4,
+          binding: { kind: 'OPTION', optionId: 'opt-heated-floor' },
+          existingFrom: [],
+          when: { heatedFloor: true },
+          role: 'INSERT',
+        },
+        {
+          key: 'screed',
+          name: { en: 'Screed', uk: 'Стяжка' },
+          hatch: 'screed',
+          thicknessMm: 50,
+          binding: { kind: 'PREP', ruleId: 'rule-floor-prep' },
+          existingFrom: ['PRE_FINISH', 'LIVED_IN'],
+          role: 'LAYER',
+        },
+        {
+          key: 'slab',
+          name: { en: 'Concrete slab', uk: 'Плита перекриття' },
+          hatch: 'concrete',
+          thicknessMm: 200,
+          binding: { kind: 'NONE' },
+          existingFrom: ['ROUGH', 'PRE_FINISH', 'LIVED_IN'],
+          role: 'LAYER',
+        },
+      ],
+    },
+  ],
+  compatibilityRules: [
+    {
+      id: 'cr-heated-floor',
+      key: 'heated-floor-covering',
+      severity: 'PROBLEM',
+      subject: { surface: 'FLOOR', categoryId: 'cat-floor' },
+      context: { heatedFloor: true, layerKeys: ['heating_cable'] },
+      requires: { attribute: 'heatedFloorCompatible', equals: true },
+      message: {
+        uk: {
+          title: 'Покриття не для теплої підлоги',
+          text: 'Це покриття не розраховане на нагрів і може деформуватися над кабелем.',
+          suggestion: 'Оберіть покриття, придатне для теплої підлоги.',
+        },
+        en: {
+          title: 'Covering is not for heated floors',
+          text: 'This covering is not rated for heating and may warp above the cable.',
+          suggestion: 'Choose a covering suitable for heated floors.',
+        },
+      },
+      tag: {
+        ok: { en: 'Heated floor ready', uk: 'Можна над кабелем' },
+        bad: { en: 'Not for heated floor', uk: 'Не над кабелем' },
+      },
+      sortOrder: 0,
+    },
+    {
+      id: 'cr-wet-room',
+      key: 'wet-room-covering',
+      severity: 'PROBLEM',
+      subject: { surface: 'FLOOR', categoryId: 'cat-floor' },
+      context: { roomTypeCodes: ['BATHROOM'] },
+      requires: { attribute: 'moistureResistant', equals: true },
+      message: {
+        uk: {
+          title: 'Покриття боїться вологи',
+          text: 'У ванній кімнаті покриття має бути вологостійким.',
+          suggestion: 'Оберіть вологостійке покриття.',
+        },
+        en: {
+          title: 'Covering is not moisture resistant',
+          text: 'A bathroom covering must be moisture resistant.',
+          suggestion: 'Choose a moisture resistant covering.',
+        },
+      },
+      tag: {
+        ok: { en: 'Moisture resistant', uk: 'Вологостійке' },
+        bad: { en: 'Not for wet rooms', uk: 'Не для вологих кімнат' },
+      },
+      sortOrder: 1,
+    },
+    {
+      id: 'cr-kitchen-moisture',
+      key: 'kitchen-covering-moisture',
+      severity: 'HINT',
+      subject: { surface: 'FLOOR', categoryId: 'cat-floor' },
+      context: { roomTypeCodes: ['KITCHEN', 'KITCHEN_LIVING'] },
+      requires: { attribute: 'moistureResistant', equals: true },
+      message: {
+        uk: {
+          title: 'Вологу на кухні варто врахувати',
+          text: 'Біля мийки покриття може намокати.',
+          suggestion: 'Розгляньте вологостійке покриття.',
+        },
+        en: {
+          title: 'Mind the moisture in the kitchen',
+          text: 'The covering may get wet near the sink.',
+          suggestion: 'Consider a moisture resistant covering.',
+        },
+      },
+      tag: {
+        ok: { en: 'Moisture resistant', uk: 'Вологостійке' },
+        bad: { en: 'Keep it dry', uk: 'Не мочити' },
+      },
+      sortOrder: 2,
+    },
+    {
+      id: 'cr-floor-weight',
+      key: 'floor-covering-weight',
+      severity: 'HINT',
+      subject: { surface: 'FLOOR', categoryId: 'cat-floor' },
+      context: {},
+      requires: { attribute: 'maxWeightKgSqm', max: 40 },
+      message: {
+        uk: {
+          title: 'Велике навантаження на плиту',
+          text: 'Покриття важить понад 40 кг на квадратний метр.',
+          suggestion: 'Перевірте несучу здатність перекриття.',
+        },
+        en: {
+          title: 'Heavy load on the slab',
+          text: 'The covering weighs over 40 kg per square metre.',
+          suggestion: 'Check the load capacity of the slab.',
+        },
+      },
+      tag: {
+        ok: { en: 'Light covering', uk: 'Легке покриття' },
+        bad: { en: 'Heavy covering', uk: 'Важке покриття' },
+      },
+      sortOrder: 3,
+    },
+  ],
   roomTypes: [
     { id: 'rt-living', code: 'LIVING_ROOM' },
     { id: 'rt-bedroom', code: 'BEDROOM' },
@@ -215,6 +373,8 @@ const reference = {
       wastePercentOverride: null,
       heatedFloorCompatible: false,
       available: true,
+      thicknessMm: 8,
+      attributes: { moistureResistant: false, maxWeightKgSqm: 9 },
     },
     {
       id: 'p-tile',
@@ -225,6 +385,8 @@ const reference = {
       wastePercentOverride: 10,
       heatedFloorCompatible: true,
       available: true,
+      thicknessMm: 10,
+      attributes: { moistureResistant: true, maxWeightKgSqm: 45 },
     },
     {
       id: 'p-paint',
@@ -235,6 +397,8 @@ const reference = {
       wastePercentOverride: null,
       heatedFloorCompatible: true,
       available: true,
+      thicknessMm: 0.3,
+      attributes: { moistureResistant: true },
     },
     {
       id: 'p-ceiling-paint',
@@ -245,6 +409,8 @@ const reference = {
       wastePercentOverride: null,
       heatedFloorCompatible: true,
       available: true,
+      thicknessMm: 0.3,
+      attributes: { moistureResistant: true },
     },
     {
       id: 'p-laminate-premium',
@@ -255,6 +421,8 @@ const reference = {
       wastePercentOverride: null,
       heatedFloorCompatible: false,
       available: true,
+      thicknessMm: 12,
+      attributes: { moistureResistant: false, maxWeightKgSqm: 12 },
     },
     {
       id: 'p-paint-premium',
@@ -265,6 +433,8 @@ const reference = {
       wastePercentOverride: null,
       heatedFloorCompatible: true,
       available: true,
+      thicknessMm: 0.4,
+      attributes: { moistureResistant: true },
     },
   ],
   packageItems: [
