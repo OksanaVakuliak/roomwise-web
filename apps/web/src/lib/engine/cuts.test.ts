@@ -155,6 +155,30 @@ describe('cutsKopecks', () => {
     ).toBe(convertCentsToKopecks(1000, rate ?? '0'));
   });
 
+  it('splits linked lines exactly when a layer also takes a prep share', () => {
+    const linked = withLayers([700, 500], 'shared');
+    const [first, second] = linked.rooms.map(
+      (room) => room.constructions[0]?.layers[0] as CutLayerData,
+    );
+    if (!first || !second) {
+      throw new Error('layers missing');
+    }
+    first.sources = [
+      { lineId: 'shared' },
+      { lineId: 'prep', component: 'PREP' },
+    ];
+    second.sources = [{ lineId: 'prep', component: 'PREP' }];
+    const kopecks = cutsKopecks(
+      linked,
+      new Map([
+        ['shared', line(400, 16003)],
+        ['prep', { ...line(800, 32001), id: 'prep' }],
+      ]),
+      rate,
+    );
+    expect((kopecks.get(first) ?? 0) + (kopecks.get(second) ?? 0)).toBe(48004);
+  });
+
   it('falls back to the exchange rate when the source line is missing', () => {
     const missing = withLayers([1000], 'absent');
     const kopecks = cutsKopecks(missing, new Map(), rate);

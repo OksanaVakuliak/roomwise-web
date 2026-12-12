@@ -58,45 +58,95 @@ function shareKopecks(cents: readonly number[], target: number): number[] {
   return result;
 }
 
+function linkedLines(layers: readonly CutLayerData[]): Map<string, string> {
+  const parent = new Map<string, string>();
+  const find = (id: string): string => {
+    const next = parent.get(id) ?? id;
+    if (next === id) {
+      return id;
+    }
+    const root = find(next);
+    parent.set(id, root);
+    return root;
+  };
+  for (const layer of layers) {
+    const [first, ...rest] = layer.sources.map((source) => source.lineId);
+    if (first === undefined) {
+      continue;
+    }
+    parent.set(find(first), find(first));
+    for (const id of rest) {
+      parent.set(find(id), find(first));
+    }
+  }
+  return new Map([...parent.keys()].map((id) => [id, find(id)]));
+}
+
+function groupKopecks(
+  lineIds: ReadonlySet<string>,
+  lines: ReadonlyMap<string, EstimateLine>,
+): { cents: number; kopecks: number } | null {
+  let cents = 0;
+  let kopecks = 0;
+  for (const id of lineIds) {
+    const line = lines.get(id);
+    if (!line || line.amountUahKopecks === null) {
+      return null;
+    }
+    cents += line.amountCents;
+    kopecks += line.amountUahKopecks;
+  }
+  return { cents, kopecks };
+}
+
 export function cutsKopecks(
   cuts: Cuts,
   lines: ReadonlyMap<string, EstimateLine>,
   rate: string | null,
 ): Map<CutLayerData, number | null> {
   const result = new Map<CutLayerData, number | null>();
-  const groups = new Map<string, CutLayerData[]>();
+  const priced: CutLayerData[] = [];
   for (const room of cuts.rooms) {
     for (const construction of room.constructions) {
       for (const layer of construction.layers) {
-        const lineId = layer.sources[0]?.lineId;
         if (layer.amountCents === null) {
           result.set(layer, null);
-        } else if (lineId === undefined) {
+        } else if (layer.sources.length === 0) {
           result.set(layer, fallbackKopecks(layer.amountCents, rate));
         } else {
-          groups.set(lineId, [...(groups.get(lineId) ?? []), layer]);
+          priced.push(layer);
         }
       }
     }
   }
-  for (const [lineId, layers] of groups) {
+  const roots = linkedLines(priced);
+  const groups = new Map<
+    string,
+    { layers: CutLayerData[]; lineIds: Set<string> }
+  >();
+  for (const layer of priced) {
+    const root = roots.get(layer.sources[0]?.lineId ?? '') ?? '';
+    const group = groups.get(root) ?? {
+      layers: [],
+      lineIds: new Set<string>(),
+    };
+    group.layers.push(layer);
+    for (const source of layer.sources) {
+      group.lineIds.add(source.lineId);
+    }
+    groups.set(root, group);
+  }
+  for (const { layers, lineIds } of groups.values()) {
     const cents = layers.map((layer) => layer.amountCents ?? 0);
-    const line = lines.get(lineId);
-    if (!line || line.amountUahKopecks === null) {
-      layers.forEach((layer, index) =>
-        result.set(layer, fallbackKopecks(cents[index] ?? 0, rate)),
-      );
-      continue;
-    }
+    const total = groupKopecks(lineIds, lines);
     const groupCents = cents.reduce((sum, value) => sum + value, 0);
-    if (groupCents !== line.amountCents) {
+    if (total === null || total.cents !== groupCents) {
       layers.forEach((layer, index) =>
         result.set(layer, fallbackKopecks(cents[index] ?? 0, rate)),
       );
       continue;
     }
-    const target = line.amountUahKopecks;
-    const shares = shareKopecks(cents, target);
+    const shares = shareKopecks(cents, total.kopecks);
     layers.forEach((layer, index) => result.set(layer, shares[index] ?? 0));
   }
   return result;
