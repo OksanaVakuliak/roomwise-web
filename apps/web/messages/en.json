@@ -1221,7 +1221,9 @@
     "included": "Included",
     "notesLabel": "Notes",
     "warning": "Warning",
-    "error": "Error"
+    "error": "Error",
+    "risk": "Risk",
+    "risksLabel": "Construction risks"
   },
   "ResultStep": {
     "emptyEstimate": "Add at least one work to save the estimate or send a request.",
