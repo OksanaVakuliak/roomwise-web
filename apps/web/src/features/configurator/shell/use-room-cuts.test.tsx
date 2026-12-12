@@ -1,9 +1,10 @@
 import { act } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectProduct } from '@/lib/draft/selections';
 import { runCuts } from '@/lib/engine/cuts';
 import { clearEstimateCache, runEstimate } from '@/lib/engine/run-estimate';
 import { moneyMinor } from '@/lib/format';
+import { captureException } from '@/lib/monitoring/client';
 import { useDraft } from '@/stores/draft';
 import { resetExchangeRate } from '@/stores/exchange-rate';
 import { usePricingData } from '@/stores/pricing-data';
@@ -12,6 +13,24 @@ import { makeInteriorDraft } from '@/test/fixtures/draft';
 import { setLoadedRate } from '@/test/fixtures/exchange-rate';
 import { renderWithProviders } from '@/test/render-with-providers';
 import { type RoomCutsState, useRoomCuts } from './use-room-pricing';
+
+const swapControl = vi.hoisted(() => ({ fail: false }));
+
+vi.mock('@/lib/draft/selections', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/lib/draft/selections')>();
+  return {
+    ...actual,
+    selectProduct: (...args: Parameters<typeof actual.selectProduct>) => {
+      if (swapControl.fail) {
+        throw new Error('swap failed');
+      }
+      return actual.selectProduct(...args);
+    },
+  };
+});
+
+vi.mock('@/lib/monitoring/client', () => ({ captureException: vi.fn() }));
 
 const bathroomId = '00000000-0000-4000-8000-000000000302';
 
@@ -85,6 +104,8 @@ describe('useRoomCuts formatDelta', () => {
   beforeEach(() => {
     resetExchangeRate();
     clearEstimateCache();
+    swapControl.fail = false;
+    vi.mocked(captureException).mockClear();
   });
 
   it('shows the difference of the UAH totals when the currency is UAH', async () => {
@@ -124,5 +145,16 @@ describe('useRoomCuts formatDelta', () => {
     expect(state.formatDelta(categoryIds.floor, replacement)).toBe(
       `${sign}${moneyMinor(Math.abs(replacement.deltaCents), 'USD', 'en')}`,
     );
+  });
+
+  it('falls back to the converted delta when the swapped estimate fails', async () => {
+    const draft = seedHeatedDraft();
+    setLoadedRate();
+    const state = await readyState('UAH');
+    const { replacement } = replacementOf(draft);
+    swapControl.fail = true;
+
+    expect(state.formatDelta(categoryIds.floor, replacement)).toMatch(/^[+−]/);
+    expect(captureException).toHaveBeenCalledWith(expect.any(Error));
   });
 });
