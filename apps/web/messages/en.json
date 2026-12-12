@@ -961,6 +961,34 @@
     "additionalTitle": "Additional services",
     "roomFallback": "Room"
   },
+  "Cut": {
+    "title": "Floor section",
+    "note": "thicknesses exaggerated",
+    "layersLabel": "Floor layers",
+    "shareLayersLabel": "Floor layers, {share}% of the area",
+    "share": "{share}% of the area",
+    "total": "{mm} mm to the slab",
+    "totalAtLeast": "at least {mm} mm to the slab",
+    "layerName": "{name}, {mm} mm",
+    "thicknessUnknown": "thickness not specified",
+    "priceIncluded": "in base",
+    "priceUnknown": "not priced",
+    "revisionLabel": "Revision {number}",
+    "loading": "Loading the section",
+    "empty": "Choose a floor covering in the specification to see the layers.",
+    "status": {
+      "included": "Already included",
+      "new": "New layer",
+      "problem": "Problem layer",
+      "existing": "Already there"
+    },
+    "statusNote": {
+      "included": "included in the base works",
+      "new": "new layer",
+      "problem": "needs attention",
+      "existing": "already there, not counted"
+    }
+  },
   "HeatedFloorNote": {
     "text": "Heated floor is on",
     "link": "Change in Engineering"

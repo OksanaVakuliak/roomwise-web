@@ -1,7 +1,12 @@
 .root {
   position: relative;
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: var(--block) var(--leader) minmax(0, 1fr) max-content;
+  grid-template-columns:
+    min(var(--block), var(--cut-block-share))
+    var(--leader)
+    minmax(0, 1fr)
+    max-content;
   align-items: center;
   min-height: var(--h);
 }
@@ -142,4 +147,17 @@
 
 .cloud path {
   stroke-width: var(--stroke-1-7);
+}
+
+@container (max-width: 15rem) {
+  .label {
+    grid-column: 3 / -1;
+  }
+
+  .price {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-block: var(--space-4);
+    white-space: normal;
+  }
 }

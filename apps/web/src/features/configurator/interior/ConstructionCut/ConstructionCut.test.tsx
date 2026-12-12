@@ -1,0 +1,245 @@
+import type { Cuts } from '@roomwise/calc-engine';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { clearEstimateCache } from '@/lib/engine/run-estimate';
+import { useDraft } from '@/stores/draft';
+import { resetExchangeRate } from '@/stores/exchange-rate';
+import { categoryIds, productIds } from '@/test/fixtures/catalog';
+import { makeInteriorDraft } from '@/test/fixtures/draft';
+import { setLoadedRate } from '@/test/fixtures/exchange-rate';
+import { makePricingData } from '@/test/fixtures/pricing-data';
+import {
+  forEachLocale,
+  forEachTheme,
+  renderWithProviders,
+} from '@/test/render-with-providers';
+import en from '../../../../../messages/en.json';
+import uk from '../../../../../messages/uk.json';
+import { ConstructionCut } from './ConstructionCut';
+
+const runCutsControl = vi.hoisted(() => ({
+  fail: false,
+  transform: null as ((cuts: Cuts) => Cuts) | null,
+}));
+
+vi.mock('@/lib/engine/cuts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/engine/cuts')>();
+  return {
+    ...actual,
+    runCuts: (...args: Parameters<typeof actual.runCuts>) => {
+      if (runCutsControl.fail) {
+        throw new Error('cuts failed');
+      }
+      const result = actual.runCuts(...args);
+      return result && runCutsControl.transform
+        ? runCutsControl.transform(result)
+        : result;
+    },
+  };
+});
+
+const monitoring = vi.hoisted(() => ({ captureException: vi.fn() }));
+vi.mock('@/lib/monitoring/client', () => monitoring);
+
+const catalogs = { en, uk };
+const livingId = '00000000-0000-4000-8000-000000000301';
+
+function seedDraft(floorProductId: string | null = productIds.laminate) {
+  const draft = makeInteriorDraft();
+  useDraft.setState({
+    ...draft,
+    revision: 1,
+    rooms: draft.rooms.map((room) =>
+      room.clientId === livingId
+        ? {
+            ...room,
+            selections: {
+              ...room.selections,
+              [categoryIds.floor]: {
+                productId: floorProductId,
+                disabled: false,
+                source: 'style' as const,
+              },
+            },
+          }
+        : room,
+    ),
+  });
+}
+
+function renderCut(options: Parameters<typeof renderWithProviders>[1] = {}) {
+  return renderWithProviders(
+    <ConstructionCut roomClientId={livingId} size="mobile" />,
+    options,
+  );
+}
+
+describe('ConstructionCut', () => {
+  beforeEach(() => {
+    runCutsControl.fail = false;
+    runCutsControl.transform = null;
+    resetExchangeRate();
+    clearEstimateCache();
+    seedDraft();
+  });
+
+  it.each(forEachLocale)(
+    'shows the heading, note, layers and total thickness in %s',
+    (locale) => {
+      renderCut({ locale });
+      const text = catalogs[locale].Cut;
+
+      expect(
+        screen.getByRole('heading', { name: text.title }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(text.note)).toBeInTheDocument();
+      const layers = within(
+        screen.getByRole('list', { name: text.layersLabel }),
+      ).getAllByRole('listitem');
+      expect(layers.length).toBeGreaterThan(2);
+      expect(layers[0]).toHaveTextContent(text.statusNote.new);
+      expect(layers[0]).toHaveTextContent(
+        text.layerName.replace('{name}', '').replace('{mm}', '8'),
+      );
+      expect(layers.at(-1)).toHaveTextContent(text.statusNote.existing);
+      expect(layers.at(-1)).not.toHaveTextContent(/\$|₴|грн|UAH/);
+      expect(
+        screen.getByText(text.total.replace('{mm}', '260')),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('prices new layers in the chosen currency', () => {
+    renderCut({ currency: 'USD' });
+    const [first] = within(
+      screen.getByRole('list', { name: en.Cut.layersLabel }),
+    ).getAllByRole('listitem');
+
+    expect(first).toHaveTextContent('$');
+  });
+
+  it('shows UAH amounts when the currency is UAH', () => {
+    setLoadedRate();
+    renderCut({ currency: 'UAH' });
+    const [first] = within(
+      screen.getByRole('list', { name: en.Cut.layersLabel }),
+    ).getAllByRole('listitem');
+
+    expect(first).toHaveTextContent(/₴|UAH/);
+  });
+
+  it('marks a layer without thickness as not specified', () => {
+    const data = makePricingData();
+    renderCut({
+      pricing: {
+        ...data,
+        products: data.products.map((product) =>
+          product.id === productIds.laminate
+            ? { ...product, thicknessMm: null }
+            : product,
+        ),
+      } as typeof data,
+    });
+
+    expect(
+      screen.getByText(new RegExp(en.Cut.thicknessUnknown)),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^at least \d+(\.\d+)? mm to the slab$/),
+    ).toBeInTheDocument();
+  });
+
+  function mapFloor(
+    change: (
+      construction: Cuts['rooms'][number]['constructions'][number],
+    ) => Cuts['rooms'][number]['constructions'],
+  ) {
+    runCutsControl.transform = (cuts) => ({
+      rooms: cuts.rooms.map((room) => ({
+        ...room,
+        constructions: room.constructions.flatMap((construction) =>
+          construction.surface === 'FLOOR'
+            ? change(construction)
+            : [construction],
+        ),
+      })),
+    });
+  }
+
+  it('labels a new layer the engine could not price as not priced', () => {
+    mapFloor((construction) => [
+      {
+        ...construction,
+        layers: construction.layers.map((layer, index) =>
+          index === 0 ? { ...layer, amountCents: null } : layer,
+        ),
+      },
+    ]);
+    renderCut({ locale: 'en' });
+    const [first] = within(
+      screen.getByRole('list', { name: en.Cut.layersLabel }),
+    ).getAllByRole('listitem');
+    expect(first).toHaveTextContent(en.Cut.priceUnknown);
+    expect(first).not.toHaveTextContent(en.Cut.priceIncluded);
+  });
+
+  it('hides floor categories with nothing chosen when another one is chosen', () => {
+    mapFloor((construction) => [
+      construction,
+      { ...construction, categoryId: 'cat-floor-extra', productId: null },
+    ]);
+    renderCut({ locale: 'en' });
+    expect(
+      screen.getAllByRole('list', { name: en.Cut.layersLabel }),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/% of the area/)).not.toBeInTheDocument();
+  });
+
+  it('shows a hint when no floor covering is chosen', () => {
+    seedDraft(null);
+    renderCut();
+
+    expect(screen.getByText(en.Cut.empty)).toBeInTheDocument();
+    expect(
+      screen.getByRole('list', { name: en.Cut.layersLabel }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows an error with a retry that recovers', async () => {
+    runCutsControl.fail = true;
+    monitoring.captureException.mockClear();
+    renderCut();
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(monitoring.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'cuts failed' }),
+    );
+    runCutsControl.fail = false;
+    runCutsControl.transform = null;
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: en.SystemStates.retry }),
+      );
+    });
+
+    expect(
+      await screen.findByRole('list', { name: en.Cut.layersLabel }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  describe('accessibility', () => {
+    it.each(
+      forEachLocale.flatMap(([locale]) =>
+        forEachTheme.map(([theme]) => [locale, theme] as const),
+      ),
+    )('has no violations in %s, %s theme', async (locale, theme) => {
+      const { container } = renderCut({ locale, theme });
+
+      expect(
+        await axe(container, { rules: { region: { enabled: false } } }),
+      ).toHaveNoViolations();
+    });
+  });
+});
