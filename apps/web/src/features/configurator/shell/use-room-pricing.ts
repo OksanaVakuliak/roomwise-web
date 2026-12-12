@@ -122,6 +122,7 @@ export type RoomCutsState =
       status: 'ready';
       room: Cuts['rooms'][number];
       formatLayer: (layer: CutLayerData) => string;
+      formatDelta: (cents: number) => string;
     };
 
 export function useRoomCuts(roomClientId: string): RoomCutsState {
@@ -176,6 +177,13 @@ export function useRoomCuts(roomClientId: string): RoomCutsState {
             currency,
             locale,
           ),
+        formatDelta: (cents) =>
+          `${cents < 0 ? '−' : '+'}${displayMoney(
+            Math.abs(cents),
+            rate === null ? null : convertCentsToKopecks(Math.abs(cents), rate),
+            currency,
+            locale,
+          )}`,
       };
     } catch (error) {
       return { status: 'error', error, attempt, retry };

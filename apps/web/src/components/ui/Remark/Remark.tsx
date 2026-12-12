@@ -11,6 +11,7 @@ export type RemarkProps = {
   text: ReactNode;
   suggestion: ReactNode;
   action?: ReactNode;
+  tone?: 'problem' | 'hint';
 };
 
 export function Remark({
@@ -21,9 +22,10 @@ export function Remark({
   text,
   suggestion,
   action,
+  tone = 'problem',
 }: RemarkProps) {
   return (
-    <div id={id} className={cx(styles.root, styles[size])}>
+    <div id={id} className={cx(styles.root, styles[size], styles[tone])}>
       <span className={styles.mark}>
         <RevisionMark number={number} size={size} />
       </span>

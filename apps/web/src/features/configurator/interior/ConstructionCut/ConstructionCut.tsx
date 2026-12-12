@@ -11,6 +11,8 @@ import {
   ThicknessDimension,
 } from '@/components/ui';
 import { useRoomCuts } from '../../shell/use-room-pricing';
+import { CutRemarks } from '../CutRemarks/CutRemarks';
+import { remarkDomId } from '../CutRemarks/remark-id';
 import {
   type CutConstructionView,
   type CutLayerView,
@@ -100,55 +102,83 @@ export function ConstructionCut({
   return (
     <section className={styles.root} aria-labelledby={headingId}>
       {header()}
-      {constructions.map((construction) => (
-        <div key={`${construction.categoryId}:${construction.productId}`}>
-          {single || construction.areaShare === null ? null : (
-            <SectionHeader
-              level={(headingLevel + 1) as 3 | 4}
+      {constructions.map((construction) => {
+        const idPrefix = `${headingId}-${construction.categoryId}`;
+        const remarkByLayer = new Map(
+          construction.remarks.map((remark) => [
+            remark.layerKey,
+            remark.number,
+          ]),
+        );
+        return (
+          <div key={`${construction.categoryId}:${construction.productId}`}>
+            {single || construction.areaShare === null ? null : (
+              <SectionHeader
+                level={(headingLevel + 1) as 3 | 4}
+                size={size}
+                title={t('share', { share: construction.areaShare })}
+              />
+            )}
+            <ThicknessDimension label={totalText(construction)} size={size}>
+              <CutLayers
+                label={
+                  single || construction.areaShare === null
+                    ? t('layersLabel')
+                    : t('shareLayersLabel', {
+                        share: construction.areaShare,
+                      })
+                }
+              >
+                {construction.layers.map((layer) => (
+                  <CutLayer
+                    key={layer.key}
+                    kind={layer.kind}
+                    kindLabel={t(`status.${layer.statusKey}`)}
+                    role={layer.role}
+                    position={layer.position}
+                    size={size}
+                    material={layer.material}
+                    thickness={layer.thickness}
+                    name={nameText(layer)}
+                    note={noteText(layer)}
+                    price={priceText(layer)}
+                    remarkId={
+                      remarkByLayer.has(layer.key)
+                        ? remarkDomId(
+                            idPrefix,
+                            remarkByLayer.get(layer.key) ?? 0,
+                          )
+                        : undefined
+                    }
+                    revision={
+                      layer.revision === null
+                        ? undefined
+                        : {
+                            number: layer.revision,
+                            label: t('revisionLabel', {
+                              number: layer.revision,
+                            }),
+                          }
+                    }
+                  />
+                ))}
+              </CutLayers>
+            </ThicknessDimension>
+            <CutRemarks
+              idPrefix={idPrefix}
+              roomClientId={roomClientId}
+              categoryId={construction.categoryId}
+              remarks={construction.remarks}
+              hints={construction.hints}
               size={size}
-              title={t('share', { share: construction.areaShare })}
+              formatDelta={state.formatDelta}
             />
-          )}
-          <ThicknessDimension label={totalText(construction)} size={size}>
-            <CutLayers
-              label={
-                single || construction.areaShare === null
-                  ? t('layersLabel')
-                  : t('shareLayersLabel', {
-                      share: construction.areaShare,
-                    })
-              }
-            >
-              {construction.layers.map((layer) => (
-                <CutLayer
-                  key={layer.key}
-                  kind={layer.kind}
-                  kindLabel={t(`status.${layer.statusKey}`)}
-                  role={layer.role}
-                  position={layer.position}
-                  size={size}
-                  material={layer.material}
-                  thickness={layer.thickness}
-                  name={nameText(layer)}
-                  note={noteText(layer)}
-                  price={priceText(layer)}
-                  revision={
-                    layer.revision === null
-                      ? undefined
-                      : {
-                          number: layer.revision,
-                          label: t('revisionLabel', { number: layer.revision }),
-                        }
-                  }
-                />
-              ))}
-            </CutLayers>
-          </ThicknessDimension>
-          {construction.productId === null ? (
-            <p className={styles.hint}>{t('empty')}</p>
-          ) : null}
-        </div>
-      ))}
+            {construction.productId === null ? (
+              <p className={styles.hint}>{t('empty')}</p>
+            ) : null}
+          </div>
+        );
+      })}
     </section>
   );
 

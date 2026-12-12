@@ -989,6 +989,11 @@
       "existing": "already there, not counted"
     }
   },
+  "CutRemarks": {
+    "label": "Cut remarks",
+    "hintsLabel": "Cut hints",
+    "replace": "Replace with {name} {delta}"
+  },
   "HeatedFloorNote": {
     "text": "Heated floor is on",
     "link": "Change in Engineering"
