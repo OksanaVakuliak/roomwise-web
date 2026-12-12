@@ -962,7 +962,7 @@
     "roomFallback": "Приміщення"
   },
   "Cut": {
-    "title": "Розріз А–А, підлога",
+    "title": "Розріз підлоги",
     "note": "товщини збільшено",
     "layersLabel": "Шари підлоги",
     "shareLayersLabel": "Шари підлоги, {share} % площі",
@@ -1013,7 +1013,6 @@
     "descriptionNoArea": "{name}, {length} × {width}, висота {height}",
     "keys": "Клавіші",
     "keysHint": "Стрілки обертають кімнату, + і − наближають і віддаляють.",
-    "sectionLetter": "А",
     "fallbackDescription": "{name} {length} на {width}, висота {height}",
     "fallback": {
       "unsupported": "Ваш пристрій не показує 3D, тому тут схема кімнати.",

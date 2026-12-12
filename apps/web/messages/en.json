@@ -962,7 +962,7 @@
     "roomFallback": "Room"
   },
   "Cut": {
-    "title": "Section A–A, floor",
+    "title": "Floor section",
     "note": "thicknesses exaggerated",
     "layersLabel": "Floor layers",
     "shareLayersLabel": "Floor layers, {share}% of the area",
@@ -1013,7 +1013,6 @@
     "descriptionNoArea": "{name}, {length} × {width}, height {height}",
     "keys": "Keys",
     "keysHint": "Arrow keys rotate the room, + and − zoom in and out.",
-    "sectionLetter": "A",
     "fallbackDescription": "{name} {length} by {width}, height {height}",
     "fallback": {
       "unsupported": "Your device can't show 3D, so here's a room diagram.",
