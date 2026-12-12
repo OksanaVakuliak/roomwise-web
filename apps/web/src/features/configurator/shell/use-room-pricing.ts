@@ -8,6 +8,7 @@ import {
 } from '@roomwise/calc-engine';
 import { type Locale, useLocale } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { selectProduct } from '@/lib/draft/selections';
 import { type CardCostContext, cardCostContext } from '@/lib/engine/card-cost';
 import { type CutLayerData, cutsKopecks, runCuts } from '@/lib/engine/cuts';
 import { partKopecks } from '@/lib/engine/part-kopecks';
@@ -122,7 +123,10 @@ export type RoomCutsState =
       status: 'ready';
       room: Cuts['rooms'][number];
       formatLayer: (layer: CutLayerData) => string;
+      formatDelta: (categoryId: string, replacement: CutReplacement) => string;
     };
+
+export type CutReplacement = { productId: string; deltaCents: number };
 
 export function useRoomCuts(roomClientId: string): RoomCutsState {
   const locale: Locale = useLocale();
@@ -158,6 +162,7 @@ export function useRoomCuts(roomClientId: string): RoomCutsState {
       }
       const { estimate } = runEstimate(input);
       const rate = pricing.exchangeRate?.rate ?? null;
+      const deltas = new Map<string, string>();
       const kopecks = cutsKopecks(
         result,
         new Map((estimate?.lines ?? []).map((line) => [line.id, line])),
@@ -176,6 +181,46 @@ export function useRoomCuts(roomClientId: string): RoomCutsState {
             currency,
             locale,
           ),
+        formatDelta: (categoryId, { productId, deltaCents }) => {
+          const key = `${categoryId}:${productId}`;
+          const known = deltas.get(key);
+          if (known !== undefined) {
+            return known;
+          }
+          let cents = deltaCents;
+          let kopecks: number | null =
+            rate === null
+              ? null
+              : Math.sign(deltaCents) *
+                convertCentsToKopecks(Math.abs(deltaCents), rate);
+          try {
+            const swapped = runEstimate({
+              ...input,
+              draft: selectProduct(draft, roomClientId, categoryId, productId),
+              draftRevision: revision + 1,
+            }).estimate;
+            if (estimate && swapped) {
+              cents = swapped.totals.usdCents - estimate.totals.usdCents;
+              kopecks =
+                estimate.totals.uahKopecks === null ||
+                swapped.totals.uahKopecks === null
+                  ? null
+                  : swapped.totals.uahKopecks - estimate.totals.uahKopecks;
+            }
+          } catch (error) {
+            captureException(error);
+          }
+          const shown =
+            currency === 'UAH' && kopecks !== null ? kopecks : cents;
+          const text = `${shown < 0 ? '−' : '+'}${displayMoney(
+            Math.abs(cents),
+            kopecks === null ? null : Math.abs(kopecks),
+            currency,
+            locale,
+          )}`;
+          deltas.set(key, text);
+          return text;
+        },
       };
     } catch (error) {
       return { status: 'error', error, attempt, retry };

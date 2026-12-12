@@ -23,6 +23,15 @@ describe('Remark', () => {
     expect(screen.getByRole('button', { name: 'Replace' })).toBeInTheDocument();
   });
 
+  it('marks a hint tone differently from a problem', () => {
+    const { container, rerender } = render(<Remark {...props} />);
+    const problemClass = (container.firstChild as HTMLElement).className;
+    rerender(<Remark {...props} tone="hint" />);
+    expect((container.firstChild as HTMLElement).className).not.toBe(
+      problemClass,
+    );
+  });
+
   it('hides the mark number from assistive tech because the title carries it', () => {
     render(<Remark {...props} />);
     expect(screen.getByText('1')).toHaveAttribute('aria-hidden', 'true');

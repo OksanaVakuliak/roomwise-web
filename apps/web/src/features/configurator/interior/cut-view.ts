@@ -1,4 +1,4 @@
-import type { Cuts } from '@roomwise/calc-engine';
+import type { CutHint, Cuts, Remark } from '@roomwise/calc-engine';
 import type {
   CutLayerKind,
   CutLayerRole,
@@ -35,6 +35,8 @@ export type CutConstructionView = {
   totalThicknessMm: number;
   thicknessKnown: boolean;
   layers: CutLayerView[];
+  remarks: Remark[];
+  hints: CutHint[];
 };
 
 export type CutViewOptions = {
@@ -104,5 +106,7 @@ export function toCutConstructions(
       layers: construction.layers.map((layer, index) =>
         toLayerView(layer, index, options),
       ),
+      remarks: construction.remarks,
+      hints: construction.hints,
     }));
 }

@@ -59,12 +59,20 @@ export type EstimateFlatSectionModel = {
   lines: readonly EstimateLineModel[];
 };
 
+export type EstimateRisk = {
+  roomClientId: string;
+  number: number;
+  ruleId: string;
+  title: string;
+};
+
 export type EstimateRoomModel = {
   roomClientId: string;
   name: string;
   subtotal: Money | null;
   lines: readonly EstimateLineModel[];
   warnings: readonly EstimateMessage[];
+  risks: readonly EstimateRisk[];
 };
 
 export type EstimateMaterialsModel = {
@@ -103,6 +111,7 @@ export type BuildEstimateModelInput = {
   catalog: EstimateCatalog;
   blockedLineIds?: ReadonlySet<string>;
   optionRoomIds?: ReadonlyMap<string, readonly string[]>;
+  risks?: readonly EstimateRisk[];
 };
 
 export function toEstimateRooms(
@@ -312,6 +321,7 @@ function roomModelOf(
   catalog: EstimateCatalog,
   rate: string | null,
   warnings: readonly EstimateMessage[] = [],
+  risks: readonly EstimateRisk[] = [],
 ): EstimateRoomModel | null {
   const disabledIds = new Set(input?.disabledCategoryIds);
   const lines = rawLines.map((line) =>
@@ -340,6 +350,7 @@ function roomModelOf(
     subtotal: subtotalOf(lines),
     lines,
     warnings,
+    risks,
   };
 }
 
@@ -349,6 +360,7 @@ export function buildEstimateModel({
   catalog,
   blockedLineIds,
   optionRoomIds = new Map(),
+  risks = [],
 }: BuildEstimateModelInput): EstimateModel {
   const grouped = groupLines(
     estimate,
@@ -377,6 +389,7 @@ export function buildEstimateModel({
       catalog,
       rate,
       roomWarningsOf(estimate, roomClientId),
+      risks.filter((risk) => risk.roomClientId === roomClientId),
     );
     if (model) {
       roomModels.push(model);

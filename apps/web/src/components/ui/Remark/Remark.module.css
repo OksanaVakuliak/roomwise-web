@@ -68,3 +68,7 @@
   grid-column: 2;
   min-width: 0;
 }
+
+.hint .text b {
+  color: var(--pencil);
+}

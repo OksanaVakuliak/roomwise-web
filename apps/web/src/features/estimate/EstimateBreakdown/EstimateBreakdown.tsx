@@ -108,6 +108,19 @@ export function EstimateBreakdown({
               >
                 {lineList(room.lines, roomNumbers[index] ?? 0)}
                 <LineWarnings warnings={room.warnings} />
+                {room.risks.length > 0 ? (
+                  <ul className={styles.risks} aria-label={t('risksLabel')}>
+                    {room.risks.map((risk) => (
+                      <li key={risk.ruleId} className={styles.risk}>
+                        <span className={styles.mark} aria-hidden="true">
+                          !
+                        </span>
+                        <span className={styles.kind}>{t('risk')}</span>
+                        {risk.title}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </SectionBlock>
             ))}
             {materials.balcony ? (

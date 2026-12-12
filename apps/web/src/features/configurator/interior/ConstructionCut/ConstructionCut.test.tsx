@@ -206,6 +206,46 @@ describe('ConstructionCut', () => {
     ).toBeInTheDocument();
   });
 
+  it('links a problem layer to its remark', () => {
+    mapFloor((construction) => {
+      const layer = construction.layers[1];
+      return [
+        {
+          ...construction,
+          layers: construction.layers.map((item, index) =>
+            index === 1 ? { ...item, status: 'PROBLEM', revision: 1 } : item,
+          ),
+          remarks: [
+            {
+              number: 1,
+              layerKey: layer?.key ?? '',
+              ruleIds: ['rule-x'],
+              severity: 'PROBLEM',
+              messages: [
+                {
+                  uk: { title: 'Н', text: 'Т', suggestion: 'П' },
+                  en: {
+                    title: 'Note 1.',
+                    text: 'Bad pair.',
+                    suggestion: 'Pick another.',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ];
+    });
+    renderCut({ locale: 'en' });
+    const layer = within(
+      screen.getByRole('list', { name: en.Cut.layersLabel }),
+    ).getAllByRole('listitem')[1];
+    const remarkId = layer?.getAttribute('aria-describedby') ?? '';
+
+    expect(remarkId).not.toBe('');
+    expect(document.getElementById(remarkId)).toHaveTextContent('Bad pair.');
+  });
+
   it('shows an error with a retry that recovers', async () => {
     runCutsControl.fail = true;
     monitoring.captureException.mockClear();
