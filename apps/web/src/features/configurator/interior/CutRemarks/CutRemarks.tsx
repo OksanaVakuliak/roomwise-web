@@ -7,6 +7,7 @@ import { Button, Remark } from '@/components/ui';
 import { useCategoryProducts } from '@/lib/api/catalog';
 import { cx } from '@/lib/cx';
 import { useDraft } from '@/stores/draft';
+import type { CutReplacement } from '../../shell/use-room-pricing';
 import styles from './CutRemarks.module.css';
 import { remarkDomId } from './remark-id';
 
@@ -17,7 +18,7 @@ export type CutRemarksProps = {
   remarks: readonly RemarkData[];
   hints: readonly CutHint[];
   size: 'mobile' | 'desktop';
-  formatDelta: (cents: number) => string;
+  formatDelta: (categoryId: string, replacement: CutReplacement) => string;
 };
 
 type ReplaceActionProps = {
@@ -81,7 +82,7 @@ export function CutRemarks({
         categoryId={categoryId}
         productId={replacement.productId}
         name={name}
-        delta={formatDelta(replacement.deltaCents)}
+        delta={formatDelta(categoryId, replacement)}
       />
     );
   }

@@ -15,6 +15,23 @@ import { ProductShowcase } from './ProductShowcase';
 
 vi.mock('@/lib/api/client', () => ({ api: { GET: vi.fn() } }));
 
+const monitoring = vi.hoisted(() => ({ captureException: vi.fn() }));
+vi.mock('@/lib/monitoring/client', () => monitoring);
+
+const tagsControl = vi.hoisted(() => ({ fail: false }));
+vi.mock('@roomwise/calc-engine', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@roomwise/calc-engine')>();
+  return {
+    ...actual,
+    cardTags: (...args: Parameters<typeof actual.cardTags>) => {
+      if (tagsControl.fail) {
+        throw new Error('tags failed');
+      }
+      return actual.cardTags(...args);
+    },
+  };
+});
+
 const rules = makePricingData().compatibilityRules ?? [];
 const tagOf = (id: string, locale: 'en' | 'uk') => {
   const tag = rules.find((rule) => rule.id === id)?.tag;
@@ -71,6 +88,8 @@ describe('ProductShowcase compatibility tags', () => {
     clearCardCostCache();
     resetWarmup();
     vi.mocked(api.GET).mockReset();
+    tagsControl.fail = false;
+    monitoring.captureException.mockClear();
   });
 
   it.each(['en', 'uk'] as const)(
@@ -105,5 +124,18 @@ describe('ProductShowcase compatibility tags', () => {
 
     expect(slot).not.toHaveTextContent(heated.bad);
     expect(slot).not.toHaveTextContent(heated.ok);
+  });
+
+  it('keeps the cards without tags and reports the error when tagging fails', async () => {
+    tagsControl.fail = true;
+    const slot = await renderShowcase(heatedBathroom());
+    const heated = tagOf('cr-heated-floor', 'en');
+
+    expect(cardNamed(slot, 'Oak Natural Laminate')).toBeInTheDocument();
+    expect(slot).not.toHaveTextContent(heated.bad);
+    expect(slot).not.toHaveTextContent(heated.ok);
+    expect(monitoring.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'tags failed' }),
+    );
   });
 });

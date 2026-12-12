@@ -19,6 +19,7 @@ import { ApiRequestError } from '@/lib/api/request-error';
 import type { DraftRoom } from '@/lib/draft/schema';
 import { productCardLine } from '@/lib/engine/card-cost';
 import { runEstimate } from '@/lib/engine/run-estimate';
+import { captureException } from '@/lib/monitoring/client';
 import { useDraft, useDraftValue } from '@/stores/draft';
 import { usePricingData } from '@/stores/pricing-data';
 import type { RoomPricing } from '../../shell/use-room-pricing';
@@ -226,21 +227,27 @@ export function ProductShowcase({
     if (pricing === null || pricingVersion === null) {
       return NO_TAGS;
     }
-    const { configuration } = runEstimate({
-      draft,
-      draftRevision: revision,
-      pricing: pricing.pricing,
-      pricingVersion,
-      currency: 'UAH',
-    });
-    if (configuration === null) {
+    let byProduct: Record<string, CardTag[]>;
+    try {
+      const { configuration } = runEstimate({
+        draft,
+        draftRevision: revision,
+        pricing: pricing.pricing,
+        pricingVersion,
+        currency: 'UAH',
+      });
+      if (configuration === null) {
+        return NO_TAGS;
+      }
+      byProduct = cardTags(
+        { categoryId: category.id, roomClientId: room.clientId },
+        configuration,
+        pricing.pricing,
+      );
+    } catch (error) {
+      captureException(error);
       return NO_TAGS;
     }
-    const byProduct = cardTags(
-      { categoryId: category.id, roomClientId: room.clientId },
-      configuration,
-      pricing.pricing,
-    );
     const labels = new Map<string, CardTagLabel>();
     for (const [productId, productTags] of Object.entries(byProduct)) {
       const picked = pickTag(productTags, pricing, locale);

@@ -50,8 +50,11 @@ const neutral: CutHint = {
   },
 };
 
-function formatDelta(cents: number) {
-  return `+$${(cents / 100).toFixed(2)}`;
+function formatDelta(
+  _categoryId: string,
+  { deltaCents }: { deltaCents: number },
+) {
+  return `+$${(deltaCents / 100).toFixed(2)}`;
 }
 
 function renderRemarks(
@@ -108,7 +111,9 @@ describe('CutRemarks', () => {
 
   it('replaces the covering from the button', async () => {
     renderRemarks([problem], [], { locale: 'en' });
-    const delta = formatDelta(problem.replacement?.deltaCents ?? 0);
+    const delta = formatDelta('', {
+      deltaCents: problem.replacement?.deltaCents ?? 0,
+    });
     const button = await screen.findByRole('button', {
       name: en.CutRemarks.replace
         .replace('{name}', 'Stone Grey Porcelain Tile')

@@ -1,0 +1,128 @@
+import { act } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { selectProduct } from '@/lib/draft/selections';
+import { runCuts } from '@/lib/engine/cuts';
+import { clearEstimateCache, runEstimate } from '@/lib/engine/run-estimate';
+import { moneyMinor } from '@/lib/format';
+import { useDraft } from '@/stores/draft';
+import { resetExchangeRate } from '@/stores/exchange-rate';
+import { usePricingData } from '@/stores/pricing-data';
+import { categoryIds, productIds } from '@/test/fixtures/catalog';
+import { makeInteriorDraft } from '@/test/fixtures/draft';
+import { setLoadedRate } from '@/test/fixtures/exchange-rate';
+import { renderWithProviders } from '@/test/render-with-providers';
+import { type RoomCutsState, useRoomCuts } from './use-room-pricing';
+
+const bathroomId = '00000000-0000-4000-8000-000000000302';
+
+function seedHeatedDraft() {
+  const draft = makeInteriorDraft();
+  const heated = {
+    ...draft,
+    revision: 1,
+    rooms: draft.rooms.map((room) =>
+      room.clientId === bathroomId
+        ? {
+            ...room,
+            heatedFloor: true,
+            selections: {
+              ...room.selections,
+              [categoryIds.floor]: {
+                productId: productIds.laminate,
+                disabled: false,
+                source: 'style' as const,
+              },
+            },
+          }
+        : room,
+    ),
+  };
+  useDraft.setState(heated);
+  return heated;
+}
+
+const captured = { state: { status: 'loading' } as RoomCutsState };
+
+function Probe() {
+  captured.state = useRoomCuts(bathroomId);
+  return null;
+}
+
+async function readyState(currency: 'USD' | 'UAH') {
+  await act(async () => {
+    renderWithProviders(<Probe />, { currency });
+  });
+  const { state } = captured;
+  if (state.status !== 'ready') {
+    throw new Error(`Cuts are ${state.status}`);
+  }
+  return state;
+}
+
+function replacementOf(draft: ReturnType<typeof seedHeatedDraft>) {
+  const { data, version } = usePricingData.getState();
+  if (data === null || version === null) {
+    throw new Error('No pricing data');
+  }
+  const input = {
+    draft,
+    draftRevision: draft.revision,
+    pricing: data,
+    pricingVersion: version,
+    currency: 'UAH' as const,
+  };
+  const replacement = runCuts(input)
+    ?.rooms.find((room) => room.roomClientId === bathroomId)
+    ?.constructions.flatMap((construction) => construction.remarks)
+    .find((remark) => remark.replacement)?.replacement;
+  if (!replacement) {
+    throw new Error('Fixture has no replacement');
+  }
+  return { replacement, input };
+}
+
+describe('useRoomCuts formatDelta', () => {
+  beforeEach(() => {
+    resetExchangeRate();
+    clearEstimateCache();
+  });
+
+  it('shows the difference of the UAH totals when the currency is UAH', async () => {
+    const draft = seedHeatedDraft();
+    setLoadedRate();
+    const state = await readyState('UAH');
+    const { replacement, input } = replacementOf(draft);
+    const before = runEstimate(input).estimate?.totals.uahKopecks ?? 0;
+    const after =
+      runEstimate({
+        ...input,
+        draft: selectProduct(
+          draft,
+          bathroomId,
+          categoryIds.floor,
+          replacement.productId,
+        ),
+        draftRevision: draft.revision + 1,
+      }).estimate?.totals.uahKopecks ?? 0;
+    const kopecks = after - before;
+    const expected = `${kopecks < 0 ? '−' : '+'}${moneyMinor(
+      Math.abs(kopecks),
+      'UAH',
+      'en',
+    )}`;
+
+    expect(state.formatDelta(categoryIds.floor, replacement)).toBe(expected);
+    expect(state.formatDelta(categoryIds.floor, replacement)).toBe(expected);
+  });
+
+  it('shows the USD delta with its sign when the currency is USD', async () => {
+    const draft = seedHeatedDraft();
+    const state = await readyState('USD');
+    const { replacement } = replacementOf(draft);
+    const sign = replacement.deltaCents < 0 ? '−' : '+';
+
+    expect(state.formatDelta(categoryIds.floor, replacement)).toBe(
+      `${sign}${moneyMinor(Math.abs(replacement.deltaCents), 'USD', 'en')}`,
+    );
+  });
+});

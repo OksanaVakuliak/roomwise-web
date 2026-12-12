@@ -111,10 +111,7 @@ export function EstimateBreakdown({
                 {room.risks.length > 0 ? (
                   <ul className={styles.risks} aria-label={t('risksLabel')}>
                     {room.risks.map((risk) => (
-                      <li
-                        key={`${risk.number}-${risk.ruleId}`}
-                        className={styles.risk}
-                      >
+                      <li key={risk.ruleId} className={styles.risk}>
                         <span className={styles.mark} aria-hidden="true">
                           !
                         </span>

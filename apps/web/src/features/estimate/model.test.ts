@@ -387,6 +387,33 @@ describe('construction risks', () => {
     expect(estimateRisks(makeCuts('laminate'), 'en')).toEqual([]);
   });
 
+  it('reports a rule once per room however many constructions fail it', () => {
+    const cuts = makeCuts('heatedLaminate');
+    const [room] = cuts.rooms;
+    const [construction] = room?.constructions ?? [];
+    if (!room || !construction) {
+      throw new Error('fixture has no construction');
+    }
+    const doubled = {
+      ...cuts,
+      rooms: [
+        { ...room, constructions: [construction, construction] },
+        { ...room, roomClientId: 'cuts-other', constructions: [construction] },
+      ],
+    };
+
+    const risks = estimateRisks(doubled, 'en');
+
+    expect(risks.map((risk) => risk.roomClientId)).toEqual([
+      'cuts-kitchen',
+      'cuts-other',
+    ]);
+    expect(risks.map((risk) => risk.ruleId)).toEqual([
+      'cr-heated-floor',
+      'cr-heated-floor',
+    ]);
+  });
+
   it('attaches risks to their room without changing any total', () => {
     const draft = makeInteriorDraft();
     const { estimate } = build(draft);
