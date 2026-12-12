@@ -1,5 +1,6 @@
 import {
   type Cuts,
+  convertCentsToKopecks,
   cuts,
   type EstimateLine,
   estimate,
@@ -137,18 +138,21 @@ describe('cutsKopecks', () => {
     expect(values).toEqual([960001, 640000]);
   });
 
-  it('scales by the line ratio when layers cover only part of the line', () => {
+  it.each([
+    ['covers only part of the line', 4000, 160000],
+    ['comes from a zero-cent line', 0, 0],
+  ])('converts at the rate when the layer %s', (_, lineCents, lineKopecks) => {
     const partial = withLayers([1000], 'shared');
     const kopecks = cutsKopecks(
       partial,
-      new Map([['shared', line(4000, 160000)]]),
+      new Map([['shared', line(lineCents, lineKopecks)]]),
       rate,
     );
     expect(
       kopecks.get(
         partial.rooms[0]?.constructions[0]?.layers[0] as CutLayerData,
       ),
-    ).toBe(40000);
+    ).toBe(convertCentsToKopecks(1000, rate ?? '0'));
   });
 
   it('falls back to the exchange rate when the source line is missing', () => {

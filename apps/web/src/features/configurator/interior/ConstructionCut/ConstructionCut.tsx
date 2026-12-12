@@ -10,7 +10,7 @@ import {
   Skeleton,
   ThicknessDimension,
 } from '@/components/ui';
-import { useRoomCuts, useRoomPricing } from '../../shell/use-room-pricing';
+import { useRoomCuts } from '../../shell/use-room-pricing';
 import {
   type CutConstructionView,
   type CutLayerView,
@@ -35,7 +35,6 @@ export function ConstructionCut({
   const locale = useLocale() as 'uk' | 'en';
   const headingId = useId();
   const state = useRoomCuts(roomClientId);
-  const pricing = useRoomPricing();
 
   if (state.status === 'error') {
     return <ErrorState headingLevel={headingLevel} onRetry={state.retry} />;
@@ -51,7 +50,7 @@ export function ConstructionCut({
     />
   );
 
-  if (state.status === 'loading' || pricing === null) {
+  if (state.status === 'loading') {
     return (
       <section className={styles.root} aria-busy="true">
         {header()}
@@ -79,7 +78,7 @@ export function ConstructionCut({
 
   const floor = toCutConstructions(
     state.room.constructions,
-    { locale, formatPrice: pricing.formatLayer },
+    { locale, formatPrice: state.formatLayer },
     'FLOOR',
   );
   const chosen = floor.filter(

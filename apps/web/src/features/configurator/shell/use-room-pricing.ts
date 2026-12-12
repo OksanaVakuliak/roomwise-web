@@ -32,7 +32,6 @@ export type RoomPricing = {
   formatTotal: (lines: readonly EstimateLine[]) => string;
   formatUnitPrice: (cents: number) => string;
   formatParts: (line: EstimateLine) => string[];
-  formatLayer: (layer: CutLayerData) => string;
 };
 
 export function useRoomPricing(): RoomPricing | null {
@@ -56,26 +55,6 @@ export function useRoomPricing(): RoomPricing | null {
     });
     return new Map((estimate?.lines ?? []).map((line) => [line.id, line]));
   }, [draft, revision, pricing, version]);
-
-  const layerKopecks = useMemo(() => {
-    if (pricing === null || version === null || lines === null) {
-      return new Map<CutLayerData, number | null>();
-    }
-    try {
-      const cuts = runCuts({
-        draft,
-        draftRevision: revision,
-        pricing,
-        pricingVersion: version,
-        currency: 'UAH',
-      });
-      return cuts === null
-        ? new Map<CutLayerData, number | null>()
-        : cutsKopecks(cuts, lines, pricing.exchangeRate?.rate ?? null);
-    } catch {
-      return new Map<CutLayerData, number | null>();
-    }
-  }, [draft, revision, pricing, version, lines]);
 
   const productsById = useMemo(
     () => new Map((pricing?.products ?? []).map((item) => [item.id, item])),
@@ -109,19 +88,6 @@ export function useRoomPricing(): RoomPricing | null {
         return displayMoney(cents, kopecks, currency, locale);
       },
       formatUnitPrice: (cents) => unitPrice(cents, currency, locale, rate),
-      formatLayer: (layer) =>
-        displayMoney(
-          layer.amountCents ?? 0,
-          layerKopecks.get(layer) ??
-            (pricing.exchangeRate
-              ? convertCentsToKopecks(
-                  layer.amountCents ?? 0,
-                  pricing.exchangeRate.rate,
-                )
-              : null),
-          currency,
-          locale,
-        ),
       formatParts: (line) => {
         const parts = line.components ?? [];
         const kopecks = partKopecks(
@@ -139,30 +105,26 @@ export function useRoomPricing(): RoomPricing | null {
         );
       },
     };
-  }, [
-    pricing,
-    version,
-    lines,
-    layerKopecks,
-    draft,
-    productsById,
-    currency,
-    rate,
-    locale,
-  ]);
+  }, [pricing, version, lines, draft, productsById, currency, rate, locale]);
 }
 
 export type RoomCutsState =
   | { status: 'loading' }
   | { status: 'error'; attempt: number; retry: () => void }
   | { status: 'empty' }
-  | { status: 'ready'; room: Cuts['rooms'][number] };
+  | {
+      status: 'ready';
+      room: Cuts['rooms'][number];
+      formatLayer: (layer: CutLayerData) => string;
+    };
 
 export function useRoomCuts(roomClientId: string): RoomCutsState {
+  const locale: Locale = useLocale();
   const draft = useDraftValue();
   const revision = useDraft((state) => state.revision);
   const pricing = usePricingData((state) => state.data);
   const version = usePricingData((state) => state.version);
+  const { currency } = useDisplayCurrency();
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 
@@ -171,22 +133,53 @@ export function useRoomCuts(roomClientId: string): RoomCutsState {
       return { status: 'loading' };
     }
     try {
-      const result = runCuts({
+      const input = {
         draft,
         draftRevision: revision,
         pricing,
         pricingVersion: version,
-        currency: 'UAH',
-      });
+        currency: 'UAH' as const,
+      };
+      const result = runCuts(input);
       const room = result?.rooms.find(
         (entry) => entry.roomClientId === roomClientId,
       );
-      if (!room || room.constructions.length === 0) {
+      if (!result || !room || room.constructions.length === 0) {
         return { status: 'empty' };
       }
-      return { status: 'ready', room };
+      const { estimate } = runEstimate(input);
+      const rate = pricing.exchangeRate?.rate ?? null;
+      const kopecks = cutsKopecks(
+        result,
+        new Map((estimate?.lines ?? []).map((line) => [line.id, line])),
+        rate,
+      );
+      return {
+        status: 'ready',
+        room,
+        formatLayer: (layer) =>
+          displayMoney(
+            layer.amountCents ?? 0,
+            kopecks.get(layer) ??
+              (rate === null
+                ? null
+                : convertCentsToKopecks(layer.amountCents ?? 0, rate)),
+            currency,
+            locale,
+          ),
+      };
     } catch {
       return { status: 'error', attempt, retry };
     }
-  }, [draft, revision, pricing, version, roomClientId, retry, attempt]);
+  }, [
+    draft,
+    revision,
+    pricing,
+    version,
+    roomClientId,
+    retry,
+    attempt,
+    currency,
+    locale,
+  ]);
 }

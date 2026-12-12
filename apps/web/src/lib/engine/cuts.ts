@@ -89,16 +89,13 @@ export function cutsKopecks(
       continue;
     }
     const groupCents = cents.reduce((sum, value) => sum + value, 0);
-    const target =
-      line.amountCents === 0
-        ? 0
-        : groupCents === line.amountCents
-          ? line.amountUahKopecks
-          : Number(
-              (BigInt(groupCents) * BigInt(line.amountUahKopecks) * 2n +
-                BigInt(line.amountCents)) /
-                (BigInt(line.amountCents) * 2n),
-            );
+    if (groupCents !== line.amountCents) {
+      layers.forEach((layer, index) =>
+        result.set(layer, fallbackKopecks(cents[index] ?? 0, rate)),
+      );
+      continue;
+    }
+    const target = line.amountUahKopecks;
     const shares = shareKopecks(cents, target);
     layers.forEach((layer, index) => result.set(layer, shares[index] ?? 0));
   }
