@@ -23,7 +23,6 @@ import {
 } from '@/lib/draft/surfaces';
 import type { RoomPricing } from '../../shell/use-room-pricing';
 import { FillFromStyle } from '../FillFromStyle/FillFromStyle';
-import { HeatedFloorNote } from '../HeatedFloorNote/HeatedFloorNote';
 import {
   ProductShowcase,
   type SortOrder,
@@ -202,9 +201,6 @@ export function Specification({
             selected
             className={styles.panel}
           >
-            {surfaceKey === 'FLOOR' ? (
-              <HeatedFloorNote room={room} pricing={pricing} />
-            ) : null}
             {activeGroup.categories.length > 1 ? (
               <SegmentedControl
                 label={t('finishLabel')}

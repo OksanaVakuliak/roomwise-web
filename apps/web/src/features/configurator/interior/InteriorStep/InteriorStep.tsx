@@ -20,6 +20,7 @@ import { useShowcaseSlot } from '../../shell/ShowcaseSlot/showcase-slot-context'
 import { useRoomPricing } from '../../shell/use-room-pricing';
 import { ChosenList } from '../ChosenList/ChosenList';
 import { ConstructionCut } from '../ConstructionCut/ConstructionCut';
+import { HeatedFloorNote } from '../HeatedFloorNote/HeatedFloorNote';
 import { ProductDetail } from '../ProductDetail/ProductDetail';
 import { RoomPlans } from '../RoomPlans/RoomPlans';
 import { RoomPreview } from '../RoomPreview/RoomPreview';
@@ -246,6 +247,7 @@ function InteriorContent() {
         ? createPortal(
             <div className={styles.scene}>
               <RoomPreview room={current} name={roomName} />
+              <HeatedFloorNote room={current} pricing={pricing} />
               <ConstructionCut
                 roomClientId={current.clientId}
                 size={size}

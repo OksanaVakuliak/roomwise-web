@@ -995,7 +995,7 @@
     "replace": "Replace with {name} {delta}"
   },
   "HeatedFloorNote": {
-    "text": "Heated floor is on",
+    "text": "Heating cable and glue were added to the cut",
     "link": "Change in Engineering"
   },
   "InteriorStep": {
@@ -1143,7 +1143,6 @@
   },
   "ProductShowcase": {
     "loading": "Loading products",
-    "heatedFloorWarning": "Not for heated floor, you can still choose it",
     "sortLabel": "Sort by",
     "sort": {
       "server": "Recommended",
