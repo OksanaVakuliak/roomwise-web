@@ -241,4 +241,54 @@ describe('EstimateBreakdown', () => {
     );
     expect(screen.queryByText(/underlay/i)).not.toBeInTheDocument();
   });
+
+  it('lists construction risks inside their room without touching amounts', () => {
+    const model = makeModel();
+    const [room, ...rest] = model.materials.rooms;
+    const edited: EstimateModel = {
+      ...model,
+      materials: {
+        ...model.materials,
+        rooms: [
+          {
+            ...(room as EstimateRoomModel),
+            risks: [
+              {
+                roomClientId: room?.roomClientId ?? '',
+                number: 1,
+                ruleId: 'cr-heated-floor',
+                title: 'Covering is not for heated floors',
+              },
+            ],
+          },
+          ...rest,
+        ],
+      },
+    };
+    renderWithProviders(
+      <EstimateBreakdown model={edited} currency="USD" locale="en" />,
+    );
+    const section = screen.getByRole('region', { name: room?.name });
+    const list = within(section).getByRole('list', {
+      name: 'Construction risks',
+    });
+
+    expect(within(list).getByText('Risk')).toBeInTheDocument();
+    expect(
+      within(list).getByText('Covering is not for heated floors'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('list', { name: 'Construction risks' }),
+    ).toHaveLength(1);
+  });
+
+  it('renders no risk list when the model has no risks', () => {
+    renderWithProviders(
+      <EstimateBreakdown model={makeModel()} currency="USD" locale="en" />,
+    );
+
+    expect(
+      screen.queryByRole('list', { name: 'Construction risks' }),
+    ).toBeNull();
+  });
 });

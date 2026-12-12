@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { clearEstimateCache, runEstimate } from '@/lib/engine/run-estimate';
 import { makeDraftRoom, makeInteriorDraft } from '@/test/fixtures';
 import { categoryIds, productIds } from '@/test/fixtures/catalog';
+import { makeCuts } from '@/test/fixtures/cuts';
 import type { DraftV1 } from '@/test/fixtures/draft';
 import { makePricingData } from '@/test/fixtures/pricing-data';
 import {
@@ -11,6 +12,7 @@ import {
   type EstimateLineModel,
   toEstimateRooms,
 } from './model';
+import { estimateRisks } from './risks';
 
 const pricing = makePricingData();
 const livingId = '00000000-0000-4000-8000-000000000301';
@@ -364,5 +366,49 @@ describe('buildEstimateModel', () => {
         );
       }
     });
+  });
+});
+
+describe('construction risks', () => {
+  it('derives one risk per PROBLEM remark message in the interface language', () => {
+    const risks = estimateRisks(makeCuts('heatedLaminate'), 'uk');
+
+    expect(risks).toEqual([
+      {
+        roomClientId: 'cuts-kitchen',
+        number: 1,
+        ruleId: 'cr-heated-floor',
+        title: 'Покриття не для теплої підлоги',
+      },
+    ]);
+    expect(estimateRisks(makeCuts('heatedLaminate'), 'en')[0]?.title).toBe(
+      'Covering is not for heated floors',
+    );
+    expect(estimateRisks(makeCuts('laminate'), 'en')).toEqual([]);
+  });
+
+  it('attaches risks to their room without changing any total', () => {
+    const draft = makeInteriorDraft();
+    const { estimate } = build(draft);
+    const input = {
+      estimate,
+      rooms: toEstimateRooms(draft.rooms, (code) => code),
+      catalog,
+    };
+    const plain = buildEstimateModel(input);
+    const risk = { roomClientId: livingId, number: 1, ruleId: 'r', title: 'T' };
+    const risky = buildEstimateModel({ ...input, risks: [risk] });
+    const [living, bathroom] = risky.materials.rooms;
+
+    expect(living?.risks).toEqual([risk]);
+    expect(bathroom?.risks).toEqual([]);
+    expect(plain.materials.rooms[0]?.risks).toEqual([]);
+    expect({ ...risky, materials: { ...risky.materials, rooms: [] } }).toEqual({
+      ...plain,
+      materials: { ...plain.materials, rooms: [] },
+    });
+    expect(risky.materials.rooms.map((room) => room.subtotal)).toEqual(
+      plain.materials.rooms.map((room) => room.subtotal),
+    );
   });
 });
