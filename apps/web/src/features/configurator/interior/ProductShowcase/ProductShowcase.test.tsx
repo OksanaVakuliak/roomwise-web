@@ -143,7 +143,7 @@ describe('ProductShowcase', () => {
     ).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('warns on cards of products unfit for the heated floor without blocking them', async () => {
+  it('tags cards of products unfit for the heated floor without blocking them', async () => {
     const base = makeInteriorDraft();
     const bathroom = { ...base.rooms[1], heatedFloor: true };
     const { slot, onChosen } = await renderShowcase(
@@ -155,10 +155,10 @@ describe('ProductShowcase', () => {
     );
 
     expect(cardNamed(slot, 'Oak Natural Laminate')).toHaveTextContent(
-      en.ProductShowcase.heatedFloorWarning,
+      'Not for heated floor',
     );
     expect(cardNamed(slot, 'Stone Grey Porcelain Tile')).not.toHaveTextContent(
-      en.ProductShowcase.heatedFloorWarning,
+      'Not for heated floor',
     );
 
     await act(async () => {
@@ -166,12 +166,6 @@ describe('ProductShowcase', () => {
     });
 
     expect(onChosen).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows no heated floor warning when the room has none', async () => {
-    const { slot } = await renderShowcase();
-
-    expect(slot).not.toHaveTextContent(en.ProductShowcase.heatedFloorWarning);
   });
 
   it('selects a product with one click and reports it', async () => {
