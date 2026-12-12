@@ -7,14 +7,15 @@ import {
   type PricingData,
 } from '@roomwise/calc-engine';
 import { type Locale, useLocale } from 'next-intl';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type CardCostContext, cardCostContext } from '@/lib/engine/card-cost';
 import { type CutLayerData, cutsKopecks, runCuts } from '@/lib/engine/cuts';
 import { partKopecks } from '@/lib/engine/part-kopecks';
 import { runEstimate } from '@/lib/engine/run-estimate';
 import { displayMoney, type ExchangeRate, unitPrice } from '@/lib/format';
+import { captureException } from '@/lib/monitoring/client';
 import { useDraft, useDraftValue } from '@/stores/draft';
-import { usePricingData } from '@/stores/pricing-data';
+import { checkPricingData, usePricingData } from '@/stores/pricing-data';
 import { useDisplayCurrency } from '@/stores/use-display-currency';
 
 export type RoomPricing = {
@@ -110,7 +111,12 @@ export function useRoomPricing(): RoomPricing | null {
 
 export type RoomCutsState =
   | { status: 'loading' }
-  | { status: 'error'; attempt: number; retry: () => void }
+  | {
+      status: 'error';
+      error: unknown;
+      attempt: number;
+      retry: () => Promise<void>;
+    }
   | { status: 'empty' }
   | {
       status: 'ready';
@@ -126,9 +132,12 @@ export function useRoomCuts(roomClientId: string): RoomCutsState {
   const version = usePricingData((state) => state.version);
   const { currency } = useDisplayCurrency();
   const [attempt, setAttempt] = useState(0);
-  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  const retry = useCallback(async () => {
+    await checkPricingData();
+    setAttempt((value) => value + 1);
+  }, []);
 
-  return useMemo<RoomCutsState>(() => {
+  const state = useMemo<RoomCutsState>(() => {
     if (pricing === null || version === null) {
       return { status: 'loading' };
     }
@@ -168,8 +177,8 @@ export function useRoomCuts(roomClientId: string): RoomCutsState {
             locale,
           ),
       };
-    } catch {
-      return { status: 'error', attempt, retry };
+    } catch (error) {
+      return { status: 'error', error, attempt, retry };
     }
   }, [
     draft,
@@ -182,4 +191,12 @@ export function useRoomCuts(roomClientId: string): RoomCutsState {
     currency,
     locale,
   ]);
+
+  useEffect(() => {
+    if (state.status === 'error') {
+      captureException(state.error);
+    }
+  }, [state]);
+
+  return state;
 }

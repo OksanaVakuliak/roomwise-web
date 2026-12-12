@@ -39,6 +39,9 @@ vi.mock('@/lib/engine/cuts', async (importOriginal) => {
   };
 });
 
+const monitoring = vi.hoisted(() => ({ captureException: vi.fn() }));
+vi.mock('@/lib/monitoring/client', () => monitoring);
+
 const catalogs = { en, uk };
 const livingId = '00000000-0000-4000-8000-000000000301';
 
@@ -205,9 +208,13 @@ describe('ConstructionCut', () => {
 
   it('shows an error with a retry that recovers', async () => {
     runCutsControl.fail = true;
+    monitoring.captureException.mockClear();
     renderCut();
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(monitoring.captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'cuts failed' }),
+    );
     runCutsControl.fail = false;
     runCutsControl.transform = null;
     await act(async () => {
