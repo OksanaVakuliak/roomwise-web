@@ -20,13 +20,13 @@
 
 .hint {
   padding-top: var(--space-8);
-  border-top: 1px dashed var(--line-2);
+  border-top: var(--stroke-1) dashed var(--line-2);
 }
 
 .neutral {
   margin: 0;
   padding-left: var(--space-10);
-  border-left: 2px dashed var(--line-2);
+  border-left: var(--stroke-2) dashed var(--line-2);
   color: var(--pencil);
   overflow-wrap: anywhere;
 }
