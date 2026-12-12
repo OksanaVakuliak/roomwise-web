@@ -187,28 +187,33 @@ export function useRoomCuts(roomClientId: string): RoomCutsState {
           if (known !== undefined) {
             return known;
           }
-          let kopecks: number | null;
+          let cents = deltaCents;
+          let kopecks: number | null =
+            rate === null
+              ? null
+              : Math.sign(deltaCents) *
+                convertCentsToKopecks(Math.abs(deltaCents), rate);
           try {
             const swapped = runEstimate({
               ...input,
               draft: selectProduct(draft, roomClientId, categoryId, productId),
               draftRevision: revision + 1,
             }).estimate;
-            const before = estimate?.totals.uahKopecks ?? null;
-            const after = swapped?.totals.uahKopecks ?? null;
-            kopecks = before === null || after === null ? null : after - before;
+            if (estimate && swapped) {
+              cents = swapped.totals.usdCents - estimate.totals.usdCents;
+              kopecks =
+                estimate.totals.uahKopecks === null ||
+                swapped.totals.uahKopecks === null
+                  ? null
+                  : swapped.totals.uahKopecks - estimate.totals.uahKopecks;
+            }
           } catch (error) {
             captureException(error);
-            kopecks =
-              rate === null
-                ? null
-                : Math.sign(deltaCents) *
-                  convertCentsToKopecks(Math.abs(deltaCents), rate);
           }
           const shown =
-            currency === 'UAH' && kopecks !== null ? kopecks : deltaCents;
+            currency === 'UAH' && kopecks !== null ? kopecks : cents;
           const text = `${shown < 0 ? '−' : '+'}${displayMoney(
-            Math.abs(deltaCents),
+            Math.abs(cents),
             kopecks === null ? null : Math.abs(kopecks),
             currency,
             locale,

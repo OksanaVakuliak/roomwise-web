@@ -136,14 +136,26 @@ describe('useRoomCuts formatDelta', () => {
     expect(state.formatDelta(categoryIds.floor, replacement)).toBe(expected);
   });
 
-  it('shows the USD delta with its sign when the currency is USD', async () => {
+  it('shows the difference of the USD totals when the currency is USD', async () => {
     const draft = seedHeatedDraft();
     const state = await readyState('USD');
-    const { replacement } = replacementOf(draft);
-    const sign = replacement.deltaCents < 0 ? '−' : '+';
+    const { replacement, input } = replacementOf(draft);
+    const before = runEstimate(input).estimate?.totals.usdCents ?? 0;
+    const after =
+      runEstimate({
+        ...input,
+        draft: selectProduct(
+          draft,
+          bathroomId,
+          categoryIds.floor,
+          replacement.productId,
+        ),
+        draftRevision: draft.revision + 1,
+      }).estimate?.totals.usdCents ?? 0;
+    const cents = after - before;
 
     expect(state.formatDelta(categoryIds.floor, replacement)).toBe(
-      `${sign}${moneyMinor(Math.abs(replacement.deltaCents), 'USD', 'en')}`,
+      `${cents < 0 ? '−' : '+'}${moneyMinor(Math.abs(cents), 'USD', 'en')}`,
     );
   });
 
