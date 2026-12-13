@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { use } from 'react';
-import { HomeCut, HomeHero, HomeStepTape } from '@/features/home';
+import { HomeCut, HomeExamples, HomeHero, HomeStepTape } from '@/features/home';
 import { localeAlternates } from '@/i18n/metadata';
 import { routing } from '@/i18n/routing';
 
@@ -39,6 +39,7 @@ export default function HomePage({
       <HomeStepTape />
       <HomeHero />
       <HomeCut />
+      <HomeExamples />
     </>
   );
 }

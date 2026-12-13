@@ -1,6 +1,12 @@
 'use client';
 
-import { type CSSProperties, type KeyboardEvent, useId, useMemo } from 'react';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+  useMemo,
+} from 'react';
 import { cx } from '@/lib/cx';
 import { TilePattern, WoodPattern } from '../FloorPattern/FloorPattern';
 import type { FloorMaterial } from '../FloorPattern/floor-materials';
@@ -23,6 +29,7 @@ export type HomePlanProps = {
   selectedId?: string | null;
   onSelect?: (id: string) => void;
   ariaLabel?: string;
+  fixtures?: ReactNode;
   className?: string;
 };
 
@@ -77,6 +84,7 @@ export function HomePlan({
   selectedId = null,
   onSelect,
   ariaLabel,
+  fixtures,
   className,
 }: HomePlanProps) {
   const uid = useId();
@@ -192,6 +200,9 @@ export function HomePlan({
           </g>
         );
       })}
+      {fixtures ? (
+        <g className={cx(styles.late, styles.static)}>{fixtures}</g>
+      ) : null}
       <g className={styles.static}>
         {geometry.walls.map((wall, index) => (
           <path

@@ -4,6 +4,14 @@ export const EXAMPLE_IDS = ['studio', 'twoRoom', 'bathroom'] as const;
 
 export type ExampleId = (typeof EXAMPLE_IDS)[number];
 
+export type ExampleRoomId =
+  | 'kitchenLiving'
+  | 'living'
+  | 'bedroom'
+  | 'kitchen'
+  | 'hall'
+  | 'bath';
+
 export type DemoExample = {
   id: ExampleId;
   publicId: string;
@@ -11,6 +19,7 @@ export type DemoExample = {
   roomCount: number;
   usdCents: number;
   uahKopecks: number;
+  labeledRooms: readonly ExampleRoomId[];
   layout: PlanLayout;
 };
 
@@ -175,6 +184,7 @@ export const DEMO_EXAMPLES: readonly DemoExample[] = [
     roomCount: 2,
     usdCents: 838734,
     uahKopecks: 37956319,
+    labeledRooms: ['kitchenLiving', 'bath'],
     layout: STUDIO,
   },
   {
@@ -184,6 +194,7 @@ export const DEMO_EXAMPLES: readonly DemoExample[] = [
     roomCount: 5,
     usdCents: 1590270,
     uahKopecks: 71966554,
+    labeledRooms: ['living', 'bedroom', 'kitchen', 'hall', 'bath'],
     layout: TWO_ROOM,
   },
   {
@@ -193,6 +204,7 @@ export const DEMO_EXAMPLES: readonly DemoExample[] = [
     roomCount: 1,
     usdCents: 230835,
     uahKopecks: 10446278,
+    labeledRooms: [],
     layout: BATHROOM,
   },
 ];
