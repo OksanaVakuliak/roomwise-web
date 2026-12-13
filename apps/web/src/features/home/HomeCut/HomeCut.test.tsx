@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetExchangeRate } from '@/stores/exchange-rate';
 import { axe } from '@/test/axe';
 import { setLoadedRate } from '@/test/fixtures/exchange-rate';
@@ -15,6 +15,50 @@ describe('HomeCut', () => {
   beforeEach(() => {
     resetExchangeRate();
     setViewport(1440);
+  });
+
+  describe('settling animation', () => {
+    const figure = () =>
+      screen
+        .getByRole('list', { name: 'Floor layers' })
+        .closest('[class*="figure"]') as HTMLElement;
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          observe() {}
+          disconnect() {}
+        },
+      );
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        top: 5000,
+      } as DOMRect);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('waits below the fold to settle into view', () => {
+      renderWithProviders(<HomeCut />);
+
+      expect(figure().className).toMatch(/armed/);
+    });
+
+    it('stays settled when motion is reduced', () => {
+      const matchMedia = window.matchMedia;
+      window.matchMedia = ((query: string) => ({
+        ...matchMedia(query),
+        matches: query.includes('prefers-reduced-motion')
+          ? true
+          : matchMedia(query).matches,
+      })) as typeof window.matchMedia;
+      renderWithProviders(<HomeCut />);
+
+      expect(figure().className).not.toMatch(/armed/);
+    });
   });
 
   it('draws every floor layer from laminate down to the slab', () => {

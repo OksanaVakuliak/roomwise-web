@@ -24,8 +24,6 @@ const BENEFITS = [
   { id: 'link', icon: 'link' },
 ] as const satisfies readonly { id: string; icon: IconName }[];
 
-const SETTLE_THRESHOLD = 0.35;
-
 function useSettle(): [RefObject<HTMLDivElement | null>, boolean] {
   const reduced = usePrefersReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -33,7 +31,12 @@ function useSettle(): [RefObject<HTMLDivElement | null>, boolean] {
 
   useEffect(() => {
     const node = ref.current;
-    if (!node || reduced || typeof IntersectionObserver === 'undefined') {
+    if (
+      !node ||
+      reduced ||
+      typeof IntersectionObserver === 'undefined' ||
+      node.getBoundingClientRect().top < window.innerHeight
+    ) {
       return;
     }
     setArmed(true);
@@ -44,13 +47,13 @@ function useSettle(): [RefObject<HTMLDivElement | null>, boolean] {
           observer.disconnect();
         }
       },
-      { threshold: SETTLE_THRESHOLD },
+      { threshold: 0 },
     );
     observer.observe(node);
     return () => observer.disconnect();
   }, [reduced]);
 
-  return [ref, armed];
+  return [ref, armed && !reduced];
 }
 
 export function HomeCut() {

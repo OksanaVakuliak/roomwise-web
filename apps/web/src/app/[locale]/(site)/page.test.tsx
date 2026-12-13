@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { AnchorHTMLAttributes } from 'react';
 import { Suspense } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -19,7 +19,10 @@ vi.mock('next-intl/server', () => ({
     return (key: string) => messages.Home.meta[key];
   },
 }));
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+
 vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => router,
   getPathname: ({ href, locale }: { href: string; locale: string }) =>
     `/${locale}${href}`,
   Link: ({ href, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement>) => (
@@ -85,7 +88,7 @@ describe('HomePage', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('starts the step tape with the current A0 step and links the five configurator steps', async () => {
+  it('starts the step tape at A0 and opens only the first configurator step', async () => {
     await renderPage();
 
     const tape = screen.getByRole('navigation', {
@@ -95,10 +98,14 @@ describe('HomePage', () => {
     expect(items).toHaveLength(6);
     expect(items[0]).toHaveTextContent('A0');
     expect(items[0].querySelector('[aria-current="step"]')).not.toBeNull();
-    const links = within(tape).getAllByRole('link');
-    expect(links).toHaveLength(5);
-    expect(links[0]).toHaveAttribute('href', '/en/configurator/object');
-    expect(links[0]).not.toHaveAttribute('aria-current');
+    const buttons = within(tape).getAllByRole('button');
+    expect(buttons[0]).toHaveTextContent('A1');
+    expect(buttons[0]).toBeEnabled();
+    for (const button of buttons.slice(1)) {
+      expect(button).toBeDisabled();
+    }
+    fireEvent.click(buttons[0]);
+    expect(router.push).toHaveBeenCalledWith('/configurator/object');
   });
 
   it('leads the call to action to the configurator', async () => {
