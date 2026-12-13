@@ -3,7 +3,7 @@ import type { PlanLayout } from './HomePlan/plan-layout';
 
 export const FALLBACK_UAH_PER_USD = 41.5;
 
-const cents = (uahPerSquareMeter: number) =>
+export const cents = (uahPerSquareMeter: number) =>
   Math.round((uahPerSquareMeter / FALLBACK_UAH_PER_USD) * 100);
 
 export const ROOM_IDS = [
