@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import type { AnchorHTMLAttributes } from 'react';
 import { Suspense } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,8 @@ import HomePage, { generateMetadata } from './page';
 
 vi.mock('next-intl/server', () => ({ setRequestLocale: vi.fn() }));
 vi.mock('@/i18n/navigation', () => ({
+  getPathname: ({ href, locale }: { href: string; locale: string }) =>
+    `/${locale}${href}`,
   Link: ({ href, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement>) => (
     <a href={`/en${href}`} {...rest} />
   ),
@@ -55,25 +57,38 @@ describe('HomePage', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('lists the five steps', async () => {
+  it('shows the configurator step tape with five links', async () => {
     await renderPage();
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    const tape = screen.getByRole('navigation', {
+      name: 'Configurator steps',
+    });
+    const links = within(tape).getAllByRole('link');
+    expect(links).toHaveLength(5);
+    expect(links[0]).toHaveAttribute('href', '/en/configurator/object');
+    expect(links[0]).toHaveAttribute('aria-current', 'step');
   });
 
-  it('leads the start button to the configurator', async () => {
+  it('leads the call to action to the configurator', async () => {
     await renderPage();
 
     expect(
-      screen.getByRole('link', { name: 'Start calculation' }),
+      screen.getByRole('link', { name: 'Calculate renovation' }),
     ).toHaveAttribute('href', `/en${CONFIGURATOR_PATH}`);
+  });
+
+  it('shows the demo plan and its estimate', async () => {
+    await renderPage();
+
+    expect(screen.getByText('Whole flat')).toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
   });
 
   it('is translated to Ukrainian', async () => {
     await renderPage('uk');
 
     expect(
-      screen.getByRole('link', { name: 'Почати розрахунок' }),
+      screen.getByRole('link', { name: 'Розрахувати ремонт' }),
     ).toBeInTheDocument();
   });
 
