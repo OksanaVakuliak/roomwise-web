@@ -990,7 +990,19 @@
       "new": "new layer",
       "problem": "needs attention",
       "existing": "already there, not counted"
-    }
+    },
+    "titleWalls": "Wall section",
+    "titleCeiling": "Ceiling section",
+    "layersLabelWalls": "Wall layers",
+    "layersLabelCeiling": "Ceiling layers",
+    "shareLayersLabelWalls": "Wall layers, {share}% of the area",
+    "shareLayersLabelCeiling": "Ceiling layers, {share}% of the area",
+    "emptyWalls": "Choose a wall finish in the specification to see the layers.",
+    "emptyCeiling": "Choose a ceiling finish in the specification to see the layers.",
+    "switchLabel": "Section of",
+    "switchFloor": "Floor",
+    "switchWalls": "Wall",
+    "switchCeiling": "Ceiling"
   },
   "CutRemarks": {
     "label": "Cut remarks",

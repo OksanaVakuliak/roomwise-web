@@ -148,6 +148,7 @@ export {
   cutsRoomIds,
   makeCuts,
   makeCutsConfiguration,
+  makePricingWithWallCuts,
   sharesIds,
 } from './cuts';
 export {

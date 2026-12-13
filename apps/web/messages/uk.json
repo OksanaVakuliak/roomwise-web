@@ -990,7 +990,19 @@
       "new": "новий шар",
       "problem": "потребує уваги",
       "existing": "уже є, не рахую"
-    }
+    },
+    "titleWalls": "Розріз стіни",
+    "titleCeiling": "Розріз стелі",
+    "layersLabelWalls": "Шари стіни",
+    "layersLabelCeiling": "Шари стелі",
+    "shareLayersLabelWalls": "Шари стіни, {share} % площі",
+    "shareLayersLabelCeiling": "Шари стелі, {share} % площі",
+    "emptyWalls": "Оберіть оздоблення стін у специфікації, щоб побачити шари.",
+    "emptyCeiling": "Оберіть оздоблення стелі у специфікації, щоб побачити шари.",
+    "switchLabel": "Розріз для",
+    "switchFloor": "Підлога",
+    "switchWalls": "Стіна",
+    "switchCeiling": "Стеля"
   },
   "CutRemarks": {
     "label": "Примітки до розрізу",

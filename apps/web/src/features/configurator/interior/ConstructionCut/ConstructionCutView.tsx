@@ -2,9 +2,11 @@
 
 import type { Cuts } from '@roomwise/calc-engine';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import {
   CutLayer,
   CutLayers,
+  type CutSwitchValue,
   SectionHeader,
   ThicknessDimension,
 } from '@/components/ui';
@@ -12,6 +14,7 @@ import type { CutLayerData } from '@/lib/engine/cuts';
 import type { CutReplacement } from '../../shell/use-room-pricing';
 import { CutRemarks } from '../CutRemarks/CutRemarks';
 import { remarkDomId } from '../CutRemarks/remark-id';
+import { CUT_TEXT_KEYS } from '../cut-surface';
 import {
   type CutConstructionView,
   type CutLayerView,
@@ -25,6 +28,8 @@ export type ConstructionCutViewProps = {
   room: Cuts['rooms'][number];
   size: 'mobile' | 'desktop';
   headingLevel: 2 | 3;
+  surface?: CutSwitchValue;
+  switcher?: ReactNode;
   title?: string;
   formatLayer: (layer: CutLayerData) => string;
   formatDelta?: (categoryId: string, replacement: CutReplacement) => string;
@@ -34,11 +39,13 @@ export function CutHeader({
   id,
   level,
   size,
+  surface = 'FLOOR',
   title,
 }: {
   id: string;
   level: 2 | 3;
   size: 'mobile' | 'desktop';
+  surface?: CutSwitchValue;
   title?: string;
 }) {
   const t = useTranslations('Cut');
@@ -47,7 +54,7 @@ export function CutHeader({
       id={id}
       level={level}
       size={size}
-      title={title ?? t('title')}
+      title={title ?? t(CUT_TEXT_KEYS[surface].title)}
       note={t('note')}
     />
   );
@@ -59,31 +66,41 @@ export function ConstructionCutView({
   room,
   size,
   headingLevel,
+  surface = 'FLOOR',
+  switcher,
   title,
   formatLayer,
   formatDelta,
 }: ConstructionCutViewProps) {
   const t = useTranslations('Cut');
   const locale = useLocale() as 'uk' | 'en';
+  const keys = CUT_TEXT_KEYS[surface];
   const header = () => (
-    <CutHeader id={headingId} level={headingLevel} size={size} title={title} />
+    <>
+      <CutHeader
+        id={headingId}
+        level={headingLevel}
+        size={size}
+        surface={surface}
+        title={title}
+      />
+      {switcher}
+    </>
   );
 
-  const floor = toCutConstructions(
+  const all = toCutConstructions(
     room.constructions,
     { locale, formatPrice: formatLayer },
-    'FLOOR',
+    surface,
   );
-  const chosen = floor.filter(
-    (construction) => construction.productId !== null,
-  );
-  const constructions = chosen.length > 0 ? chosen : floor.slice(0, 1);
+  const chosen = all.filter((construction) => construction.productId !== null);
+  const constructions = chosen.length > 0 ? chosen : all.slice(0, 1);
 
   if (constructions.length === 0) {
     return (
       <section className={styles.root} aria-labelledby={headingId}>
         {header()}
-        <p className={styles.hint}>{t('empty')}</p>
+        <p className={styles.hint}>{t(keys.empty)}</p>
       </section>
     );
   }
@@ -114,8 +131,8 @@ export function ConstructionCutView({
               <CutLayers
                 label={
                   single || construction.areaShare === null
-                    ? t('layersLabel')
-                    : t('shareLayersLabel', {
+                    ? t(keys.layers)
+                    : t(keys.shareLayers, {
                         share: construction.areaShare,
                       })
                 }
@@ -166,7 +183,7 @@ export function ConstructionCutView({
               readOnly={formatDelta === undefined}
             />
             {construction.productId === null ? (
-              <p className={styles.hint}>{t('empty')}</p>
+              <p className={styles.hint}>{t(keys.empty)}</p>
             ) : null}
           </div>
         );

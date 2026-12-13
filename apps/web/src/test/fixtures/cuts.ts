@@ -181,3 +181,65 @@ export function makeCuts(
   const configuration = makeConfiguration(scenario, finishLevel);
   return cuts(configuration, data, estimate(configuration, data));
 }
+
+export function makePricingWithWallCuts(): PricingData {
+  const data = makePricingData();
+  return {
+    ...data,
+    layerTemplates: [
+      ...(data.layerTemplates ?? []),
+      {
+        id: 'lt-walls-cut',
+        surface: 'WALLS',
+        categoryId: categoryIds.walls,
+        materialTypeId: null,
+        name: { en: 'Walls', uk: 'Стіни' },
+        layers: [
+          {
+            key: 'finish',
+            name: { en: 'Wall paint', uk: 'Фарба для стін' },
+            hatch: 'paint',
+            binding: { kind: 'FINISH' },
+            existingFrom: [],
+            role: 'LAYER',
+          },
+          {
+            key: 'wall',
+            name: { en: 'Brick wall', uk: 'Цегляна стіна' },
+            hatch: 'brick',
+            thicknessMm: 120,
+            binding: { kind: 'NONE' },
+            existingFrom: ['ROUGH', 'PRE_FINISH', 'LIVED_IN'],
+            role: 'LAYER',
+          },
+        ],
+      },
+      {
+        id: 'lt-ceiling-cut',
+        surface: 'CEILING',
+        categoryId: categoryIds.ceiling,
+        materialTypeId: null,
+        name: { en: 'Ceiling', uk: 'Стеля' },
+        layers: [
+          {
+            key: 'finish',
+            name: { en: 'Ceiling paint', uk: 'Фарба для стелі' },
+            hatch: 'paint',
+            binding: { kind: 'FINISH' },
+            existingFrom: [],
+            role: 'LAYER',
+          },
+          {
+            key: 'slab',
+            name: { en: 'Concrete slab', uk: 'Плита перекриття' },
+            hatch: 'concrete',
+            thicknessMm: 200,
+            binding: { kind: 'NONE' },
+            existingFrom: ['ROUGH', 'PRE_FINISH', 'LIVED_IN'],
+            role: 'LAYER',
+          },
+        ],
+      },
+    ],
+  };
+}
