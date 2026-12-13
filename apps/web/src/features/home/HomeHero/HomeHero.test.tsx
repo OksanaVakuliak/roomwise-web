@@ -93,11 +93,11 @@ describe('HomeHero', () => {
     expect(roomCost('hall', 'ash')).toEqual(roomCost('hall', 'oak'));
   });
 
-  it('shows hryvnias at the fallback rate when no rate is loaded', () => {
+  it('keeps dollars until the exchange rate is loaded', () => {
     renderWithProviders(<HomeHero />, { currency: 'UAH' });
 
-    expect(panel().textContent).toContain('₴');
-    expect(panel().textContent).not.toContain('$');
+    expect(panel().textContent).toContain('$');
+    expect(panel().textContent).not.toContain('₴');
   });
 
   it('uses the loaded exchange rate for hryvnias', () => {

@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetExchangeRate } from '@/stores/exchange-rate';
 import { axe } from '@/test/axe';
+import { setLoadedRate } from '@/test/fixtures/exchange-rate';
 import {
   forEachLocale,
   renderWithProviders,
@@ -37,6 +38,7 @@ describe('HomeCut', () => {
   });
 
   it('shows hryvnias when the currency is hryvnia', () => {
+    setLoadedRate();
     renderWithProviders(<HomeCut />, { currency: 'UAH' });
 
     expect(screen.getByText('640 ₴/m²')).toBeInTheDocument();

@@ -79,7 +79,7 @@ export function HomeHero() {
   };
   const total =
     parts.base + parts.materials + parts.engineering + parts.additional;
-  const shown = useCountUp(total, `${money.currency}:${locale}`);
+  const shown = useCountUp(total, `${money.rateKey}:${locale}`);
   const label = selected ? t(`rooms.${selected}`) : t('panel.wholeFlat');
   const formattedTotal = money.format(total);
 

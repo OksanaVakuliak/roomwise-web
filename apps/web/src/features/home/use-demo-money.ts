@@ -3,12 +3,11 @@
 import { useLocale } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 import { type Currency, moneyMinor } from '@/lib/format';
-import { useExchangeRate } from '@/stores/exchange-rate';
-import { usePreferences } from '@/stores/preferences';
-import { FALLBACK_UAH_PER_USD } from './demo-flat';
+import { useDisplayCurrency } from '@/stores/use-display-currency';
 
 export type DemoMoney = {
   currency: Currency;
+  rateKey: string;
   amount: (cents: number) => number;
   format: (minor: number) => string;
   unit: (cents: number) => string;
@@ -16,12 +15,9 @@ export type DemoMoney = {
 
 export function useDemoMoney(): DemoMoney {
   const locale = useLocale();
-  const preferred = usePreferences((state) => state.currency);
-  const status = useExchangeRate((state) => state.status);
-  const loaded = useExchangeRate((state) => state.rate);
-  const currency: Currency =
-    preferred === 'UAH' && status !== 'unavailable' ? 'UAH' : 'USD';
-  const uahPerUsd = loaded?.uahPerUsd ?? FALLBACK_UAH_PER_USD;
+  const { currency, rate } = useDisplayCurrency();
+  const uahPerUsd = rate?.uahPerUsd ?? 0;
+  const rateKey = currency === 'UAH' ? String(uahPerUsd) : currency;
 
   const amount = useCallback(
     (cents: number) =>
@@ -43,7 +39,7 @@ export function useDemoMoney(): DemoMoney {
   );
 
   return useMemo(
-    () => ({ currency, amount, format, unit }),
-    [currency, amount, format, unit],
+    () => ({ currency, rateKey, amount, format, unit }),
+    [currency, rateKey, amount, format, unit],
   );
 }

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resetExchangeRate } from '@/stores/exchange-rate';
 import { usePreferences } from '@/stores/preferences';
 import { axe } from '@/test/axe';
+import { setLoadedRate } from '@/test/fixtures/exchange-rate';
 import {
   forEachLocale,
   renderWithProviders,
@@ -62,6 +63,7 @@ describe('HomeExamples', () => {
   });
 
   it('shows the stored hryvnia total without converting by the current rate', () => {
+    setLoadedRate();
     renderWithProviders(<HomeExamples />, { currency: 'UAH' });
 
     expect(within(cards()[0]).getByText('379,563.19 ₴')).toBeInTheDocument();
@@ -70,6 +72,7 @@ describe('HomeExamples', () => {
   });
 
   it('switches the totals when the currency changes', () => {
+    setLoadedRate();
     renderWithProviders(<HomeExamples />);
     expect(within(cards()[0]).getByText('$8,387.34')).toBeInTheDocument();
 
