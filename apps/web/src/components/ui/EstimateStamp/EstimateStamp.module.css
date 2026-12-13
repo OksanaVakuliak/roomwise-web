@@ -57,15 +57,11 @@
 
 .note {
   margin: 0;
-  padding: var(--space-8) var(--space-10) 0;
+  padding: var(--space-8) var(--space-10);
   font-family: var(--text-caption-default-family);
   font-size: var(--text-caption-default-size);
   line-height: var(--text-caption-default-line);
   color: var(--line-2);
-}
-
-.bar {
-  margin: var(--space-10) var(--space-10) 0;
 }
 
 .parts {
@@ -173,6 +169,11 @@
   padding: 0 var(--space-10) var(--space-10);
 }
 
+.collapsed .actions,
+.total + .actions {
+  padding-top: var(--space-10);
+}
+
 .actions > :first-child {
   flex: 1;
 }
@@ -192,6 +193,10 @@
 
   .collapsed .parts {
     display: grid;
+  }
+
+  .collapsed .actions {
+    padding-top: 0;
   }
 }
 

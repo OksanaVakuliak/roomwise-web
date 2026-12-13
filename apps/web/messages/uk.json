@@ -841,8 +841,6 @@
       "later": "попереду"
     },
     "announcement": "Разом тепер {total}",
-    "barLabelPartial": "Розподіл кошторису: роботи й матеріали {materials}%, інженерія {engineering}%, опції {options}%",
-    "barLabel": "Розподіл кошторису: база {base}%, матеріали {materials}%, інженерія {engineering}%, опції {options}%",
     "totalLabel": "Разом за кресленням",
     "toggleLabel": "Показати розбивку",
     "steps": {
