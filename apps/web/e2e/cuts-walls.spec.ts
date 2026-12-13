@@ -32,6 +32,7 @@ test.describe('wall and ceiling construction cuts', () => {
     const locale = test.info().project.name as Locale;
     const messages = catalogs[locale];
     await setup(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/${locale}/configurator/interior`);
 
     await expect(cutOf(page, messages.Cut.title)).toBeVisible();

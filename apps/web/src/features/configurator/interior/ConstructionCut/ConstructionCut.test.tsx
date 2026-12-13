@@ -104,12 +104,12 @@ describe('ConstructionCut', () => {
       expect(layers.length).toBeGreaterThan(2);
       expect(layers[0]).toHaveTextContent(text.statusNote.new);
       expect(layers[0]).toHaveTextContent(
-        text.layerName.replace('{name}', '').replace('{mm}', '8'),
+        text.layerName.replace('{name}', '').replace('{mm, number}', '8'),
       );
       expect(layers.at(-1)).toHaveTextContent(text.statusNote.existing);
       expect(layers.at(-1)).not.toHaveTextContent(/\$|₴|грн|UAH/);
       expect(
-        screen.getByText(text.total.replace('{mm}', '260')),
+        screen.getByText(text.total.replace('{mm, number}', '260')),
       ).toBeInTheDocument();
     },
   );
@@ -294,8 +294,11 @@ describe('ConstructionCut', () => {
         screen.queryByRole('group', { name: text.switchLabel }),
       ).not.toBeInTheDocument();
       const mm = (pattern: string) =>
-        new RegExp(`^${pattern.replace('{mm}', '[\\d.,]+')}$`);
+        new RegExp(`^${pattern.replace('{mm, number}', '[\\d.,]+')}$`);
       expect(screen.getByText(mm(text.totalWalls))).toBeInTheDocument();
+      expect(
+        screen.getByText(locale === 'uk' ? /^120,3 мм/ : /^120\.3 mm/),
+      ).toBeInTheDocument();
       expect(screen.queryByText(mm(text.total))).not.toBeInTheDocument();
     });
 
@@ -312,7 +315,9 @@ describe('ConstructionCut', () => {
           screen.getByRole('list', { name: text.layersLabelCeiling }),
         ).toBeInTheDocument();
         expect(
-          screen.queryByText(new RegExp(text.total.replace('{mm}', '\\d+'))),
+          screen.queryByText(
+            new RegExp(text.total.replace('{mm, number}', '\\d+')),
+          ),
         ).not.toBeInTheDocument();
       },
     );
