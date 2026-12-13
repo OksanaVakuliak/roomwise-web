@@ -1,0 +1,111 @@
+.root {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-10) 0 0;
+  border: 0;
+  border-top: var(--stroke-1) solid var(--hair);
+}
+
+.legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  font-family: var(--text-caption-default-family);
+  font-size: var(--text-caption-s-size);
+  font-weight: 600;
+  letter-spacing: var(--swatch-caption-tracking);
+  text-transform: uppercase;
+  color: var(--line-2);
+}
+
+.options {
+  display: grid;
+  clear: both;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin-top: var(--space-6);
+}
+
+.option {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.body {
+  display: block;
+  min-height: var(--size-target);
+  padding: var(--space-3);
+  font-size: var(--text-caption-default-size);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.chip {
+  display: block;
+  width: 100%;
+  height: var(--swatch-chip-height);
+  margin-bottom: var(--space-4);
+  border: var(--stroke-1) solid var(--line-2);
+}
+
+.name {
+  display: block;
+}
+
+.price {
+  display: block;
+  font-size: var(--text-caption-s-size);
+  font-weight: 500;
+  color: var(--line-2);
+}
+
+.input:checked + .body {
+  outline: var(--swatch-ring) solid var(--line);
+}
+
+.input:checked + .body .name {
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke-2);
+  text-underline-offset: var(--swatch-underline-offset);
+}
+
+.input:focus-visible + .body {
+  outline: var(--focus-ring-width) solid var(--line);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 640px) {
+  .legend {
+    position: static;
+    float: left;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    white-space: normal;
+    clip-path: none;
+  }
+
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chip {
+    height: var(--swatch-chip-height-tablet);
+  }
+}

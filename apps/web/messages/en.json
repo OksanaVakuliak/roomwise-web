@@ -4,36 +4,36 @@
     "description": "Roomwise renovation cost configurator"
   },
   "Home": {
-    "title": "Plan your renovation and see the price",
-    "intro": "Roomwise turns your apartment into a drawing with prices. Choose materials step by step and watch the estimate grow with every decision.",
-    "stepsTitle": "How it works",
-    "start": "Start calculation",
-    "steps": {
-      "object": {
-        "code": "A1",
-        "name": "Object",
-        "text": "Rooms, sizes and the base work."
-      },
-      "style": {
-        "code": "A3",
-        "name": "Style",
-        "text": "The look of the whole apartment."
-      },
-      "interior": {
-        "code": "A4",
-        "name": "Interior",
-        "text": "Finishes and fixtures for each room."
-      },
-      "engineering": {
-        "code": "A2",
-        "name": "Engineering",
-        "text": "Electrics, plumbing and heating."
-      },
-      "estimate": {
-        "code": "A5",
-        "name": "Estimate",
-        "text": "The full cost, broken down by item."
-      }
+    "title": "Renovation, priced to the hryvnia",
+    "lead": "Pick rooms and materials and watch the estimate grow right on the drawing.",
+    "start": "Calculate renovation",
+    "hint": {
+      "flat": "tap a room on the plan",
+      "room": "tap again for the whole flat"
+    },
+    "plan": {
+      "label": "Plan of a {area} flat. Pick a room to see its estimate",
+      "room": "{name}, {area}. Show the room estimate"
+    },
+    "panel": {
+      "label": "Estimated renovation cost",
+      "wholeFlat": "Whole flat",
+      "announcement": "{label}: {total}"
+    },
+    "rooms": {
+      "living": "Living room",
+      "bedroom": "Bedroom",
+      "kitchen": "Kitchen",
+      "hall": "Hall",
+      "bath": "Bathroom"
+    },
+    "floor": {
+      "label": "Living room and bedroom floor",
+      "perArea": "{price}/m²",
+      "oak": "Oak",
+      "walnut": "Walnut",
+      "ash": "Ash",
+      "pine": "Pine"
     }
   },
   "NotFound": {

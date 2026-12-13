@@ -15,19 +15,19 @@
 }
 
 .name {
-  font-size: calc(12.5px * var(--k, 1));
+  font-size: calc(var(--plan-text-name-size) * var(--k, 1));
 }
 
 .detail {
-  font-size: calc(10.5px * var(--k, 1));
+  font-size: calc(var(--plan-text-detail-size) * var(--k, 1));
   fill: var(--line-2);
 }
 
 .dimension {
-  font-size: calc(12px * var(--k, 1));
+  font-size: calc(var(--plan-text-dimension-size) * var(--k, 1));
   paint-order: stroke;
   stroke: var(--paper);
-  stroke-width: 4px;
+  stroke-width: var(--plan-halo);
   stroke-linejoin: round;
 }
 
@@ -48,25 +48,25 @@
 }
 
 .outer {
-  stroke-width: calc(7px * var(--k, 1));
+  stroke-width: calc(var(--plan-wall-outer) * var(--k, 1));
   stroke-linejoin: miter;
 }
 
 .inner {
-  stroke-width: calc(3.5px * var(--k, 1));
+  stroke-width: calc(var(--plan-wall-inner) * var(--k, 1));
 }
 
 .door path {
   fill: none;
   stroke: var(--line);
-  stroke-width: max(1px, calc(1.3px * var(--k, 1)));
+  stroke-width: max(1px, calc(var(--stroke-1-2) * var(--k, 1)));
 }
 
 .window path,
 .dimensions path {
   fill: none;
   stroke: var(--line);
-  stroke-width: max(0.9px, calc(1.2px * var(--k, 1)));
+  stroke-width: max(1px, calc(var(--stroke-1-2) * var(--k, 1)));
 }
 
 .paint {
@@ -110,14 +110,14 @@
 .on .highlight {
   fill-opacity: 0.34;
   stroke: var(--line);
-  stroke-width: 2.5px;
+  stroke-width: var(--plan-select-stroke);
   stroke-dasharray: 7 5;
 }
 
 .room:focus-visible .highlight {
   fill-opacity: 0.34;
   stroke: var(--line);
-  stroke-width: 3.5px;
+  stroke-width: var(--plan-focus-stroke);
   stroke-dasharray: none;
 }
 
