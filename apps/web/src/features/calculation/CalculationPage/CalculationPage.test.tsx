@@ -68,6 +68,30 @@ describe.each(forEachLocale)('CalculationPage cuts (%s)', (locale) => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('leaves out a room whose floor has no chosen covering', () => {
+    const version = makeCutsVersionView();
+    const cuts = version.cuts;
+    if (!cuts) {
+      throw new Error('fixture has no cuts');
+    }
+    render({
+      ...version,
+      cuts: {
+        ...cuts,
+        rooms: cuts.rooms.map((room) => ({
+          ...room,
+          constructions: room.constructions.map((construction) => ({
+            ...construction,
+            productId: null,
+          })),
+        })),
+      },
+    });
+
+    expect(screen.queryByText(cut.empty)).not.toBeInTheDocument();
+    expect(screen.queryAllByTestId('cut-remark')).toHaveLength(0);
+  });
+
   it('shows a version without cuts as before, without errors', async () => {
     const { container } = render(makeVersionView());
 

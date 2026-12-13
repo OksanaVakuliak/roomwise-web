@@ -50,7 +50,10 @@ export function SnapshotCuts({ version, currency }: SnapshotCutsProps) {
     snapshotRooms(version).map((room) => [room.clientId, room.name]),
   );
   const rooms = cuts.rooms.filter((room) =>
-    room.constructions.some((construction) => construction.surface === 'FLOOR'),
+    room.constructions.some(
+      (construction) =>
+        construction.surface === 'FLOOR' && construction.productId !== null,
+    ),
   );
 
   return (
