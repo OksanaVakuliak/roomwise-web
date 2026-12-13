@@ -7,6 +7,7 @@ import { ConstructionCutView } from '@/features/configurator/interior/Constructi
 import type { VersionView } from '@/lib/api/calculations';
 import { type CutLayerData, cutsKopecks } from '@/lib/engine/cuts';
 import { displayMoney } from '@/lib/format';
+import { useIsDesktop } from '@/lib/media';
 import type { SnapshotCurrency } from '../snapshot-currency';
 import { snapshotEstimate, snapshotRooms } from '../snapshot-model';
 import styles from './SnapshotCuts.module.css';
@@ -19,6 +20,7 @@ export type SnapshotCutsProps = {
 export function SnapshotCuts({ version, currency }: SnapshotCutsProps) {
   const t = useTranslations('CalculationPage');
   const locale = useLocale();
+  const desktop = useIsDesktop();
   const cuts: Cuts | undefined = version.cuts;
   const kopecks = useMemo(() => {
     const lines = new Map(
@@ -59,7 +61,7 @@ export function SnapshotCuts({ version, currency }: SnapshotCutsProps) {
           headingId={`snapshot-cut-${room.roomClientId}`}
           roomClientId={room.roomClientId}
           room={room}
-          size="desktop"
+          size={desktop ? 'desktop' : 'mobile'}
           headingLevel={2}
           title={t('cutTitle', { room: names.get(room.roomClientId) ?? '' })}
           formatLayer={formatLayer}
