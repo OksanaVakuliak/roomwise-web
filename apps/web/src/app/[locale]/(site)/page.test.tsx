@@ -72,9 +72,12 @@ describe('HomePage', () => {
   it('leads the call to action to the configurator', async () => {
     await renderPage();
 
-    expect(
-      screen.getByRole('link', { name: 'Calculate renovation' }),
-    ).toHaveAttribute('href', `/en${CONFIGURATOR_PATH}`);
+    const links = screen.getAllByRole('link', { name: 'Calculate renovation' });
+
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', `/en${CONFIGURATOR_PATH}`);
+    }
   });
 
   it('shows the demo plan and its estimate', async () => {
@@ -88,8 +91,8 @@ describe('HomePage', () => {
     await renderPage('uk');
 
     expect(
-      screen.getByRole('link', { name: 'Розрахувати ремонт' }),
-    ).toBeInTheDocument();
+      screen.getAllByRole('link', { name: 'Розрахувати ремонт' }),
+    ).toHaveLength(2);
   });
 
   it.each(forEachLocale)('has no axe violations in %s', async (locale) => {
