@@ -30,6 +30,7 @@ export type EstimateStampPart = {
 export type EstimateStampProps = {
   totalLabel: ReactNode;
   total: string;
+  displayedTotal?: string;
   parts: readonly EstimateStampPart[];
   toggleLabel: string;
   announcement?: string;
@@ -86,6 +87,7 @@ function StampPart({ part }: { part: EstimateStampPart }) {
 export function EstimateStamp({
   totalLabel,
   total,
+  displayedTotal,
   parts,
   toggleLabel,
   announcement,
@@ -122,7 +124,7 @@ export function EstimateStamp({
     <div className={classes}>
       <div className={styles.total}>
         <span className={styles.totalLabel}>{totalLabel}</span>
-        <b className={`${styles.totalValue} num`}>{total}</b>
+        <b className={`${styles.totalValue} num`}>{displayedTotal ?? total}</b>
         <button
           type="button"
           className={styles.toggle}

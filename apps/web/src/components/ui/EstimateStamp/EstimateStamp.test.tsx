@@ -58,6 +58,13 @@ describe('EstimateStamp', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
   });
 
+  it('shows a displayed total while announcing the final one', () => {
+    renderWithProviders(stamp({ displayedTotal: '$100' }));
+
+    expect(screen.getByText('$100')).toBeInTheDocument();
+    expect(screen.queryByText('$13,356')).toBeNull();
+  });
+
   it('starts collapsed and expands through a labelled disclosure', () => {
     const { container } = renderWithProviders(stamp());
     const toggle = screen.getByRole('button', { name: 'Show breakdown' });
