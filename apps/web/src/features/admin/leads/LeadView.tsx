@@ -162,7 +162,7 @@ export function LeadView({ lead }: LeadViewProps) {
               <ul className={styles.list}>
                 {lead.risks.map((risk) => (
                   <li
-                    key={`${risk.roomClientId}-${risk.number}-${risk.ruleId}`}
+                    key={`${risk.roomClientId}-${risk.surface}-${risk.categoryId}-${risk.number}-${risk.ruleId}`}
                     className={styles.entry}
                   >
                     <span className={styles.entryMeta}>
