@@ -293,6 +293,10 @@ describe('ConstructionCut', () => {
       expect(
         screen.queryByRole('group', { name: text.switchLabel }),
       ).not.toBeInTheDocument();
+      const mm = (pattern: string) =>
+        new RegExp(`^${pattern.replace('{mm}', '[\\d.,]+')}$`);
+      expect(screen.getByText(mm(text.totalWalls))).toBeInTheDocument();
+      expect(screen.queryByText(mm(text.total))).not.toBeInTheDocument();
     });
 
     it.each(forEachLocale)(
@@ -307,6 +311,9 @@ describe('ConstructionCut', () => {
         expect(
           screen.getByRole('list', { name: text.layersLabelCeiling }),
         ).toBeInTheDocument();
+        expect(
+          screen.queryByText(new RegExp(text.total.replace('{mm}', '\\d+'))),
+        ).not.toBeInTheDocument();
       },
     );
 

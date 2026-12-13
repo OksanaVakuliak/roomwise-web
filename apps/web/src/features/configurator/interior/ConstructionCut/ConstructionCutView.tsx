@@ -192,7 +192,7 @@ export function ConstructionCutView({
   );
 
   function totalText(construction: CutConstructionView) {
-    return t(construction.thicknessKnown ? 'total' : 'totalAtLeast', {
+    return t(construction.thicknessKnown ? keys.total : keys.totalAtLeast, {
       mm: construction.totalThicknessMm,
     });
   }
