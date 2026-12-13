@@ -17,7 +17,7 @@ vi.mock('@/i18n/navigation', () => ({
   ),
 }));
 
-const parts = [{ key: 'base', label: 'Base', value: '$1', share: 100 }];
+const parts = [{ key: 'base', label: 'Base', value: '$1' }];
 
 function layout() {
   return (
@@ -32,7 +32,6 @@ function layout() {
           totalLabel="Total"
           total="$1"
           parts={parts}
-          barLabel="Split"
           toggleLabel="Show breakdown"
           actions={<button type="button">Next</button>}
         />

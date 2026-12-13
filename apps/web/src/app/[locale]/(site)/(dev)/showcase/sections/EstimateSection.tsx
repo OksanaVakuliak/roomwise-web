@@ -50,7 +50,6 @@ function Stamp({
     <EstimateStamp
       totalLabel={t('totalLabel')}
       total={total}
-      barLabel={t('stackBarLabel')}
       toggleLabel={t('toggleLabel')}
       announcement={t('announcement', { total })}
       defaultExpanded={defaultExpanded}
@@ -58,7 +57,6 @@ function Stamp({
         key: part.key,
         label: t(part.key),
         value: format(part.cents),
-        share: (part.cents / sum) * 100,
         ...(detailed && part.key === 'base'
           ? {
               detailsLabel: t('detailsLabel'),

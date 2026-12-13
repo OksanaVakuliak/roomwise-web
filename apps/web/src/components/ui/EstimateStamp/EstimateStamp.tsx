@@ -10,7 +10,6 @@ import {
 } from 'react';
 import { cx } from '@/lib/cx';
 import { Icon } from '../Icon/Icon';
-import { StackBar } from '../StackBar/StackBar';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import styles from './EstimateStamp.module.css';
 
@@ -24,7 +23,6 @@ export type EstimateStampPart = {
   key: string;
   label: ReactNode;
   value: ReactNode;
-  share: number;
   details?: readonly EstimateStampDetail[];
   detailsLabel?: string;
 };
@@ -33,7 +31,6 @@ export type EstimateStampProps = {
   totalLabel: ReactNode;
   total: string;
   parts: readonly EstimateStampPart[];
-  barLabel: string;
   toggleLabel: string;
   announcement?: string;
   note?: ReactNode;
@@ -90,7 +87,6 @@ export function EstimateStamp({
   totalLabel,
   total,
   parts,
-  barLabel,
   toggleLabel,
   announcement,
   note,
@@ -139,11 +135,6 @@ export function EstimateStamp({
         </button>
       </div>
       {note ? <p className={styles.note}>{note}</p> : null}
-      <StackBar
-        className={styles.bar}
-        label={barLabel}
-        segments={parts.map(({ key, share }) => ({ key, share }))}
-      />
       <dl id={panelId} className={styles.parts}>
         {parts.map((part) => (
           <StampPart key={part.key} part={part} />

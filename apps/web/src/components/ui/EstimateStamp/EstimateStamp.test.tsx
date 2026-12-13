@@ -5,10 +5,10 @@ import { renderWithProviders } from '@/test/render-with-providers';
 import { EstimateStamp, type EstimateStampProps } from './EstimateStamp';
 
 const parts = [
-  { key: 'base', label: 'Base', value: '$6,844', share: 60 },
-  { key: 'materials', label: 'Materials', value: '$4,912', share: 30 },
-  { key: 'engineering', label: 'Engineering', value: '$1,260', share: 8 },
-  { key: 'options', label: 'Options', value: '$340', share: 2 },
+  { key: 'base', label: 'Base', value: '$6,844' },
+  { key: 'materials', label: 'Materials', value: '$4,912' },
+  { key: 'engineering', label: 'Engineering', value: '$1,260' },
+  { key: 'options', label: 'Options', value: '$340' },
 ];
 
 const detailedParts = [
@@ -35,7 +35,6 @@ function stamp(props: Partial<EstimateStampProps> = {}) {
       totalLabel="Total"
       total="$13,356"
       parts={parts}
-      barLabel="Split"
       toggleLabel="Show breakdown"
       announcement="Total changed"
       actions={<button type="button">Next</button>}
@@ -57,7 +56,6 @@ describe('EstimateStamp', () => {
       expect(screen.getByText(part.value)).toBeInTheDocument();
     }
     expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Split' })).toBeInTheDocument();
   });
 
   it('starts collapsed and expands through a labelled disclosure', () => {
@@ -207,7 +205,6 @@ describe('EstimateStamp', () => {
               key: 'empty',
               label: 'Empty',
               value: '$0',
-              share: 0,
               details: [],
             },
           ],

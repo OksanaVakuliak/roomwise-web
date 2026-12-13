@@ -841,8 +841,6 @@
       "later": "upcoming"
     },
     "announcement": "Total is now {total}",
-    "barLabelPartial": "Estimate split: works and materials {materials}%, engineering {engineering}%, options {options}%",
-    "barLabel": "Estimate split: base {base}%, materials {materials}%, engineering {engineering}%, options {options}%",
     "totalLabel": "Total on the drawing",
     "toggleLabel": "Show breakdown",
     "steps": {

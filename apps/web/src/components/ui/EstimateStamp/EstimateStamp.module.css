@@ -64,10 +64,6 @@
   color: var(--line-2);
 }
 
-.bar {
-  margin: var(--space-10) var(--space-10) 0;
-}
-
 .parts {
   display: grid;
   grid-template-columns: 1fr 1fr;

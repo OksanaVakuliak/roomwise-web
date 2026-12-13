@@ -108,9 +108,6 @@ export function CostPanel() {
     { key: 'engineering', label: t('engineering'), money: panel.engineering },
     { key: 'additional', label: t('additional'), money: panel.additional },
   ];
-  const sum = rows.reduce((acc, row) => acc + (row.money?.usdCents ?? 0), 0);
-  const share = (value: Money | null) =>
-    sum > 0 && value ? (value.usdCents / sum) * 100 : 0;
   const total = format(panel.total);
   const heatedFloorWarning = hasHeatedFloorWarning(estimate);
 
@@ -130,19 +127,12 @@ export function CostPanel() {
           </>
         ) : undefined
       }
-      barLabel={tConfigurator(partial ? 'barLabelPartial' : 'barLabel', {
-        base: Math.round(share(panel.base)),
-        materials: Math.round(share(panel.materials)),
-        engineering: Math.round(share(panel.engineering)),
-        options: Math.round(share(panel.additional)),
-      })}
       toggleLabel={tConfigurator('toggleLabel')}
       announcement={tConfigurator('announcement', { total })}
       parts={rows.map((row) => ({
         key: row.key,
         label: row.label,
         value: format(row.money),
-        share: share(row.money),
         details: row.details,
         detailsLabel: row.detailsLabel,
       }))}
