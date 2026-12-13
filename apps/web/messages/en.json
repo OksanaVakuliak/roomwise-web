@@ -7,10 +7,6 @@
     "title": "Renovation, priced to the hryvnia",
     "lead": "Pick rooms and materials and watch the estimate grow right on the drawing.",
     "start": "Calculate renovation",
-    "tape": {
-      "number": "A0",
-      "label": "Start"
-    },
     "hint": {
       "flat": "tap a room on the plan",
       "room": "tap again for the whole flat"
@@ -890,6 +886,10 @@
     "startOverConfirm": "Start over",
     "startOverCancel": "Cancel",
     "startOverClose": "Close dialog",
+    "homeStep": {
+      "number": "A0",
+      "label": "Start"
+    },
     "tapeLabel": "Configurator steps",
     "state": {
       "done": "done",

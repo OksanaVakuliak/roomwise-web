@@ -10,15 +10,14 @@ import { STEP_ORDER } from '@/lib/draft/steps';
 
 export function HomeStepTape() {
   const t = useTranslations('Configurator');
-  const tHome = useTranslations('Home.tape');
   const locale = useLocale();
 
   return (
     <TapeRule size="responsive" label={t('tapeLabel')}>
       <TapeStep
         size="responsive"
-        number={tHome('number')}
-        label={tHome('label')}
+        number={t('homeStep.number')}
+        label={t('homeStep.label')}
         state="now"
         stateLabel={t('state.now')}
       />

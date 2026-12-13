@@ -85,16 +85,20 @@ describe('HomePage', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('shows the configurator step tape with five links', async () => {
+  it('starts the step tape with the current A0 step and links the five configurator steps', async () => {
     await renderPage();
 
     const tape = screen.getByRole('navigation', {
       name: 'Configurator steps',
     });
+    const items = within(tape).getAllByRole('listitem');
+    expect(items).toHaveLength(6);
+    expect(items[0]).toHaveTextContent('A0');
+    expect(items[0].querySelector('[aria-current="step"]')).not.toBeNull();
     const links = within(tape).getAllByRole('link');
     expect(links).toHaveLength(5);
     expect(links[0]).toHaveAttribute('href', '/en/configurator/object');
-    expect(links[0]).toHaveAttribute('aria-current', 'step');
+    expect(links[0]).not.toHaveAttribute('aria-current');
   });
 
   it('leads the call to action to the configurator', async () => {
