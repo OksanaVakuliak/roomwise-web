@@ -82,6 +82,10 @@
     "final": {
       "title": "Price your renovation in three minutes",
       "note": "Catalogue prices, the NBU rate every day, and the estimate is free with no sign-up."
+    },
+    "meta": {
+      "title": "Roomwise: renovation cost calculator",
+      "description": "Pick rooms and materials and watch the renovation estimate grow on the drawing: floor section by layers, catalogue prices, the NBU rate. Free, no sign-up."
     }
   },
   "NotFound": {

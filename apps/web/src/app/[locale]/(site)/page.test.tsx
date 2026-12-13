@@ -10,7 +10,15 @@ import {
 } from '@/test/render-with-providers';
 import HomePage, { generateMetadata } from './page';
 
-vi.mock('next-intl/server', () => ({ setRequestLocale: vi.fn() }));
+vi.mock('next-intl/server', () => ({
+  setRequestLocale: vi.fn(),
+  getTranslations: async ({ locale }: { locale: 'en' | 'uk' }) => {
+    const { default: messages } = await import(
+      `../../../../messages/${locale}.json`
+    );
+    return (key: string) => messages.Home.meta[key];
+  },
+}));
 vi.mock('@/i18n/navigation', () => ({
   getPathname: ({ href, locale }: { href: string; locale: string }) =>
     `/${locale}${href}`,
@@ -43,13 +51,33 @@ describe('HomePage', () => {
       params: Promise.resolve({ locale }),
     });
 
-    expect(metadata).toEqual({
-      alternates: {
-        canonical,
-        languages: { en: '/en', uk: '/uk', 'x-default': '/' },
-      },
+    expect(metadata.alternates).toEqual({
+      canonical,
+      languages: { en: '/en', uk: '/uk', 'x-default': '/' },
     });
   });
+
+  it.each(['en', 'uk'] as const)(
+    'describes the page for sharing in %s',
+    async (locale) => {
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ locale }),
+      });
+
+      expect(metadata.title).toMatch(/^Roomwise: /);
+      expect(metadata.description).toEqual(expect.any(String));
+      expect(metadata.openGraph).toMatchObject({
+        type: 'website',
+        title: metadata.title,
+        url: `/${locale}`,
+        locale,
+      });
+      expect(metadata.twitter).toMatchObject({
+        card: 'summary_large_image',
+        title: metadata.title,
+      });
+    },
+  );
 
   it('has exactly one h1', async () => {
     await renderPage();
