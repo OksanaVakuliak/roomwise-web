@@ -77,6 +77,22 @@
   font-weight: 700;
 }
 
+@container (min-width: 36rem) {
+  .card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .thumb {
+    border-right: var(--stroke-1-5) solid var(--line);
+    border-bottom: 0;
+  }
+
+  .body {
+    align-content: center;
+  }
+}
+
 @container (min-width: 56.25rem) {
   .wrap {
     padding-top: var(--home-examples-top-desktop);
@@ -84,6 +100,20 @@
 
   .cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .thumb {
+    border-right: 0;
+    border-bottom: var(--stroke-1-5) solid var(--line);
+  }
+
+  .body {
+    align-content: start;
   }
 
   .body {

@@ -8,11 +8,11 @@
 
 .grid {
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
   width: 100%;
   max-width: var(--home-wrap-width);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-16) var(--space-4);
+  padding: var(--space-3) var(--space-16) 0;
 }
 
 .grid > * {
@@ -30,7 +30,7 @@
 
 .lead {
   max-width: var(--home-lead-measure);
-  margin: var(--space-6) 0 0;
+  margin: var(--space-4) 0 0;
   font-size: var(--text-body-default-size);
   color: var(--line-2);
 }
@@ -38,7 +38,7 @@
 .cta {
   width: 100%;
   min-height: var(--home-cta-height);
-  margin-top: var(--space-8);
+  margin-top: var(--space-6);
   padding-inline: var(--space-28);
   font-family: var(--text-title-s-family);
   font-weight: var(--text-title-s-weight);
