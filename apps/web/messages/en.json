@@ -519,7 +519,12 @@
     "remarkTitle": "Note 1.",
     "remarkText": "Laminate over the cable will dry out during the first heating season. A coating marked \"suitable over cable\" is needed.",
     "remarkHand": "I would lay quartz vinyl 1.2, it does not fear the cable",
-    "remarkAction": "Replace with 1.2"
+    "remarkAction": "Replace with 1.2",
+    "cutSwitch": "Construction switch",
+    "switchLabel": "Construction",
+    "switchFloor": "Floor",
+    "switchWalls": "Wall",
+    "switchCeiling": "Ceiling"
   },
   "ShowcaseEstimate": {
     "mobile": "Mobile",
