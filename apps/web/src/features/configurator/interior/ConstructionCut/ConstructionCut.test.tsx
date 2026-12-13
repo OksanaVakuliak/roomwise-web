@@ -328,6 +328,19 @@ describe('ConstructionCut', () => {
       ).toHaveAttribute('aria-pressed', 'true');
     });
 
+    it('keeps the switch for a category without a surface when the room has no constructions', () => {
+      runCutsControl.transform = (cuts) => ({
+        ...cuts,
+        rooms: cuts.rooms.map((room) => ({ ...room, constructions: [] })),
+      });
+      renderCut({ ...withCuts() }, 'NONE');
+
+      expect(
+        screen.getByRole('group', { name: en.Cut.switchLabel }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(en.Cut.empty)).toBeInTheDocument();
+    });
+
     it('switches between the constructions of a category without a surface', () => {
       renderCut({ locale: 'en', ...withCuts() }, 'NONE');
 

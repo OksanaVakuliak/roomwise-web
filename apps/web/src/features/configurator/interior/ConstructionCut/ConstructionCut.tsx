@@ -61,6 +61,7 @@ export function ConstructionCut({
     return (
       <section className={styles.root} aria-busy="true">
         {header}
+        {switcher}
         <div
           className={styles.skeleton}
           role="status"
@@ -78,6 +79,7 @@ export function ConstructionCut({
     return (
       <section className={styles.root} aria-labelledby={headingId}>
         {header}
+        {switcher}
         <p className={styles.hint}>{t(CUT_TEXT_KEYS[surface].empty)}</p>
       </section>
     );
