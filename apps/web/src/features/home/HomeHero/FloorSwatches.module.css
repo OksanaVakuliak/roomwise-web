@@ -79,12 +79,6 @@
   outline: var(--swatch-ring) solid var(--line);
 }
 
-.input:checked + .body .name {
-  text-decoration: underline;
-  text-decoration-thickness: var(--stroke-2);
-  text-underline-offset: var(--swatch-underline-offset);
-}
-
 .input:focus-visible + .body {
   outline: var(--focus-ring-width) solid var(--line);
   outline-offset: var(--focus-ring-offset);
