@@ -29,7 +29,9 @@ const detailedParts = [
   parts[2],
 ];
 
-function stamp(props: Partial<EstimateStampProps> = {}) {
+function stamp(
+  props: Partial<Extract<EstimateStampProps, { toggleLabel: string }>> = {},
+) {
   return (
     <EstimateStamp
       totalLabel="Total"
@@ -63,6 +65,20 @@ describe('EstimateStamp', () => {
 
     expect(screen.getByText('$100')).toBeInTheDocument();
     expect(screen.queryByText('$13,356')).toBeNull();
+  });
+
+  it('drops the toggle and keeps the parts open when not collapsible', () => {
+    renderWithProviders(
+      <EstimateStamp
+        totalLabel="Total"
+        total="$13,356"
+        parts={parts}
+        collapsible={false}
+      />,
+    );
+
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText(parts[0].label)).toBeVisible();
   });
 
   it('starts collapsed and expands through a labelled disclosure', () => {

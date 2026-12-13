@@ -27,18 +27,24 @@ export type EstimateStampPart = {
   detailsLabel?: string;
 };
 
-export type EstimateStampProps = {
+type EstimateStampBaseProps = {
   totalLabel: ReactNode;
   total: string;
   displayedTotal?: string;
   parts: readonly EstimateStampPart[];
-  toggleLabel: string;
   announcement?: string;
   note?: ReactNode;
   actions?: ReactNode;
   defaultExpanded?: boolean;
   className?: string;
 };
+
+type EstimateStampToggleProps =
+  | { collapsible?: true; toggleLabel: string }
+  | { collapsible: false; toggleLabel?: undefined };
+
+export type EstimateStampProps = EstimateStampBaseProps &
+  EstimateStampToggleProps;
 
 function StampPart({ part }: { part: EstimateStampPart }) {
   const detailsId = useId();
@@ -90,6 +96,7 @@ export function EstimateStamp({
   displayedTotal,
   parts,
   toggleLabel,
+  collapsible = true,
   announcement,
   note,
   actions,
@@ -116,7 +123,7 @@ export function EstimateStamp({
   const toggle = useCallback(() => setExpanded((value) => !value), []);
   const classes = cx(
     styles.root,
-    expanded ? styles.expanded : styles.collapsed,
+    expanded || !collapsible ? styles.expanded : styles.collapsed,
     className,
   );
 
@@ -125,16 +132,18 @@ export function EstimateStamp({
       <div className={styles.total}>
         <span className={styles.totalLabel}>{totalLabel}</span>
         <b className={`${styles.totalValue} num`}>{displayedTotal ?? total}</b>
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-expanded={expanded}
-          aria-controls={panelId}
-          onClick={toggle}
-        >
-          <span className={styles.toggleText}>{toggleLabel}</span>
-          <Icon name="chevronDown" size="sm" className={styles.chevron} />
-        </button>
+        {collapsible ? (
+          <button
+            type="button"
+            className={styles.toggle}
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            onClick={toggle}
+          >
+            <span className={styles.toggleText}>{toggleLabel}</span>
+            <Icon name="chevronDown" size="sm" className={styles.chevron} />
+          </button>
+        ) : null}
       </div>
       {note ? <p className={styles.note}>{note}</p> : null}
       <dl id={panelId} className={styles.parts}>
