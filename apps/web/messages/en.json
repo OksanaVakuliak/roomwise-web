@@ -1329,6 +1329,7 @@
     "style": "Style",
     "saved": "Saved",
     "validUntil": "Valid until",
+    "cutTitle": "{room}: floor section",
     "rate": "Exchange rate",
     "noRate": "This estimate was saved without a hryvnia rate, so amounts are shown in US dollars.",
     "notFound": {

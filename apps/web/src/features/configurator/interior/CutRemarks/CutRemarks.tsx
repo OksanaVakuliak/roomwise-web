@@ -18,7 +18,8 @@ export type CutRemarksProps = {
   remarks: readonly RemarkData[];
   hints: readonly CutHint[];
   size: 'mobile' | 'desktop';
-  formatDelta: (categoryId: string, replacement: CutReplacement) => string;
+  formatDelta?: (categoryId: string, replacement: CutReplacement) => string;
+  readOnly?: boolean;
 };
 
 type ReplaceActionProps = {
@@ -57,11 +58,14 @@ export function CutRemarks({
   hints,
   size,
   formatDelta,
+  readOnly = false,
 }: CutRemarksProps) {
   const t = useTranslations('CutRemarks');
   const locale = useLocale() as 'uk' | 'en';
   const products = useCategoryProducts(
-    remarks.some((remark) => remark.replacement) ? categoryId : null,
+    !readOnly && remarks.some((remark) => remark.replacement)
+      ? categoryId
+      : null,
   );
 
   if (remarks.length === 0 && hints.length === 0) {
@@ -73,7 +77,7 @@ export function CutRemarks({
     const name = products.data?.items.find(
       (item) => item.id === replacement?.productId,
     )?.name;
-    if (!replacement || !name) {
+    if (readOnly || !formatDelta || !replacement || !name) {
       return null;
     }
     return (
