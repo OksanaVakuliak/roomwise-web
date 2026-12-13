@@ -1695,10 +1695,14 @@
         "consent": "Згода",
         "comment": "Коментар",
         "calculation": "Розрахунок",
+        "risks": "Ризики",
         "status": "Статус",
         "history": "Історія статусів",
         "notes": "Внутрішні нотатки",
         "delete": "Видалення"
+      },
+      "risks": {
+        "note": "Примітка {number}"
       },
       "fields": {
         "name": "Ім'я",

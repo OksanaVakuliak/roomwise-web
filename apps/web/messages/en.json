@@ -1695,10 +1695,14 @@
         "consent": "Consent",
         "comment": "Comment",
         "calculation": "Calculation",
+        "risks": "Risks",
         "status": "Status",
         "history": "Status history",
         "notes": "Internal notes",
         "delete": "Delete"
+      },
+      "risks": {
+        "note": "Note {number}"
       },
       "fields": {
         "name": "Name",

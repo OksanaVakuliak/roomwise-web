@@ -156,6 +156,26 @@ export function LeadView({ lead }: LeadViewProps) {
               </p>
             )}
           </section>
+          {lead.risks.length > 0 ? (
+            <section className={styles.section}>
+              <SectionHeader title={t('sections.risks')} />
+              <ul className={styles.list}>
+                {lead.risks.map((risk) => (
+                  <li
+                    key={`${risk.roomClientId}-${risk.number}-${risk.ruleId}`}
+                    className={styles.entry}
+                  >
+                    <span className={styles.entryMeta}>
+                      {risk.roomName}
+                      {' · '}
+                      {t('risks.note', { number: risk.number })}
+                    </span>
+                    <span className={styles.text}>{risk.title[locale]}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <section className={styles.section}>
             <SectionHeader title={t('sections.calculation')} />
             {expired ? (
