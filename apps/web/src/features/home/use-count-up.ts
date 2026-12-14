@@ -21,9 +21,10 @@ export function useCountUp(target: number, jumpKey: string): number {
     }
 
     const from = shown.current;
-    const start = performance.now();
+    let start: number | null = null;
     let frame = 0;
     const step = (now: number) => {
+      start ??= now;
       const progress = Math.min(1, (now - start) / DURATION);
       const eased = 1 - (1 - progress) ** 3;
       shown.current = Math.round(from + (target - from) * eased);
