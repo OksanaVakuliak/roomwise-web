@@ -4,6 +4,11 @@
   padding: var(--space-10);
 }
 
+.root > * {
+  min-width: max-content;
+  white-space: nowrap;
+}
+
 .root > :first-child {
   flex: 1;
 }
