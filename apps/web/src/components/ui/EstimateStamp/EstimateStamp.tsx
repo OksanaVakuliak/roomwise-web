@@ -10,7 +10,6 @@ import {
 } from 'react';
 import { cx } from '@/lib/cx';
 import { Icon } from '../Icon/Icon';
-import { StackBar } from '../StackBar/StackBar';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import styles from './EstimateStamp.module.css';
 
@@ -24,23 +23,28 @@ export type EstimateStampPart = {
   key: string;
   label: ReactNode;
   value: ReactNode;
-  share: number;
   details?: readonly EstimateStampDetail[];
   detailsLabel?: string;
 };
 
-export type EstimateStampProps = {
+type EstimateStampBaseProps = {
   totalLabel: ReactNode;
   total: string;
+  displayedTotal?: string;
   parts: readonly EstimateStampPart[];
-  barLabel: string;
-  toggleLabel: string;
   announcement?: string;
   note?: ReactNode;
   actions?: ReactNode;
   defaultExpanded?: boolean;
   className?: string;
 };
+
+type EstimateStampToggleProps =
+  | { collapsible?: true; toggleLabel: string }
+  | { collapsible: false; toggleLabel?: undefined };
+
+export type EstimateStampProps = EstimateStampBaseProps &
+  EstimateStampToggleProps;
 
 function StampPart({ part }: { part: EstimateStampPart }) {
   const detailsId = useId();
@@ -89,9 +93,10 @@ function StampPart({ part }: { part: EstimateStampPart }) {
 export function EstimateStamp({
   totalLabel,
   total,
+  displayedTotal,
   parts,
-  barLabel,
   toggleLabel,
+  collapsible = true,
   announcement,
   note,
   actions,
@@ -118,7 +123,7 @@ export function EstimateStamp({
   const toggle = useCallback(() => setExpanded((value) => !value), []);
   const classes = cx(
     styles.root,
-    expanded ? styles.expanded : styles.collapsed,
+    expanded || !collapsible ? styles.expanded : styles.collapsed,
     className,
   );
 
@@ -126,24 +131,21 @@ export function EstimateStamp({
     <div className={classes}>
       <div className={styles.total}>
         <span className={styles.totalLabel}>{totalLabel}</span>
-        <b className={`${styles.totalValue} num`}>{total}</b>
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-expanded={expanded}
-          aria-controls={panelId}
-          onClick={toggle}
-        >
-          <span className={styles.toggleText}>{toggleLabel}</span>
-          <Icon name="chevronDown" size="sm" className={styles.chevron} />
-        </button>
+        <b className={`${styles.totalValue} num`}>{displayedTotal ?? total}</b>
+        {collapsible ? (
+          <button
+            type="button"
+            className={styles.toggle}
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            onClick={toggle}
+          >
+            <span className={styles.toggleText}>{toggleLabel}</span>
+            <Icon name="chevronDown" size="sm" className={styles.chevron} />
+          </button>
+        ) : null}
       </div>
       {note ? <p className={styles.note}>{note}</p> : null}
-      <StackBar
-        className={styles.bar}
-        label={barLabel}
-        segments={parts.map(({ key, share }) => ({ key, share }))}
-      />
       <dl id={panelId} className={styles.parts}>
         {parts.map((part) => (
           <StampPart key={part.key} part={part} />

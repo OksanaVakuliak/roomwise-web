@@ -1,7 +1,11 @@
 'use client';
 
-import type { EstimateLine } from '@roomwise/calc-engine';
-import { useTranslations } from 'next-intl';
+import {
+  type CardTag,
+  cardTags,
+  type EstimateLine,
+} from '@roomwise/calc-engine';
+import { type Locale, useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useEffectEvent, useMemo } from 'react';
 import { ErrorState } from '@/components/system';
 import {
@@ -14,8 +18,10 @@ import { useCategoryProducts } from '@/lib/api/catalog';
 import { ApiRequestError } from '@/lib/api/request-error';
 import type { DraftRoom } from '@/lib/draft/schema';
 import { productCardLine } from '@/lib/engine/card-cost';
-import { hasHeatedFloorWarning } from '@/lib/engine/heated-floor';
-import { useDraft } from '@/stores/draft';
+import { runEstimate } from '@/lib/engine/run-estimate';
+import { captureException } from '@/lib/monitoring/client';
+import { useDraft, useDraftValue } from '@/stores/draft';
+import { usePricingData } from '@/stores/pricing-data';
 import type { RoomPricing } from '../../shell/use-room-pricing';
 import {
   type LineDetails,
@@ -30,6 +36,27 @@ const SKELETON_ROWS = [0, 1, 2, 3] as const;
 type ProductCardData = NonNullable<
   ReturnType<typeof useCategoryProducts>['data']
 >['items'][number];
+
+type CardTagLabel = { kind: CardTag['kind']; label: string };
+
+const NO_TAGS: ReadonlyMap<string, CardTagLabel> = new Map();
+
+function pickTag(
+  tags: readonly CardTag[],
+  pricing: RoomPricing,
+  locale: Locale,
+): CardTagLabel | undefined {
+  const tag = tags.find((item) => item.kind === 'bad') ?? tags[0];
+  const rule = pricing.pricing.compatibilityRules?.find(
+    (item) => item.id === tag?.ruleId,
+  );
+  return tag && rule
+    ? {
+        kind: tag.kind,
+        label: rule.tag[tag.kind][locale === 'uk' ? 'uk' : 'en'],
+      }
+    : undefined;
+}
 
 export type SortOrder = 'server' | 'asc' | 'desc';
 
@@ -58,6 +85,7 @@ type ProductCardProps = {
   categoryId: string;
   pricing: RoomPricing;
   describe: (line: EstimateLine | null | undefined) => LineDetails;
+  tag: CardTagLabel | undefined;
   picked: boolean;
   onChoose: (productId: string) => void;
   onOpenDetail: (productId: string) => void;
@@ -70,6 +98,7 @@ function ProductCard({
   categoryId,
   pricing,
   describe,
+  tag,
   picked,
   onChoose,
   onOpenDetail,
@@ -117,14 +146,8 @@ function ProductCard({
         roomCost={cost}
         roomCostLabel={cost ? t('forRoom') : undefined}
         components={details.items.length > 0 ? details.items : undefined}
-        warning={
-          [
-            hasHeatedFloorWarning(line) ? t('heatedFloorWarning') : null,
-            details.laborMissing ? tSpec('laborMissing') : null,
-          ]
-            .filter(Boolean)
-            .join(' · ') || undefined
-        }
+        tag={tag}
+        warning={details.laborMissing ? tSpec('laborMissing') : undefined}
         showDetailsLabel={t('showDetails', { name: product.name })}
         hideDetailsLabel={t('hideDetails', { name: product.name })}
         actions={
@@ -170,6 +193,10 @@ export function ProductShowcase({
   const query = useCategoryProducts(category.id);
   const describe = useSpecComponents(pricing, NO_CATEGORIES);
   const selectProduct = useDraft((state) => state.selectProduct);
+  const locale = useLocale();
+  const draft = useDraftValue();
+  const revision = useDraft((state) => state.revision);
+  const pricingVersion = usePricingData((state) => state.version);
   const { refetch } = query;
 
   const notFound =
@@ -195,6 +222,49 @@ export function ProductShowcase({
     const direction = order === 'asc' ? 1 : -1;
     return [...items].sort((a, b) => direction * (priceOf(a) - priceOf(b)));
   }, [items, order, productsById]);
+
+  const tags = useMemo(() => {
+    if (pricing === null || pricingVersion === null) {
+      return NO_TAGS;
+    }
+    let byProduct: Record<string, CardTag[]>;
+    try {
+      const { configuration } = runEstimate({
+        draft,
+        draftRevision: revision,
+        pricing: pricing.pricing,
+        pricingVersion,
+        currency: 'UAH',
+      });
+      if (configuration === null) {
+        return NO_TAGS;
+      }
+      byProduct = cardTags(
+        { categoryId: category.id, roomClientId: room.clientId },
+        configuration,
+        pricing.pricing,
+      );
+    } catch (error) {
+      captureException(error);
+      return NO_TAGS;
+    }
+    const labels = new Map<string, CardTagLabel>();
+    for (const [productId, productTags] of Object.entries(byProduct)) {
+      const picked = pickTag(productTags, pricing, locale);
+      if (picked) {
+        labels.set(productId, picked);
+      }
+    }
+    return labels;
+  }, [
+    category.id,
+    draft,
+    locale,
+    pricing,
+    pricingVersion,
+    revision,
+    room.clientId,
+  ]);
 
   const retry = useCallback(() => {
     void refetch();
@@ -249,6 +319,7 @@ export function ProductShowcase({
             categoryId={category.id}
             pricing={pricing}
             describe={describe}
+            tag={tags.get(product.id)}
             picked={selection?.productId === product.id && !selection.disabled}
             onChoose={choose}
             onOpenDetail={onOpenDetail}

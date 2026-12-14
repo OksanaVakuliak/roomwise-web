@@ -1,0 +1,122 @@
+.root {
+  container-type: inline-size;
+}
+
+.wrap {
+  padding-top: var(--home-examples-top);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  margin: var(--space-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  border: var(--stroke-1-5) solid var(--line);
+  background: var(--paper);
+}
+
+.thumb {
+  aspect-ratio: 4 / 3;
+  border-bottom: var(--stroke-1-5) solid var(--line);
+  background-image:
+    linear-gradient(var(--fill-a) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fill-a) 1px, transparent 1px);
+  background-size: var(--home-grid-cell) var(--home-grid-cell);
+}
+
+.thumb svg {
+  width: 100%;
+  height: 100%;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+  padding: var(--space-14) var(--space-16) var(--space-4);
+}
+
+.name {
+  margin: 0;
+  font-family: var(--text-title-s-family);
+  font-weight: var(--text-title-s-weight);
+  font-size: var(--home-card-title-size);
+  line-height: 1.15;
+}
+
+.meta {
+  margin: 0;
+  font-size: var(--text-body-s-size);
+  color: var(--line-2);
+}
+
+.sum {
+  margin: var(--space-6) 0 0;
+  font-family: var(--text-number-s-family);
+  font-weight: 700;
+  font-size: var(--home-card-sum-size);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--size-target);
+  font-size: var(--text-body-s-size);
+  font-weight: 700;
+}
+
+@container (min-width: 36rem) {
+  .card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .thumb {
+    border-right: var(--stroke-1-5) solid var(--line);
+    border-bottom: 0;
+  }
+
+  .body {
+    align-content: center;
+  }
+}
+
+@container (min-width: 56.25rem) {
+  .wrap {
+    padding-top: var(--home-examples-top-desktop);
+  }
+
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .thumb {
+    border-right: 0;
+    border-bottom: var(--stroke-1-5) solid var(--line);
+  }
+
+  .body {
+    align-content: start;
+  }
+
+  .body {
+    padding-bottom: var(--space-6);
+  }
+}

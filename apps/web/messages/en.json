@@ -4,36 +4,88 @@
     "description": "Roomwise renovation cost configurator"
   },
   "Home": {
-    "title": "Plan your renovation and see the price",
-    "intro": "Roomwise turns your apartment into a drawing with prices. Choose materials step by step and watch the estimate grow with every decision.",
-    "stepsTitle": "How it works",
-    "start": "Start calculation",
-    "steps": {
-      "object": {
-        "code": "A1",
-        "name": "Object",
-        "text": "Rooms, sizes and the base work."
+    "title": "Renovation, priced to the hryvnia",
+    "lead": "Pick rooms and materials and watch the estimate grow right on the drawing.",
+    "start": "Calculate renovation",
+    "hint": {
+      "flat": "tap a room on the plan",
+      "room": "tap again for the whole flat"
+    },
+    "plan": {
+      "label": "Plan of a {area} flat. Pick a room to see its estimate",
+      "room": "{name}, {area}. Show the room estimate"
+    },
+    "panel": {
+      "label": "Estimated renovation cost",
+      "wholeFlat": "Whole flat",
+      "announcement": "{label}: {total}"
+    },
+    "rooms": {
+      "living": "Living room",
+      "bedroom": "Bedroom",
+      "kitchen": "Kitchen",
+      "hall": "Hall",
+      "bath": "Bathroom",
+      "kitchenLiving": "Kitchen-living"
+    },
+    "floor": {
+      "label": "Living room and bedroom floor",
+      "perArea": "{price}/m²",
+      "oak": "Oak",
+      "walnut": "Walnut",
+      "ash": "Ash",
+      "pine": "Pine"
+    },
+    "cut": {
+      "title": "See what every hryvnia is made of",
+      "layers": {
+        "laminate": "Laminate",
+        "underlay": "Underlay",
+        "cable": "Heating cable",
+        "primer": "Primer",
+        "screed": "Screed",
+        "slab": "Floor slab"
       },
-      "style": {
-        "code": "A3",
-        "name": "Style",
-        "text": "The look of the whole apartment."
+      "remark": {
+        "title": "This covering is not rated for underfloor heating.",
+        "text": "Under constant heat such a covering dries out and warps: gaps open between the planks and the manufacturer’s warranty stops applying.",
+        "suggestion": "Pick a covering marked “safe over cable”"
       },
-      "interior": {
-        "code": "A4",
-        "name": "Interior",
-        "text": "Finishes and fixtures for each room."
-      },
-      "engineering": {
-        "code": "A2",
-        "name": "Engineering",
-        "text": "Electrics, plumbing and heating."
-      },
-      "estimate": {
-        "code": "A5",
-        "name": "Estimate",
-        "text": "The full cost, broken down by item."
+      "benefits": {
+        "label": "What you get",
+        "preview": {
+          "title": "3D preview of materials",
+          "text": "See the room with your floor before you buy."
+        },
+        "estimate": {
+          "title": "An estimate by rooms and items",
+          "text": "Every material and job on its own line, with a price."
+        },
+        "link": {
+          "title": "A link and a request, no calls",
+          "text": "Your estimate lives at a link and the request takes one tap."
+        }
       }
+    },
+    "examples": {
+      "title": "Sample estimates",
+      "note": "Open any of them and make it yours",
+      "names": {
+        "studio": "Studio",
+        "twoRoom": "Two-room flat",
+        "bathroom": "Separate bathroom"
+      },
+      "meta": "{area} · {rooms}",
+      "rooms": "{count, plural, one {# room} other {# rooms}}",
+      "open": "Open estimate"
+    },
+    "final": {
+      "title": "Price your renovation in three minutes",
+      "note": "Catalogue prices, and the estimate is free with no sign-up."
+    },
+    "meta": {
+      "title": "Roomwise: renovation cost calculator",
+      "description": "Pick rooms and materials and watch the renovation estimate grow on the drawing: floor section by layers, catalogue prices, the NBU rate. Free, no sign-up."
     }
   },
   "NotFound": {
@@ -256,6 +308,19 @@
       "ready": "ready",
       "error": "error",
       "lost": "context lost"
+    },
+    "sectionHeading": "RoomScene: section line",
+    "sectionCaption": "Section line with a letter at both ends: floor A–A, wall B–B, ceiling C–C.",
+    "sectionLetters": {
+      "floor": "A",
+      "wall": "B",
+      "ceiling": "C"
+    },
+    "sectionDescription": "{name} {length} by {width}, height {height}, section line {letter}–{letter} through {part}",
+    "sectionParts": {
+      "floor": "the floor",
+      "wall": "the wall",
+      "ceiling": "the ceiling"
     }
   },
   "ShowcaseSceneToolbar": {
@@ -384,7 +449,10 @@
       "front": "Front view",
       "side": "Side view",
       "close": "Close-up"
-    }
+    },
+    "tagHeading": "Compatibility tag",
+    "tagOk": "can go over the cable",
+    "tagBad": "not over the cable"
   },
   "ShowcaseFormFields": {
     "note": "Every field is shown in its default, filled, error, disabled and loading states. All of them accept native props and work controlled or uncontrolled.",
@@ -458,7 +526,17 @@
       "glue": "glue",
       "cable": "cable",
       "screed": "screed",
-      "concrete": "concrete"
+      "concrete": "concrete",
+      "plaster": "plaster",
+      "putty": "putty",
+      "paint": "paint",
+      "tile": "tile",
+      "gypsum": "gypsum board",
+      "insulation": "insulation",
+      "pipe": "pipe",
+      "air": "air",
+      "membrane": "membrane",
+      "brick": "brick"
     },
     "layers": "Cut layer by kind and position",
     "mobile": "Mobile",
@@ -466,6 +544,11 @@
     "kindProblem": "Problem layer",
     "kindNew": "New layer",
     "kindIncluded": "Already included",
+    "kindExisting": "Already there",
+    "existingLabel": "already there",
+    "insertLayers": "Existing layer and insert",
+    "insertNote": "cable inside the screed",
+    "wallLayer": "Brick wall",
     "first": "first",
     "rest": "rest",
     "cut": "Floor section",
@@ -803,6 +886,10 @@
     "startOverConfirm": "Start over",
     "startOverCancel": "Cancel",
     "startOverClose": "Close dialog",
+    "homeStep": {
+      "number": "A0",
+      "label": "Start"
+    },
     "tapeLabel": "Configurator steps",
     "state": {
       "done": "done",
@@ -810,8 +897,6 @@
       "later": "upcoming"
     },
     "announcement": "Total is now {total}",
-    "barLabelPartial": "Estimate split: works and materials {materials}%, engineering {engineering}%, options {options}%",
-    "barLabel": "Estimate split: base {base}%, materials {materials}%, engineering {engineering}%, options {options}%",
     "totalLabel": "Total on the drawing",
     "toggleLabel": "Show breakdown",
     "steps": {
@@ -930,8 +1015,41 @@
     "additionalTitle": "Additional services",
     "roomFallback": "Room"
   },
+  "Cut": {
+    "title": "Floor section",
+    "note": "thicknesses exaggerated",
+    "layersLabel": "Floor layers",
+    "shareLayersLabel": "Floor layers, {share}% of the area",
+    "share": "{share}% of the area",
+    "total": "{mm} mm to the slab",
+    "totalAtLeast": "at least {mm} mm to the slab",
+    "layerName": "{name}, {mm} mm",
+    "thicknessUnknown": "thickness not specified",
+    "priceIncluded": "in base",
+    "priceUnknown": "not priced",
+    "revisionLabel": "Revision {number}",
+    "loading": "Loading the section",
+    "empty": "Choose a floor covering in the specification to see the layers.",
+    "status": {
+      "included": "Already included",
+      "new": "New layer",
+      "problem": "Problem layer",
+      "existing": "Already there"
+    },
+    "statusNote": {
+      "included": "included in the base works",
+      "new": "new layer",
+      "problem": "needs attention",
+      "existing": "already there, not counted"
+    }
+  },
+  "CutRemarks": {
+    "label": "Cut remarks",
+    "hintsLabel": "Cut hints",
+    "replace": "Replace with {name} {delta}"
+  },
   "HeatedFloorNote": {
-    "text": "Heated floor is on",
+    "text": "Heating cable and glue were added to the cut",
     "link": "Change in Engineering"
   },
   "InteriorStep": {
@@ -1045,7 +1163,9 @@
     "components": {
       "material": "Material",
       "labor": "Labor",
-      "prep": "Preparation"
+      "prep": "Preparation",
+      "plaster": "Plastering",
+      "putty": "Puttying"
     },
     "prepShared": "Preparation of {surface} is in the row “{name}”",
     "laborMissing": "Labor price is not set"
@@ -1077,7 +1197,6 @@
   },
   "ProductShowcase": {
     "loading": "Loading products",
-    "heatedFloorWarning": "Not for heated floor, you can still choose it",
     "sortLabel": "Sort by",
     "sort": {
       "server": "Recommended",
@@ -1156,7 +1275,9 @@
     "included": "Included",
     "notesLabel": "Notes",
     "warning": "Warning",
-    "error": "Error"
+    "error": "Error",
+    "risk": "Risk",
+    "risksLabel": "Construction risks"
   },
   "ResultStep": {
     "emptyEstimate": "Add at least one work to save the estimate or send a request.",
@@ -1262,6 +1383,7 @@
     "style": "Style",
     "saved": "Saved",
     "validUntil": "Valid until",
+    "cutTitle": "{room}: floor section",
     "rate": "Exchange rate",
     "noRate": "This estimate was saved without a hryvnia rate, so amounts are shown in US dollars.",
     "notFound": {
@@ -1627,10 +1749,14 @@
         "consent": "Consent",
         "comment": "Comment",
         "calculation": "Calculation",
+        "risks": "Risks",
         "status": "Status",
         "history": "Status history",
         "notes": "Internal notes",
         "delete": "Delete"
+      },
+      "risks": {
+        "note": "Note {number}"
       },
       "fields": {
         "name": "Name",
@@ -2348,6 +2474,18 @@
         "label": "Puttied wall area of all rooms",
         "hint": "Sum of the wall areas that need putty, in square meters."
       },
+      "roomsPlasterWallArea": {
+        "label": "Plastered wall area of all rooms",
+        "hint": "Sum of the wall areas that need plaster, in square meters."
+      },
+      "roomsPlasterCeilingArea": {
+        "label": "Plastered ceiling area of all rooms",
+        "hint": "Sum of the ceiling areas that need plaster, in square meters."
+      },
+      "roomsPuttyCeilingArea": {
+        "label": "Puttied ceiling area of all rooms",
+        "hint": "Sum of the ceiling areas that need putty, in square meters."
+      },
       "roomsPerimeter": {
         "label": "Perimeter of all rooms",
         "hint": "Sum of the perimeters of all rooms, in meters."
@@ -2367,6 +2505,10 @@
       "puttyArea": {
         "label": "Putty area",
         "hint": "Area of the surface that needs putty, in square meters."
+      },
+      "plasterArea": {
+        "label": "Plaster area",
+        "hint": "Area of the surface that needs plaster, in square meters."
       },
       "quantity": {
         "label": "Quantity",

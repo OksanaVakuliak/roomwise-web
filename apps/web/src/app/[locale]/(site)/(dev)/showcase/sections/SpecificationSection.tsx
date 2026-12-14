@@ -25,6 +25,7 @@ const ITEMS = [
   { id: 'graphite', cents: 2250, fit: 'ok', tone: 'line' },
   { id: 'walnut', cents: 1190, fit: 'no', tone: 'wood' },
 ] as const;
+const TAGS = ['ok', 'bad'] as const;
 const SHOTS = ['front', 'side', 'close'] as const;
 const STYLES = ['scandinavian', 'loft', 'classic'] as const;
 const STYLE_TONES = ['paint', 'concrete', 'wood'] as const;
@@ -285,6 +286,21 @@ export function SpecificationSection() {
           </li>
         ))}
       </ul>
+
+      <h3 className={styles.heading}>{t('tagHeading')}</h3>
+      <div className={styles.list}>
+        {TAGS.map((kind) => (
+          <SpecItem
+            key={kind}
+            image={<Swatch tone={kind === 'ok' ? 'concrete' : 'wood'} />}
+            name={t(kind === 'ok' ? 'items.pine.name' : 'items.oak.name')}
+            tag={{ kind, label: t(kind === 'ok' ? 'tagOk' : 'tagBad') }}
+            pickedLabel={t('picked')}
+            price={<Price cents={1420} currency="USD" locale={locale} />}
+            unit={t('perSquare')}
+          />
+        ))}
+      </div>
     </div>
   );
 }

@@ -62,7 +62,10 @@ test('keyboard-only main flow', async ({ page, browser }) => {
   await press(page, templateToRegExp(messages.StyleStep.chooseLabel));
   await press(page, messages.Configurator.next);
   await expect(page).toHaveURL(/\/configurator\/interior$/);
-  const chosenRows = page.getByRole('region').getByRole('list');
+  const chosenRows = page
+    .getByRole('region')
+    .filter({ hasNot: page.getByRole('heading', { name: messages.Cut.title }) })
+    .getByRole('list');
   const firstCategory = chosenRows.first().getByRole('button').first();
   await tabTo(page, firstCategory);
   await page.keyboard.press('Enter');

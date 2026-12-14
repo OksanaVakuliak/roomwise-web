@@ -1,0 +1,5 @@
+.fixture {
+  fill: var(--paper);
+  stroke: var(--line);
+  stroke-width: var(--stroke-1-2);
+}

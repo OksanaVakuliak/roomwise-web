@@ -1,6 +1,6 @@
 'use client';
 
-import type { EstimateLine } from '@roomwise/calc-engine';
+import type { EstimateLine, LineComponent } from '@roomwise/calc-engine';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 import type { SpecComponentsItem } from '@/components/ui';
@@ -13,6 +13,18 @@ const KEYS = {
   LABOR: 'labor',
   PREP: 'prep',
 } as const;
+
+const PREP_PART_KEYS = {
+  PLASTER: 'plaster',
+  PUTTY: 'putty',
+} as const;
+
+function labelKey(
+  kind: keyof typeof KEYS,
+  prepPart: LineComponent['prepPart'],
+) {
+  return kind === 'PREP' && prepPart ? PREP_PART_KEYS[prepPart] : KEYS[kind];
+}
 
 export type SpecCategory = {
   id: string;
@@ -77,7 +89,9 @@ export function useSpecComponents(
         return [
           {
             id,
-            label: t(`components.${KEYS[component.kind]}`),
+            label: t(
+              `components.${labelKey(component.kind, component.prepPart)}`,
+            ),
             amount: amounts[index],
           },
         ];

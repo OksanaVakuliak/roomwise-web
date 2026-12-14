@@ -7,6 +7,7 @@ import {
   type HatchMaterial,
   Remark,
   RevisionMark,
+  ThicknessDimension,
 } from '@/components/ui';
 import { money } from '@/lib/format';
 import { SizeFrame } from '../DesktopFrame';
@@ -18,6 +19,16 @@ const materials: HatchMaterial[] = [
   'cable',
   'screed',
   'concrete',
+  'plaster',
+  'putty',
+  'paint',
+  'tile',
+  'gypsum',
+  'insulation',
+  'pipe',
+  'air',
+  'membrane',
+  'brick',
 ];
 const sizes = ['mobile', 'desktop'] as const;
 
@@ -50,42 +61,44 @@ export function SectionCutSection() {
           <p className={styles.caption}>{t(size)}</p>
           <SizeFrame size={size} label={t('layers')}>
             <div className={frameClass(size)}>
-              <CutLayers label={t('cutLabel')}>
-                <CutLayer
-                  kind="problem"
-                  kindLabel={t('kindProblem')}
-                  position="first"
-                  size={size}
-                  material="wood"
-                  thickness={34}
-                  name={t('laminate')}
-                  note={t('laminateNote')}
-                  price={usd(22578)}
-                  revision={revision}
-                />
-                <CutLayer
-                  kind="new"
-                  kindLabel={t('kindNew')}
-                  position="rest"
-                  size={size}
-                  material="glue"
-                  thickness={22}
-                  name={t('glue')}
-                  note={t('glueNote')}
-                  price={usd(3180)}
-                />
-                <CutLayer
-                  kind="included"
-                  kindLabel={t('kindIncluded')}
-                  position="rest"
-                  size={size}
-                  material="concrete"
-                  thickness={46}
-                  name={t('slab')}
-                  note={t('slabNote')}
-                  price="0"
-                />
-              </CutLayers>
+              <ThicknessDimension label={t('thickness')} size={size}>
+                <CutLayers label={t('cutLabel')}>
+                  <CutLayer
+                    kind="problem"
+                    kindLabel={t('kindProblem')}
+                    position="first"
+                    size={size}
+                    material="wood"
+                    thickness={34}
+                    name={t('laminate')}
+                    note={t('laminateNote')}
+                    price={usd(22578)}
+                    revision={revision}
+                  />
+                  <CutLayer
+                    kind="new"
+                    kindLabel={t('kindNew')}
+                    position="rest"
+                    size={size}
+                    material="glue"
+                    thickness={22}
+                    name={t('glue')}
+                    note={t('glueNote')}
+                    price={usd(3180)}
+                  />
+                  <CutLayer
+                    kind="included"
+                    kindLabel={t('kindIncluded')}
+                    position="rest"
+                    size={size}
+                    material="concrete"
+                    thickness={46}
+                    name={t('slab')}
+                    note={t('slabNote')}
+                    price="0"
+                  />
+                </CutLayers>
+              </ThicknessDimension>
             </div>
           </SizeFrame>
         </div>
@@ -150,6 +163,43 @@ export function SectionCutSection() {
           </CutLayers>
         </div>
         <p className={styles.caption}>{t('thickness')}</p>
+      </div>
+
+      <h3 className={styles.heading}>{t('insertLayers')}</h3>
+      <div className={styles.frame}>
+        <CutLayers label={t('cutLabel')}>
+          <CutLayer
+            kind="existing"
+            kindLabel={t('kindExisting')}
+            position="first"
+            material="brick"
+            thickness={46}
+            name={t('wallLayer')}
+            note={t('existingLabel')}
+            price="0"
+          />
+          <CutLayer
+            kind="included"
+            kindLabel={t('kindIncluded')}
+            position="rest"
+            material="screed"
+            thickness={62}
+            name={t('screed')}
+            note={t('screedNote')}
+            price={t('screedPrice')}
+          />
+          <CutLayer
+            kind="new"
+            kindLabel={t('kindNew')}
+            role="insert"
+            position="rest"
+            material="cable"
+            thickness={24}
+            name={t('cable')}
+            note={t('insertNote')}
+            price={usd(38400)}
+          />
+        </CutLayers>
       </div>
 
       <h3 className={styles.heading}>{t('revision')}</h3>

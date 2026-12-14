@@ -10,16 +10,20 @@ import {
   buildEstimateModel,
   type EstimateActionTarget,
   EstimateBreakdown,
+  type EstimateRisk,
   type EstimateRoomInput,
+  estimateRisks,
   SectionBlock,
 } from '@/features/estimate';
 import { LeadAction, type LeadTarget } from '@/features/lead';
 import type { VersionView } from '@/lib/api/calculations';
 import { FINISH_LABEL } from '@/lib/draft/finish-level';
+import { runCuts } from '@/lib/engine/cuts';
 import { hasHeatedFloorWarning } from '@/lib/engine/heated-floor';
 import { runEstimate } from '@/lib/engine/run-estimate';
 import type { Money } from '@/lib/engine/sections';
 import { area, moneyMinor } from '@/lib/format';
+import { captureException } from '@/lib/monitoring/client';
 import { useDraft, useDraftValue } from '@/stores/draft';
 import { usePreferences } from '@/stores/preferences';
 import { checkPricingData, usePricingData } from '@/stores/pricing-data';
@@ -98,6 +102,21 @@ function useChangeAction(rooms: readonly EstimateRoomInput[]) {
   );
 }
 
+function risksOf(
+  input: Omit<Parameters<typeof runCuts>[0], 'currency'>,
+  locale: Locale,
+): EstimateRisk[] {
+  try {
+    return estimateRisks(
+      runCuts({ ...input, currency: 'UAH' }),
+      locale === 'uk' ? 'uk' : 'en',
+    );
+  } catch (error) {
+    captureException(error);
+    return [];
+  }
+}
+
 export function ResultStep() {
   const t = useTranslations('ResultStep');
   const tConfigurator = useTranslations('Configurator');
@@ -170,6 +189,10 @@ export function ResultStep() {
     catalog,
     blockedLineIds,
     optionRoomIds: optionRoomIds(configuration, pricing),
+    risks: risksOf(
+      { draft, draftRevision: revision, pricing, pricingVersion: version },
+      locale,
+    ),
   });
 
   const inUah = currency === 'UAH';

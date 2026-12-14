@@ -116,6 +116,54 @@ describe.each(forEachLocale)('LeadDetail (%s)', (locale: Locale) => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('lists the risks of the lead with room, note number and title, axe clean', async () => {
+    const lead = makeAdminLead({
+      risks: [
+        {
+          roomClientId: 'room-1',
+          roomName: 'Bathroom',
+          surface: 'FLOOR',
+          categoryId: 'cat-floor',
+          number: 2,
+          ruleId: 'rule-heated-laminate',
+          title: {
+            en: 'Laminate over a heated floor',
+            uk: 'Ламінат на теплій підлозі',
+          },
+        },
+      ],
+    });
+    const { container } = render(lead);
+    await heading(lead);
+
+    const section = screen
+      .getByRole('heading', { level: 2, name: t.sections.risks })
+      .closest('section') as HTMLElement;
+    expect(
+      within(section).getByText(
+        `Bathroom · ${t.risks.note.replace('{number}', '2')}`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(section).getByText(
+        lang === 'en'
+          ? 'Laminate over a heated floor'
+          : 'Ламінат на теплій підлозі',
+      ),
+    ).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('hides the risks block when the lead has none', async () => {
+    const lead = makeAdminLead({ risks: [] });
+    render(lead);
+    await heading(lead);
+
+    expect(
+      screen.queryByRole('heading', { name: t.sections.risks }),
+    ).not.toBeInTheDocument();
+  });
+
   it('opens the calculation snapshot in a new tab', async () => {
     const lead = makeAdminLead();
     render(lead);

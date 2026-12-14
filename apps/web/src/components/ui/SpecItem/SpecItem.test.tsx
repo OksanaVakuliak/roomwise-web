@@ -26,6 +26,20 @@ describe('SpecItem', () => {
     expect(screen.getByText('per m²')).toBeInTheDocument();
   });
 
+  it.each(['ok', 'bad'] as const)(
+    'renders the %s compatibility tag',
+    (kind) => {
+      render(<SpecItem {...props} tag={{ kind, label: `tag ${kind}` }} />);
+      const tag = screen.getByText(`tag ${kind}`);
+      expect(tag.className).toMatch(new RegExp(kind));
+    },
+  );
+
+  it('omits the compatibility tag by default', () => {
+    render(<SpecItem {...props} />);
+    expect(screen.queryByText(/^tag /)).toBeNull();
+  });
+
   it('is not interactive by itself', () => {
     render(<SpecItem {...props} />);
     expect(screen.queryByRole('button')).toBeNull();

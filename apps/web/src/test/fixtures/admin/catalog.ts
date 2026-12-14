@@ -135,6 +135,7 @@ export function makeAdminMaterialType(
     code: 'LAMINATE',
     name: { en: 'Laminate', uk: 'Ламінат' },
     status: 'PUBLISHED',
+    surfacePrep: 'FULL',
     ...makeStamp(),
     ...overrides,
   };

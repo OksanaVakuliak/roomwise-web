@@ -104,7 +104,11 @@ describe.each(forEachLocale)('AdminMaterialTypes (%s)', (locale) => {
 
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith('/api/v1/admin/material-types', {
-        body: { code: 'PARQUET', name: { en: 'Parquet', uk: 'Паркет' } },
+        body: {
+          code: 'PARQUET',
+          name: { en: 'Parquet', uk: 'Паркет' },
+          surfacePrep: 'FULL',
+        },
       }),
     );
     await waitFor(() =>

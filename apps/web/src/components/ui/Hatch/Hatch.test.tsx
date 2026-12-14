@@ -3,7 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { axe } from '@/test/axe';
 import { Hatch, type HatchMaterial } from './Hatch';
 
-const patterned: HatchMaterial[] = ['wood', 'glue', 'screed', 'concrete'];
+const patterned: HatchMaterial[] = [
+  'wood',
+  'glue',
+  'screed',
+  'concrete',
+  'plaster',
+  'putty',
+  'paint',
+  'tile',
+  'gypsum',
+  'insulation',
+  'pipe',
+  'air',
+  'membrane',
+  'brick',
+];
 const materials: HatchMaterial[] = [...patterned, 'cable'];
 
 describe('Hatch', () => {
@@ -18,7 +33,7 @@ describe('Hatch', () => {
     const { container } = render(<Hatch material={material} />);
     const id = container.querySelector('pattern')?.id;
     expect(id).toBeTruthy();
-    expect(container.querySelector('rect:last-child')).toHaveAttribute(
+    expect(container.querySelector('svg > rect')).toHaveAttribute(
       'fill',
       `url(#${id})`,
     );

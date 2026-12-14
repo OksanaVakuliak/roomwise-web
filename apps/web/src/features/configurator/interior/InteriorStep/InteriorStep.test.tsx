@@ -53,6 +53,19 @@ describe('InteriorStep', () => {
     expect(plans[0]).toHaveAttribute('aria-current', 'true');
   });
 
+  it('renders the cut block under the room preview', async () => {
+    await renderStep(`/configurator/interior?room=${firstId}`);
+
+    const heading = await screen.findByRole('heading', {
+      level: 3,
+      name: new RegExp(en.Cut.title),
+    });
+    expect(
+      scene().compareDocumentPosition(heading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('switches the room and reflects it in the query', async () => {
     const { location } = await renderStep(
       `/configurator/interior?room=${firstId}&category=c-1`,

@@ -1,14 +1,22 @@
 'use client';
 
-import { type EstimateLine, type PricingData } from '@roomwise/calc-engine';
+import {
+  type Cuts,
+  convertCentsToKopecks,
+  type EstimateLine,
+  type PricingData,
+} from '@roomwise/calc-engine';
 import { type Locale, useLocale } from 'next-intl';
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { selectProduct } from '@/lib/draft/selections';
 import { type CardCostContext, cardCostContext } from '@/lib/engine/card-cost';
+import { type CutLayerData, cutsKopecks, runCuts } from '@/lib/engine/cuts';
 import { partKopecks } from '@/lib/engine/part-kopecks';
 import { runEstimate } from '@/lib/engine/run-estimate';
 import { displayMoney, type ExchangeRate, unitPrice } from '@/lib/format';
+import { captureException } from '@/lib/monitoring/client';
 import { useDraft, useDraftValue } from '@/stores/draft';
-import { usePricingData } from '@/stores/pricing-data';
+import { checkPricingData, usePricingData } from '@/stores/pricing-data';
 import { useDisplayCurrency } from '@/stores/use-display-currency';
 
 export type RoomPricing = {
@@ -100,4 +108,140 @@ export function useRoomPricing(): RoomPricing | null {
       },
     };
   }, [pricing, version, lines, draft, productsById, currency, rate, locale]);
+}
+
+export type RoomCutsState =
+  | { status: 'loading' }
+  | {
+      status: 'error';
+      error: unknown;
+      attempt: number;
+      retry: () => Promise<void>;
+    }
+  | { status: 'empty' }
+  | {
+      status: 'ready';
+      room: Cuts['rooms'][number];
+      formatLayer: (layer: CutLayerData) => string;
+      formatDelta: (categoryId: string, replacement: CutReplacement) => string;
+    };
+
+export type CutReplacement = { productId: string; deltaCents: number };
+
+export function useRoomCuts(roomClientId: string): RoomCutsState {
+  const locale: Locale = useLocale();
+  const draft = useDraftValue();
+  const revision = useDraft((state) => state.revision);
+  const pricing = usePricingData((state) => state.data);
+  const version = usePricingData((state) => state.version);
+  const { currency } = useDisplayCurrency();
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(async () => {
+    await checkPricingData();
+    setAttempt((value) => value + 1);
+  }, []);
+
+  const state = useMemo<RoomCutsState>(() => {
+    if (pricing === null || version === null) {
+      return { status: 'loading' };
+    }
+    try {
+      const input = {
+        draft,
+        draftRevision: revision,
+        pricing,
+        pricingVersion: version,
+        currency: 'UAH' as const,
+      };
+      const result = runCuts(input);
+      const room = result?.rooms.find(
+        (entry) => entry.roomClientId === roomClientId,
+      );
+      if (!result || !room || room.constructions.length === 0) {
+        return { status: 'empty' };
+      }
+      const { estimate } = runEstimate(input);
+      const rate = pricing.exchangeRate?.rate ?? null;
+      const deltas = new Map<string, string>();
+      const kopecks = cutsKopecks(
+        result,
+        new Map((estimate?.lines ?? []).map((line) => [line.id, line])),
+        rate,
+      );
+      return {
+        status: 'ready',
+        room,
+        formatLayer: (layer) =>
+          displayMoney(
+            layer.amountCents ?? 0,
+            kopecks.get(layer) ??
+              (rate === null
+                ? null
+                : convertCentsToKopecks(layer.amountCents ?? 0, rate)),
+            currency,
+            locale,
+          ),
+        formatDelta: (categoryId, { productId, deltaCents }) => {
+          const key = `${categoryId}:${productId}`;
+          const known = deltas.get(key);
+          if (known !== undefined) {
+            return known;
+          }
+          let cents = deltaCents;
+          let kopecks: number | null =
+            rate === null
+              ? null
+              : Math.sign(deltaCents) *
+                convertCentsToKopecks(Math.abs(deltaCents), rate);
+          try {
+            const swapped = runEstimate({
+              ...input,
+              draft: selectProduct(draft, roomClientId, categoryId, productId),
+              draftRevision: revision + 1,
+            }).estimate;
+            if (estimate && swapped) {
+              cents = swapped.totals.usdCents - estimate.totals.usdCents;
+              kopecks =
+                estimate.totals.uahKopecks === null ||
+                swapped.totals.uahKopecks === null
+                  ? null
+                  : swapped.totals.uahKopecks - estimate.totals.uahKopecks;
+            }
+          } catch (error) {
+            captureException(error);
+          }
+          const shown =
+            currency === 'UAH' && kopecks !== null ? kopecks : cents;
+          const text = `${shown < 0 ? '−' : '+'}${displayMoney(
+            Math.abs(cents),
+            kopecks === null ? null : Math.abs(kopecks),
+            currency,
+            locale,
+          )}`;
+          deltas.set(key, text);
+          return text;
+        },
+      };
+    } catch (error) {
+      return { status: 'error', error, attempt, retry };
+    }
+  }, [
+    draft,
+    revision,
+    pricing,
+    version,
+    roomClientId,
+    retry,
+    attempt,
+    currency,
+    locale,
+  ]);
+
+  useEffect(() => {
+    if (state.status === 'error') {
+      captureException(state.error);
+    }
+  }, [state]);
+
+  return state;
 }

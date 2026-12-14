@@ -131,13 +131,17 @@ describe('heated floor and room options on the interior step', () => {
           draft: heatedDraft(productIds.laminate),
         });
         const list = showcase('Flooring');
+        const badTag = pricing.compatibilityRules?.find(
+          (rule) => rule.id === 'cr-heated-floor',
+        )?.tag?.bad[locale];
 
+        expect(badTag).toBeTruthy();
         expect(cardNamed(list, 'Oak Natural Laminate')).toHaveTextContent(
-          text.ProductShowcase.heatedFloorWarning,
+          badTag ?? '',
         );
         expect(
           cardNamed(list, 'Stone Grey Porcelain Tile'),
-        ).not.toHaveTextContent(text.ProductShowcase.heatedFloorWarning);
+        ).not.toHaveTextContent(badTag ?? '');
         expect(categoryRows('Bathroom')[0]).toHaveTextContent(
           text.ChosenList.heatedFloorWarning,
         );

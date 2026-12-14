@@ -85,3 +85,30 @@
   fill: var(--paint-2);
   opacity: 0.3;
 }
+
+.cutLine {
+  fill: none;
+  stroke: var(--heat);
+  stroke-width: 1.8;
+  stroke-dasharray: 12 3 2 3;
+}
+
+.cutTicks {
+  fill: none;
+  stroke: var(--heat);
+  stroke-width: 2.6;
+}
+
+.cutmark {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  padding: 0 var(--space-3);
+  transform: translate(-50%, -50%);
+  font-family: var(--text-number-s-family);
+  font-size: var(--text-number-meta-size);
+  font-weight: var(--text-number-s-weight);
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--heat);
+}

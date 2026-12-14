@@ -1,0 +1,18 @@
+.root {
+  width: 100%;
+  max-width: var(--home-wrap-width);
+  margin: 0 auto;
+  padding-inline: var(--space-16);
+}
+
+@media (min-width: 640px) {
+  .root {
+    padding-inline: var(--space-28);
+  }
+}
+
+@container (min-width: 62.5rem) {
+  .root {
+    padding-inline: var(--home-pad-desktop);
+  }
+}

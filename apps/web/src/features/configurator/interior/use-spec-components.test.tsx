@@ -145,6 +145,38 @@ describe('useSpecComponents', () => {
   );
 });
 
+describe('useSpecComponents preparation parts', () => {
+  it.each(forEachLocale)('labels plaster and putty apart in %s', (locale) => {
+    const { first } = lines();
+    const prep = first?.components?.find((c) => c.kind === 'PREP');
+    const line = {
+      ...first!,
+      components: [
+        { ...prep!, amountCents: 700, prepPart: 'PLASTER' as const },
+        { ...prep!, amountCents: 300, prepPart: 'PUTTY' as const },
+      ],
+    };
+    renderWithProviders(<Probe line={line} />, { locale });
+
+    const text = { en, uk }[locale].Specification.components;
+    expect(labels()).toEqual([`${text.plaster}#700`, `${text.putty}#300`]);
+  });
+
+  it.each(forEachLocale)(
+    'keeps one preparation label without a part in %s',
+    (locale) => {
+      const { first } = lines();
+      const prep = first?.components?.find((c) => c.kind === 'PREP');
+      const line = { ...first!, components: [{ ...prep!, amountCents: 500 }] };
+      renderWithProviders(<Probe line={line} />, { locale });
+
+      expect(labels()).toEqual([
+        `${{ en, uk }[locale].Specification.components.prep}#500`,
+      ]);
+    },
+  );
+});
+
 const bathId = '00000000-0000-4000-8000-000000000302';
 const wallTileGlue = {
   ...pricing,
