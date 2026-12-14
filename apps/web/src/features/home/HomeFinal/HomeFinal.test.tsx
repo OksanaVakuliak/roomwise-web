@@ -21,7 +21,7 @@ describe('HomeFinal', () => {
       screen.getByRole('link', { name: 'Calculate renovation' }),
     ).toHaveAttribute('href', '/en/configurator');
     expect(
-      screen.getByText(/the NBU rate every day, and the estimate is free/),
+      screen.getByText(/Catalogue prices, and the estimate is free/),
     ).toBeInTheDocument();
   });
 
