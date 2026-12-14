@@ -6,8 +6,9 @@
 }
 
 .root > * {
-  min-width: max-content;
-  white-space: nowrap;
+  min-width: min-content;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 
 .root > :first-child {
