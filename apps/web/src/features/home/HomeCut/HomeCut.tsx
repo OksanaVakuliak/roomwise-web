@@ -50,7 +50,10 @@ function useSettle(): [RefObject<HTMLDivElement | null>, boolean] {
       { threshold: 0 },
     );
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      setArmed(false);
+    };
   }, [reduced]);
 
   return [ref, armed && !reduced];

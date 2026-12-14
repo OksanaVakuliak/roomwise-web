@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetExchangeRate } from '@/stores/exchange-rate';
 import { axe } from '@/test/axe';
@@ -45,6 +45,33 @@ describe('HomeCut', () => {
       renderWithProviders(<HomeCut />);
 
       expect(figure().className).toMatch(/armed/);
+    });
+
+    it('settles when it re-renders after being armed out of view', () => {
+      const { rerender } = renderWithProviders(<HomeCut />);
+      expect(figure().className).toMatch(/armed/);
+
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        top: 0,
+      } as DOMRect);
+      const matchMedia = window.matchMedia;
+      window.matchMedia = ((query: string) => ({
+        ...matchMedia(query),
+        matches: query.includes('prefers-reduced-motion')
+          ? true
+          : matchMedia(query).matches,
+      })) as typeof window.matchMedia;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      rerender(<HomeCut />);
+      window.matchMedia = matchMedia;
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+      rerender(<HomeCut />);
+
+      expect(figure().className).not.toMatch(/armed/);
     });
 
     it('stays settled when motion is reduced', () => {
