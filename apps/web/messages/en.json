@@ -4,36 +4,88 @@
     "description": "Roomwise renovation cost configurator"
   },
   "Home": {
-    "title": "Plan your renovation and see the price",
-    "intro": "Roomwise turns your apartment into a drawing with prices. Choose materials step by step and watch the estimate grow with every decision.",
-    "stepsTitle": "How it works",
-    "start": "Start calculation",
-    "steps": {
-      "object": {
-        "code": "A1",
-        "name": "Object",
-        "text": "Rooms, sizes and the base work."
+    "title": "Renovation, priced to the hryvnia",
+    "lead": "Pick rooms and materials and watch the estimate grow right on the drawing.",
+    "start": "Calculate renovation",
+    "hint": {
+      "flat": "tap a room on the plan",
+      "room": "tap again for the whole flat"
+    },
+    "plan": {
+      "label": "Plan of a {area} flat. Pick a room to see its estimate",
+      "room": "{name}, {area}. Show the room estimate"
+    },
+    "panel": {
+      "label": "Estimated renovation cost",
+      "wholeFlat": "Whole flat",
+      "announcement": "{label}: {total}"
+    },
+    "rooms": {
+      "living": "Living room",
+      "bedroom": "Bedroom",
+      "kitchen": "Kitchen",
+      "hall": "Hall",
+      "bath": "Bathroom",
+      "kitchenLiving": "Kitchen-living"
+    },
+    "floor": {
+      "label": "Living room and bedroom floor",
+      "perArea": "{price}/m²",
+      "oak": "Oak",
+      "walnut": "Walnut",
+      "ash": "Ash",
+      "pine": "Pine"
+    },
+    "cut": {
+      "title": "See what every hryvnia is made of",
+      "layers": {
+        "laminate": "Laminate",
+        "underlay": "Underlay",
+        "cable": "Heating cable",
+        "primer": "Primer",
+        "screed": "Screed",
+        "slab": "Floor slab"
       },
-      "style": {
-        "code": "A3",
-        "name": "Style",
-        "text": "The look of the whole apartment."
+      "remark": {
+        "title": "This covering is not rated for underfloor heating.",
+        "text": "Under constant heat such a covering dries out and warps: gaps open between the planks and the manufacturer’s warranty stops applying.",
+        "suggestion": "Pick a covering marked “safe over cable”"
       },
-      "interior": {
-        "code": "A4",
-        "name": "Interior",
-        "text": "Finishes and fixtures for each room."
-      },
-      "engineering": {
-        "code": "A2",
-        "name": "Engineering",
-        "text": "Electrics, plumbing and heating."
-      },
-      "estimate": {
-        "code": "A5",
-        "name": "Estimate",
-        "text": "The full cost, broken down by item."
+      "benefits": {
+        "label": "What you get",
+        "preview": {
+          "title": "3D preview of materials",
+          "text": "See the room with your floor before you buy."
+        },
+        "estimate": {
+          "title": "An estimate by rooms and items",
+          "text": "Every material and job on its own line, with a price."
+        },
+        "link": {
+          "title": "A link and a request, no calls",
+          "text": "Your estimate lives at a link and the request takes one tap."
+        }
       }
+    },
+    "examples": {
+      "title": "Sample estimates",
+      "note": "Open any of them and make it yours",
+      "names": {
+        "studio": "Studio",
+        "twoRoom": "Two-room flat",
+        "bathroom": "Separate bathroom"
+      },
+      "meta": "{area} · {rooms}",
+      "rooms": "{count, plural, one {# room} other {# rooms}}",
+      "open": "Open estimate"
+    },
+    "final": {
+      "title": "Price your renovation in three minutes",
+      "note": "Catalogue prices, the NBU rate every day, and the estimate is free with no sign-up."
+    },
+    "meta": {
+      "title": "Roomwise: renovation cost calculator",
+      "description": "Pick rooms and materials and watch the renovation estimate grow on the drawing: floor section by layers, catalogue prices, the NBU rate. Free, no sign-up."
     }
   },
   "NotFound": {
@@ -834,6 +886,10 @@
     "startOverConfirm": "Start over",
     "startOverCancel": "Cancel",
     "startOverClose": "Close dialog",
+    "homeStep": {
+      "number": "A0",
+      "label": "Start"
+    },
     "tapeLabel": "Configurator steps",
     "state": {
       "done": "done",

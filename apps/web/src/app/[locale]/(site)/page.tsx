@@ -1,21 +1,17 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { hasLocale, useTranslations } from 'next-intl';
-import { setRequestLocale } from 'next-intl/server';
+import { hasLocale } from 'next-intl';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { use } from 'react';
-import { ButtonLink, PageTitle } from '@/components/ui';
-import { CONFIGURATOR_PATH } from '@/config/routes';
+import {
+  HomeCut,
+  HomeExamples,
+  HomeFinal,
+  HomeHero,
+  HomeStepTape,
+} from '@/features/home';
 import { localeAlternates } from '@/i18n/metadata';
 import { routing } from '@/i18n/routing';
-import styles from './page.module.css';
-
-const STEPS = [
-  'object',
-  'engineering',
-  'style',
-  'interior',
-  'estimate',
-] as const;
 
 export async function generateMetadata({
   params,
@@ -28,7 +24,26 @@ export async function generateMetadata({
     notFound();
   }
 
-  return { alternates: localeAlternates(locale) };
+  const t = await getTranslations({ locale, namespace: 'Home.meta' });
+  const alternates = localeAlternates(locale);
+
+  return {
+    title: t('title'),
+    description: t('description'),
+    alternates,
+    openGraph: {
+      type: 'website',
+      title: t('title'),
+      description: t('description'),
+      url: `/${locale}`,
+      locale,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: t('title'),
+      description: t('description'),
+    },
+  };
 }
 
 export default function HomePage({
@@ -44,27 +59,13 @@ export default function HomePage({
 
   setRequestLocale(locale);
 
-  const t = useTranslations('Home');
-
   return (
-    <div className={styles.root}>
-      <PageTitle>{t('title')}</PageTitle>
-      <p className={styles.intro}>{t('intro')}</p>
-      <ButtonLink href={CONFIGURATOR_PATH} kind="heat" className={styles.start}>
-        {t('start')}
-      </ButtonLink>
-      <section>
-        <h2 className={styles.stepsTitle}>{t('stepsTitle')}</h2>
-        <ol className={styles.steps}>
-          {STEPS.map((step) => (
-            <li key={step} className={styles.step}>
-              <span className={styles.code}>{t(`steps.${step}.code`)}</span>
-              <span className={styles.name}>{t(`steps.${step}.name`)}</span>
-              <span className={styles.text}>{t(`steps.${step}.text`)}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </div>
+    <>
+      <HomeStepTape />
+      <HomeHero />
+      <HomeCut />
+      <HomeExamples />
+      <HomeFinal />
+    </>
   );
 }

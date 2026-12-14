@@ -44,6 +44,24 @@ function TapeItem({ step, state, available }: TapeItemProps) {
   );
 }
 
+function HomeItem() {
+  const t = useTranslations('Configurator');
+  const router = useRouter();
+  const open = useCallback(() => router.push('/'), [router]);
+
+  return (
+    <TapeStep
+      size="responsive"
+      number={t('homeStep.number')}
+      label={t('homeStep.label')}
+      state="done"
+      stateLabel={t('state.done')}
+      available
+      onClick={open}
+    />
+  );
+}
+
 export function StepTape({ current, context }: StepTapeProps) {
   const t = useTranslations('Configurator');
   const draft = useDraftValue();
@@ -51,6 +69,7 @@ export function StepTape({ current, context }: StepTapeProps) {
 
   return (
     <TapeRule size="responsive" label={t('tapeLabel')}>
+      <HomeItem />
       {STEP_ORDER.map((step) => {
         let state: TapeStepState = step === current ? 'now' : 'later';
         if (context) {

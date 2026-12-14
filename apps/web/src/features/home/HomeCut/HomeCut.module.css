@@ -1,0 +1,125 @@
+.root {
+  container-type: inline-size;
+}
+
+.wrap {
+  padding-block: var(--home-section-top) var(--home-section-bottom);
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-28);
+  margin-top: var(--space-24);
+}
+
+.grid > * {
+  min-width: 0;
+}
+
+.figure {
+  max-width: var(--home-cut-measure);
+}
+
+.drawing {
+  margin: var(--space-24) 0 var(--space-28);
+}
+
+.drawing ul > li {
+  transition:
+    transform calc(var(--duration-slow) * 3) var(--ease-enter)
+    calc(var(--i) * 50ms),
+    opacity calc(var(--duration-slow) * 2) var(--ease-standard);
+}
+
+.drawing ul > li:nth-child(1) {
+  --i: 0;
+}
+
+.drawing ul > li:nth-child(2) {
+  --i: 1;
+}
+
+.drawing ul > li:nth-child(3) {
+  --i: 2;
+}
+
+.drawing ul > li:nth-child(4) {
+  --i: 3;
+}
+
+.drawing ul > li:nth-child(5) {
+  --i: 4;
+}
+
+.drawing ul > li:nth-child(6) {
+  --i: 5;
+}
+
+.armed .drawing ul > li {
+  opacity: 0.45;
+  transform: translateY(calc((var(--i) - 2.5) * var(--home-cut-settle)));
+}
+
+.benefits {
+  display: grid;
+  gap: var(--space-16);
+  align-self: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefit {
+  display: grid;
+  grid-template-columns: var(--home-benefit-icon) minmax(0, 1fr);
+  gap: var(--space-14);
+  align-items: start;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--home-benefit-icon);
+  height: var(--home-benefit-icon);
+  border: var(--stroke-1-5) solid var(--line);
+  background: var(--paper);
+}
+
+.title {
+  display: block;
+  font-family: var(--text-title-s-family);
+  font-weight: var(--text-title-s-weight);
+  font-size: var(--text-body-default-size);
+  line-height: 1.2;
+}
+
+.text {
+  display: block;
+  margin-top: var(--space-3);
+  font-size: var(--text-body-s-size);
+  color: var(--line-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawing ul > li {
+    transition: none;
+  }
+}
+
+@container (min-width: 56.25rem) {
+  .wrap {
+    padding-block: var(--home-section-top-desktop)
+      var(--home-section-bottom-desktop);
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--home-cut-gap-desktop);
+    align-items: center;
+  }
+
+  .figure {
+    max-width: none;
+  }
+}

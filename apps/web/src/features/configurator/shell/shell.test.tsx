@@ -119,6 +119,19 @@ describe('ConfiguratorShell', () => {
     expect(location().pathname).toBe('/en/configurator/style');
   });
 
+  it('returns to the home page from the A0 step of the tape', async () => {
+    const { location } = await renderShell('interior', interior());
+    const t = en.Configurator;
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: `${t.homeStep.number} ${t.homeStep.label} ${t.state.done}`,
+      }),
+    );
+
+    expect(location().pathname).toBe('/en');
+  });
+
   it.each(forEachLocale)(
     'sends a direct visit to step 3 back to the first incomplete step in %s',
     async (locale) => {
