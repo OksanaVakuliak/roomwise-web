@@ -3,6 +3,7 @@ import { makeInteriorDraft, makePricingData } from '@/test/fixtures';
 import { seedDraft } from './draft';
 import { catalogs, type Locale } from './keyboard';
 import { installMockApi, isLive } from './mock-api';
+import { overflowOf } from './overflow';
 
 const NARROW = { width: 320, height: 640 };
 const TILE_NAME = 'Stone Grey Porcelain Tile';
@@ -99,30 +100,6 @@ async function pickFloor(page: Page, locale: Locale, productName: string) {
     .getByRole('button', { name: new RegExp(productName) })
     .first()
     .click();
-}
-
-async function overflowOf(page: Page) {
-  return page.evaluate(() => {
-    const root = document.documentElement;
-    const limit = root.clientWidth;
-    const offenders = [...document.body.querySelectorAll('*')]
-      .filter((element) => {
-        for (
-          let parent = element.parentElement;
-          parent && parent !== document.body;
-          parent = parent.parentElement
-        ) {
-          if (getComputedStyle(parent).overflowX !== 'visible') return false;
-        }
-        return Math.round(element.getBoundingClientRect().right) > limit;
-      })
-      .slice(0, 5)
-      .map(
-        (element) =>
-          `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 60)}`,
-      );
-    return { scrollWidth: root.scrollWidth, clientWidth: limit, offenders };
-  });
 }
 
 test.describe('floor construction cut', () => {

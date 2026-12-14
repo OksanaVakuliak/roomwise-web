@@ -1,8 +1,13 @@
+'use client';
+
 import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
 import {
   Button,
   CutLayer,
   CutLayers,
+  CutSwitch,
+  type CutSwitchValue,
   Hatch,
   type HatchMaterial,
   Remark,
@@ -34,6 +39,23 @@ const sizes = ['mobile', 'desktop'] as const;
 
 const frameClass = (size: (typeof sizes)[number]) =>
   size === 'desktop' ? `${styles.frame} ${styles.desktop}` : styles.frame;
+
+function CutSwitchDemo() {
+  const t = useTranslations('ShowcaseSectionCut');
+  const [value, setValue] = useState<CutSwitchValue>('FLOOR');
+  return (
+    <CutSwitch
+      label={t('switchLabel')}
+      value={value}
+      labels={{
+        FLOOR: t('switchFloor'),
+        WALLS: t('switchWalls'),
+        CEILING: t('switchCeiling'),
+      }}
+      onValueChange={setValue}
+    />
+  );
+}
 
 export function SectionCutSection() {
   const t = useTranslations('ShowcaseSectionCut');
@@ -201,6 +223,9 @@ export function SectionCutSection() {
           />
         </CutLayers>
       </div>
+
+      <h3 className={styles.heading}>{t('cutSwitch')}</h3>
+      <CutSwitchDemo />
 
       <h3 className={styles.heading}>{t('revision')}</h3>
       <ul className={styles.row}>

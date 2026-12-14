@@ -11,6 +11,7 @@ export * from './CopyField/CopyField';
 export * from './CostBar/CostBar';
 export * from './CutLayer/CutLayer';
 export * from './CutLayers/CutLayers';
+export * from './CutSwitch/CutSwitch';
 export * from './DataTable/DataTable';
 export * from './DemoBanner/DemoBanner';
 export * from './DisabledReason/DisabledReason';

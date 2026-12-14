@@ -6,6 +6,7 @@ import { clearEstimateCache } from '@/lib/engine/run-estimate';
 import { useDraft } from '@/stores/draft';
 import { resetExchangeRate } from '@/stores/exchange-rate';
 import { categoryIds, productIds } from '@/test/fixtures/catalog';
+import { makePricingWithWallCuts } from '@/test/fixtures/cuts';
 import { makeInteriorDraft } from '@/test/fixtures/draft';
 import { setLoadedRate } from '@/test/fixtures/exchange-rate';
 import { makePricingData } from '@/test/fixtures/pricing-data';
@@ -16,7 +17,7 @@ import {
 } from '@/test/render-with-providers';
 import en from '../../../../../messages/en.json';
 import uk from '../../../../../messages/uk.json';
-import { ConstructionCut } from './ConstructionCut';
+import { ConstructionCut, type ConstructionCutProps } from './ConstructionCut';
 
 const runCutsControl = vi.hoisted(() => ({
   fail: false,
@@ -68,9 +69,12 @@ function seedDraft(floorProductId: string | null = productIds.laminate) {
   });
 }
 
-function renderCut(options: Parameters<typeof renderWithProviders>[1] = {}) {
+function renderCut(
+  options: Parameters<typeof renderWithProviders>[1] = {},
+  surface: ConstructionCutProps['surface'] = 'FLOOR',
+) {
   return renderWithProviders(
-    <ConstructionCut roomClientId={livingId} size="mobile" />,
+    <ConstructionCut roomClientId={livingId} size="mobile" surface={surface} />,
     options,
   );
 }
@@ -100,12 +104,12 @@ describe('ConstructionCut', () => {
       expect(layers.length).toBeGreaterThan(2);
       expect(layers[0]).toHaveTextContent(text.statusNote.new);
       expect(layers[0]).toHaveTextContent(
-        text.layerName.replace('{name}', '').replace('{mm}', '8'),
+        text.layerName.replace('{name}', '').replace('{mm, number}', '8'),
       );
       expect(layers.at(-1)).toHaveTextContent(text.statusNote.existing);
       expect(layers.at(-1)).not.toHaveTextContent(/\$|₴|грн|UAH/);
       expect(
-        screen.getByText(text.total.replace('{mm}', '260')),
+        screen.getByText(text.total.replace('{mm, number}', '260')),
       ).toBeInTheDocument();
     },
   );
@@ -267,6 +271,157 @@ describe('ConstructionCut', () => {
       await screen.findByRole('list', { name: en.Cut.layersLabel }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  describe('wall and ceiling constructions', () => {
+    const withCuts = () => ({ pricing: makePricingWithWallCuts() });
+
+    it.each(forEachLocale)('shows the wall cut for walls in %s', (locale) => {
+      renderCut({ locale, ...withCuts() }, 'WALLS');
+      const text = catalogs[locale].Cut;
+
+      expect(
+        screen.getByRole('heading', { name: text.titleWalls }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: text.title }),
+      ).not.toBeInTheDocument();
+      const layers = within(
+        screen.getByRole('list', { name: text.layersLabelWalls }),
+      ).getAllByRole('listitem');
+      expect(layers.at(-1)).toHaveTextContent(text.statusNote.existing);
+      expect(
+        screen.queryByRole('group', { name: text.switchLabel }),
+      ).not.toBeInTheDocument();
+      const mm = (pattern: string) =>
+        new RegExp(`^${pattern.replace('{mm, number}', '[\\d.,]+')}$`);
+      expect(screen.getByText(mm(text.totalWalls))).toBeInTheDocument();
+      expect(
+        screen.getByText(locale === 'uk' ? /^120,3 мм/ : /^120\.3 mm/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(mm(text.total))).not.toBeInTheDocument();
+    });
+
+    it.each(forEachLocale)(
+      'shows the ceiling cut for the ceiling in %s',
+      (locale) => {
+        renderCut({ locale, ...withCuts() }, 'CEILING');
+        const text = catalogs[locale].Cut;
+
+        expect(
+          screen.getByRole('heading', { name: text.titleCeiling }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole('list', { name: text.layersLabelCeiling }),
+        ).toBeInTheDocument();
+        expect(
+          screen.queryByText(
+            new RegExp(text.total.replace('{mm, number}', '\\d+')),
+          ),
+        ).not.toBeInTheDocument();
+      },
+    );
+
+    it('keeps the floor cut for a category without a surface and offers the switch', () => {
+      renderCut({ locale: 'en', ...withCuts() }, 'NONE');
+
+      expect(
+        screen.getByRole('heading', { name: en.Cut.title }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: en.Cut.switchFloor }),
+      ).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('keeps the switch for a category without a surface when the room has no constructions', () => {
+      runCutsControl.transform = (cuts) => ({
+        ...cuts,
+        rooms: cuts.rooms.map((room) => ({ ...room, constructions: [] })),
+      });
+      renderCut({ ...withCuts() }, 'NONE');
+
+      expect(
+        screen.getByRole('group', { name: en.Cut.switchLabel }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(en.Cut.empty)).toBeInTheDocument();
+    });
+
+    it('switches between the constructions of a category without a surface', () => {
+      renderCut({ locale: 'en', ...withCuts() }, 'NONE');
+
+      fireEvent.click(screen.getByRole('button', { name: en.Cut.switchWalls }));
+      expect(
+        screen.getByRole('heading', { name: en.Cut.titleWalls }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole('button', { name: en.Cut.switchCeiling }),
+      );
+      expect(
+        screen.getByRole('heading', { name: en.Cut.titleCeiling }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: en.Cut.switchFloor }));
+      expect(
+        screen.getByRole('heading', { name: en.Cut.title }),
+      ).toBeInTheDocument();
+    });
+
+    it('hints that no finish is chosen when the ceiling has none', () => {
+      const draft = useDraft.getState();
+      useDraft.setState({
+        rooms: draft.rooms.map((room) =>
+          room.clientId === livingId
+            ? {
+                ...room,
+                selections: {
+                  ...room.selections,
+                  [categoryIds.ceiling]: {
+                    productId: null,
+                    disabled: false,
+                    source: 'style' as const,
+                  },
+                },
+              }
+            : room,
+        ),
+      });
+      renderCut({ locale: 'en', ...withCuts() }, 'CEILING');
+
+      expect(screen.getByText(en.Cut.emptyCeiling)).toBeInTheDocument();
+      expect(
+        screen.getByRole('list', { name: en.Cut.layersLabelCeiling }),
+      ).toBeInTheDocument();
+    });
+
+    it('has no drafting letters in the titles', () => {
+      for (const catalog of [en, uk]) {
+        const titles = [
+          catalog.Cut.title,
+          catalog.Cut.titleWalls,
+          catalog.Cut.titleCeiling,
+          catalog.Cut.switchFloor,
+          catalog.Cut.switchWalls,
+          catalog.Cut.switchCeiling,
+        ];
+        for (const title of titles) {
+          expect(title).not.toMatch(/[АБВAB]\s?[–-]\s?[АБВAB]/);
+        }
+      }
+    });
+
+    it('has no violations with the switch in both locales', async () => {
+      for (const locale of ['en', 'uk'] as const) {
+        const { container, unmount } = renderCut(
+          { locale, ...withCuts() },
+          'NONE',
+        );
+        expect(
+          await axe(container, { rules: { region: { enabled: false } } }),
+        ).toHaveNoViolations();
+        unmount();
+      }
+    });
   });
 
   describe('accessibility', () => {
