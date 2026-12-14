@@ -251,6 +251,7 @@ function InteriorContent() {
               <ConstructionCut
                 roomClientId={current.clientId}
                 size={size}
+                surface={activeCategory?.surface ?? 'FLOOR'}
                 headingLevel={3}
               />
             </div>,

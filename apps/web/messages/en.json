@@ -571,7 +571,12 @@
     "remarkTitle": "Note 1.",
     "remarkText": "Laminate over the cable will dry out during the first heating season. A coating marked \"suitable over cable\" is needed.",
     "remarkHand": "I would lay quartz vinyl 1.2, it does not fear the cable",
-    "remarkAction": "Replace with 1.2"
+    "remarkAction": "Replace with 1.2",
+    "cutSwitch": "Construction switch",
+    "switchLabel": "Construction",
+    "switchFloor": "Floor",
+    "switchWalls": "Wall",
+    "switchCeiling": "Ceiling"
   },
   "ShowcaseEstimate": {
     "mobile": "Mobile",
@@ -1021,9 +1026,13 @@
     "layersLabel": "Floor layers",
     "shareLayersLabel": "Floor layers, {share}% of the area",
     "share": "{share}% of the area",
-    "total": "{mm} mm to the slab",
-    "totalAtLeast": "at least {mm} mm to the slab",
-    "layerName": "{name}, {mm} mm",
+    "total": "{mm, number} mm to the slab",
+    "totalAtLeast": "at least {mm, number} mm to the slab",
+    "totalWalls": "{mm, number} mm including the wall",
+    "totalAtLeastWalls": "at least {mm, number} mm including the wall",
+    "totalCeiling": "{mm, number} mm including the slab",
+    "totalAtLeastCeiling": "at least {mm, number} mm including the slab",
+    "layerName": "{name}, {mm, number} mm",
     "thicknessUnknown": "thickness not specified",
     "priceIncluded": "in base",
     "priceUnknown": "not priced",
@@ -1041,7 +1050,19 @@
       "new": "new layer",
       "problem": "needs attention",
       "existing": "already there, not counted"
-    }
+    },
+    "titleWalls": "Wall section",
+    "titleCeiling": "Ceiling section",
+    "layersLabelWalls": "Wall layers",
+    "layersLabelCeiling": "Ceiling layers",
+    "shareLayersLabelWalls": "Wall layers, {share}% of the area",
+    "shareLayersLabelCeiling": "Ceiling layers, {share}% of the area",
+    "emptyWalls": "Choose a wall finish in the specification to see the layers.",
+    "emptyCeiling": "Choose a ceiling finish in the specification to see the layers.",
+    "switchLabel": "Section of",
+    "switchFloor": "Floor",
+    "switchWalls": "Wall",
+    "switchCeiling": "Ceiling"
   },
   "CutRemarks": {
     "label": "Cut remarks",

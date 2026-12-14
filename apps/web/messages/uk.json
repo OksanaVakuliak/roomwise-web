@@ -571,7 +571,12 @@
     "remarkTitle": "Примітка 1.",
     "remarkText": "Ламінат над кабелем розсохнеться за перший опалювальний сезон. Потрібне покриття з позначкою «можна над кабелем».",
     "remarkHand": "я б поклав кварцвініл 1.2 — кабелю не боїться",
-    "remarkAction": "Замінити на 1.2"
+    "remarkAction": "Замінити на 1.2",
+    "cutSwitch": "Перемикач конструкції",
+    "switchLabel": "Конструкція",
+    "switchFloor": "Підлога",
+    "switchWalls": "Стіна",
+    "switchCeiling": "Стеля"
   },
   "ShowcaseEstimate": {
     "mobile": "Мобільний",
@@ -1021,9 +1026,13 @@
     "layersLabel": "Шари підлоги",
     "shareLayersLabel": "Шари підлоги, {share} % площі",
     "share": "{share} % площі",
-    "total": "{mm} мм до плити",
-    "totalAtLeast": "не менше {mm} мм до плити",
-    "layerName": "{name}, {mm} мм",
+    "total": "{mm, number} мм до плити",
+    "totalAtLeast": "не менше {mm, number} мм до плити",
+    "totalWalls": "{mm, number} мм разом зі стіною",
+    "totalAtLeastWalls": "не менше {mm, number} мм разом зі стіною",
+    "totalCeiling": "{mm, number} мм разом із плитою",
+    "totalAtLeastCeiling": "не менше {mm, number} мм разом із плитою",
+    "layerName": "{name}, {mm, number} мм",
     "thicknessUnknown": "товщину не вказано",
     "priceIncluded": "у базі",
     "priceUnknown": "без ціни",
@@ -1041,7 +1050,19 @@
       "new": "новий шар",
       "problem": "потребує уваги",
       "existing": "уже є, не рахую"
-    }
+    },
+    "titleWalls": "Розріз стіни",
+    "titleCeiling": "Розріз стелі",
+    "layersLabelWalls": "Шари стіни",
+    "layersLabelCeiling": "Шари стелі",
+    "shareLayersLabelWalls": "Шари стіни, {share} % площі",
+    "shareLayersLabelCeiling": "Шари стелі, {share} % площі",
+    "emptyWalls": "Оберіть оздоблення стін у специфікації, щоб побачити шари.",
+    "emptyCeiling": "Оберіть оздоблення стелі у специфікації, щоб побачити шари.",
+    "switchLabel": "Розріз для",
+    "switchFloor": "Підлога",
+    "switchWalls": "Стіна",
+    "switchCeiling": "Стеля"
   },
   "CutRemarks": {
     "label": "Примітки до розрізу",
