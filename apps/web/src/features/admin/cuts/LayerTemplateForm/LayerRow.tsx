@@ -20,7 +20,10 @@ import {
   type ExistingFrom,
   HATCHES,
   type Hatch as HatchName,
+  HEATED_FLOOR,
+  type HeatedFloor,
   hasTarget,
+  KEY_PATTERN,
   type LayerRole,
   type LayerValue,
   ROLES,
@@ -60,7 +63,13 @@ export function LayerRow({
   const tFields = useTranslations('Admin.fields');
   const locale = useLocale() as 'en' | 'uk';
   const { uid, bindingKind } = layer;
+  const finish = bindingKind === 'FINISH';
   const path = `layers.${index}`;
+  const trimmedKey = layer.key.trim();
+  const keyError =
+    errors[`${path}.key`] && trimmedKey !== '' && !KEY_PATTERN.test(trimmedKey)
+      ? t('layerKeyFormat')
+      : errors[`${path}.key`];
   const displayName = layer.name[locale] || t('unnamedLayer');
 
   const onKey = useCallback(
@@ -92,6 +101,14 @@ export function LayerRow({
       onChange(uid, {
         bindingKind: event.target.value as BindingKind,
         targetId: '',
+        ...(event.target.value === 'FINISH'
+          ? {
+              thickness: '',
+              existingFrom: [],
+              heatedFloor: 'any' as const,
+              whenOptionId: '',
+            }
+          : {}),
       }),
     [onChange, uid],
   );
@@ -101,8 +118,8 @@ export function LayerRow({
     [onChange, uid],
   );
   const onHeated = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) =>
-      onChange(uid, { heatedFloorOnly: event.target.checked }),
+    (event: ChangeEvent<HTMLSelectElement>) =>
+      onChange(uid, { heatedFloor: event.target.value as HeatedFloor }),
     [onChange, uid],
   );
   const onExisting = useCallback(
@@ -179,7 +196,7 @@ export function LayerRow({
           label={t('layerKey')}
           hint={t('layerKeyHint')}
           value={layer.key}
-          error={errors[`${path}.key`]}
+          error={keyError}
           autoComplete="off"
           onChange={onKey}
         />
@@ -222,15 +239,18 @@ export function LayerRow({
             </Select>
           </div>
         </div>
-        <NumberField
-          label={t('thickness')}
-          unit={t('thicknessUnit')}
-          min={1}
-          step={1}
-          value={layer.thickness}
-          error={errors[`${path}.thickness`]}
-          onChange={onThickness}
-        />
+        {finish ? null : (
+          <NumberField
+            label={t('thickness')}
+            unit={t('thicknessUnit')}
+            min={0.1}
+            max={200}
+            step="any"
+            value={layer.thickness}
+            error={errors[`${path}.thicknessMm`]}
+            onChange={onThickness}
+          />
+        )}
       </div>
       <div className={styles.fields}>
         <Select label={t('binding')} value={bindingKind} onChange={onKind}>
@@ -242,24 +262,38 @@ export function LayerRow({
         </Select>
         {targetSelect()}
       </div>
-      <fieldset className={styles.existing}>
-        <legend className={styles.legend}>{t('existingFrom')}</legend>
-        <p className={styles.hint}>{t('existingFromHint')}</p>
-        {EXISTING_FROM.map((stage) => (
-          <Checkbox
-            key={stage}
-            label={cuts(`existing.${stage}`)}
-            value={stage}
-            checked={layer.existingFrom.includes(stage)}
-            onChange={onExisting}
-          />
-        ))}
-      </fieldset>
-      <Checkbox
-        label={t('heatedFloorOnly')}
-        checked={layer.heatedFloorOnly}
-        onChange={onHeated}
-      />
+      {finish ? null : (
+        <>
+          <fieldset className={styles.existing}>
+            <legend className={styles.legend}>{t('existingFrom')}</legend>
+            <p className={styles.hint}>{t('existingFromHint')}</p>
+            {EXISTING_FROM.map((stage) => (
+              <Checkbox
+                key={stage}
+                label={cuts(`existing.${stage}`)}
+                value={stage}
+                checked={layer.existingFrom.includes(stage)}
+                onChange={onExisting}
+              />
+            ))}
+            {errors[`${path}.existingFrom`] ? (
+              <p className={styles.error}>{errors[`${path}.existingFrom`]}</p>
+            ) : null}
+          </fieldset>
+          <Select
+            label={t('heatedFloor')}
+            value={layer.heatedFloor}
+            error={errors[`${path}.when`] ?? errors[`${path}.when.heatedFloor`]}
+            onChange={onHeated}
+          >
+            {HEATED_FLOOR.map((item) => (
+              <option key={item} value={item}>
+                {t(`heatedFloorOptions.${item}`)}
+              </option>
+            ))}
+          </Select>
+        </>
+      )}
     </div>
   );
 }

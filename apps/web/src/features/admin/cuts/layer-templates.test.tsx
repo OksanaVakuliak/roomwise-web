@@ -253,7 +253,7 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
       template.name.en,
     );
     expect(within(row(1)).getByLabelText(t.layerKey)).toHaveValue('finish');
-    expect(within(row(3)).getByLabelText(t.heatedFloorOnly)).toBeChecked();
+    expect(within(row(3)).getByLabelText(t.heatedFloor)).toHaveValue('only');
     expect(within(row(4)).getByLabelText(t.layerKey)).toHaveValue('screed');
     expect(
       within(row(4)).getByLabelText(cuts.existing.PRE_FINISH),
@@ -544,6 +544,210 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
       (await screen.findAllByText(errors.KEY_TAKEN)).length,
     ).toBeGreaterThan(0);
     expect(patch).not.toHaveBeenCalled();
+  });
+
+  const thicknessInput = (n: number) =>
+    within(row(n)).getByLabelText(new RegExp(`^${t.thickness}`));
+
+  it('keeps a layer that applies only without heated floor unchanged', async () => {
+    const base = draftFloor();
+    const template = {
+      ...base,
+      layers: [
+        base.layers[3],
+        {
+          ...base.layers[1],
+          key: 'adhesive',
+          when: { heatedFloor: false },
+        },
+      ],
+    };
+    patch.mockResolvedValue(ok(template));
+    renderEdit(template);
+    await screen.findByLabelText(names(t.name));
+
+    expect(within(row(2)).getByLabelText(t.heatedFloor)).toHaveValue('without');
+    fireEvent.change(within(row(2)).getByLabelText(names(t.layerName)), {
+      target: { value: 'Adhesive' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch.mock.calls[0][1].body.layers[1]).toEqual({
+      ...template.layers[1],
+      name: { ...template.layers[1].name, en: 'Adhesive' },
+    });
+  });
+
+  it('writes the heated floor condition and omits it when any', async () => {
+    const template = draftFloor();
+    patch.mockResolvedValue(ok(template));
+    renderEdit(template);
+    await screen.findByLabelText(names(t.name));
+
+    fireEvent.change(within(row(3)).getByLabelText(t.heatedFloor), {
+      target: { value: 'any' },
+    });
+    fireEvent.change(within(row(4)).getByLabelText(t.heatedFloor), {
+      target: { value: 'without' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    const { layers } = patch.mock.calls[0][1].body;
+    expect(layers[2]).not.toHaveProperty('when');
+    expect(layers[3].when).toEqual({ heatedFloor: false });
+  });
+
+  it('saves a decimal thickness and rejects values out of range', async () => {
+    const template = draftFloor();
+    patch.mockResolvedValue(ok(template));
+    renderEdit(template);
+    await screen.findByLabelText(names(t.name));
+
+    for (const value of ['0.05', '201']) {
+      fireEvent.change(thicknessInput(2), { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: saveName }));
+      await waitFor(() =>
+        expect(thicknessInput(2)).toHaveAttribute('aria-invalid', 'true'),
+      );
+      expect(patch).not.toHaveBeenCalled();
+    }
+
+    fireEvent.change(thicknessInput(2), { target: { value: '0.3' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch.mock.calls[0][1].body.layers[1].thicknessMm).toBe(0.3);
+  });
+
+  it('requires a thickness unless the layer is the finish', async () => {
+    renderNew();
+    fireEvent.change(await screen.findByLabelText(names(t.name)), {
+      target: { value: 'Floor' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: t.addLayer }));
+    fillLayer(1);
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() =>
+      expect(thicknessInput(1)).toHaveAttribute('aria-invalid', 'true'),
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('hides and clears thickness and conditions when a layer becomes the finish', async () => {
+    const template = draftFloor();
+    patch.mockResolvedValue(ok(template));
+    renderEdit(template);
+    await screen.findByLabelText(names(t.name));
+
+    fireEvent.change(within(row(4)).getByLabelText(t.binding), {
+      target: { value: 'FINISH' },
+    });
+    const scope = within(row(4));
+    expect(scope.queryByLabelText(new RegExp(`^${t.thickness}`))).toBeNull();
+    expect(scope.queryByLabelText(t.heatedFloor)).toBeNull();
+    expect(scope.queryByLabelText(cuts.existing.ROUGH)).toBeNull();
+
+    fireEvent.change(scope.getByLabelText(t.binding), {
+      target: { value: 'NONE' },
+    });
+    expect(thicknessInput(4)).toHaveValue(null);
+    expect(within(row(4)).getByLabelText(t.heatedFloor)).toHaveValue('any');
+    fireEvent.change(scope.getByLabelText(t.binding), {
+      target: { value: 'FINISH' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    const layer = patch.mock.calls[0][1].body.layers[3];
+    expect(layer.binding).toEqual({ kind: 'FINISH' });
+    expect(layer.existingFrom).toEqual([]);
+    expect(layer).not.toHaveProperty('thicknessMm');
+    expect(layer).not.toHaveProperty('when');
+  });
+
+  it('marks the thickness field on a server validation error', async () => {
+    const template = draftFloor();
+    patch.mockResolvedValue(
+      failure(
+        makeAdminFailure(400, 'VALIDATION_FAILED', {
+          fields: [
+            {
+              path: 'layers.1.thicknessMm',
+              code: 'TOO_BIG',
+              params: { max: 200 },
+            },
+          ],
+        }),
+      ),
+    );
+    renderEdit(template);
+    await screen.findByLabelText(names(t.name));
+
+    fireEvent.change(within(row(1)).getByLabelText(names(t.layerName)), {
+      target: { value: 'Changed' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() =>
+      expect(thicknessInput(2)).toHaveAttribute('aria-invalid', 'true'),
+    );
+  });
+
+  it('allows only one target when creating', async () => {
+    post.mockResolvedValue(ok(makeAdminLayerTemplate()));
+    renderNew();
+    const category = await screen.findByLabelText(t.category);
+    const material = screen.getByLabelText(t.materialType);
+    await within(category).findByRole('option', {
+      name: makeAdminCategories().items.find(
+        (item) => item.id === adminIds.categories.flooring,
+      )?.name[lang],
+    });
+    await within(material).findByRole('option', {
+      name: makeAdminMaterialTypes().items[0].name[lang],
+    });
+    const materialId = makeAdminMaterialTypes().items[0].id;
+
+    fireEvent.change(category, {
+      target: { value: adminIds.categories.flooring },
+    });
+    fireEvent.change(material, { target: { value: materialId } });
+    expect(category).toHaveValue('');
+    expect(material).toHaveValue(materialId);
+
+    fireEvent.change(category, {
+      target: { value: adminIds.categories.flooring },
+    });
+    expect(material).toHaveValue('');
+
+    fireEvent.change(material, { target: { value: materialId } });
+    fireEvent.change(screen.getByLabelText(names(t.name)), {
+      target: { value: 'Floor' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1].body).toMatchObject({
+      materialTypeId: materialId,
+    });
+    expect(post.mock.calls[0][1].body).not.toHaveProperty('categoryId');
+  });
+
+  it('rejects a layer key in the wrong format', async () => {
+    renderNew();
+    fireEvent.change(await screen.findByLabelText(names(t.name)), {
+      target: { value: 'Floor' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: t.addLayer }));
+    fillLayer(1);
+    fireEvent.change(within(row(1)).getByLabelText(t.layerKey), {
+      target: { value: 'Finish-1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    expect(await screen.findByText(t.layerKeyFormat)).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('publishes a draft', async () => {

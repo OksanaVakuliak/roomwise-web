@@ -2765,7 +2765,6 @@
         "emptyText": "Create the first layer template for a cut.",
         "layersCount": "{count, plural, one {# layer} other {# layers}}",
         "scopeAll": "Whole surface",
-        "scope": "{category} / {materialType}",
         "scopeCategory": "{category}"
       },
       "form": {
@@ -2794,12 +2793,14 @@
         "materialType": "Material type",
         "materialTypePlaceholder": "Any type",
         "scopeLocked": "Surface, category and material type cannot be changed after creation.",
+        "scopeExclusive": "Pick either a category or a material type: choosing one clears the other.",
         "layersNote": "The top layer is the one closest to the room. The order sets the cut from top to bottom.",
         "layersEmpty": "No layers yet. Add the first one.",
         "addLayer": "Add layer",
         "layerGroup": "Layer {n}",
         "layerKey": "Key",
         "layerKeyHint": "Unique within the template, Latin letters",
+        "layerKeyFormat": "Lowercase Latin letters, digits and _, starting with a letter",
         "layerName": "Layer name",
         "hatch": "Hatch",
         "thickness": "Thickness",
@@ -2815,7 +2816,12 @@
         "optionPlaceholder": "Choose an option",
         "existingFrom": "Shown as existing",
         "existingFromHint": "Renovation stages at which this layer is already in the room",
-        "heatedFloorOnly": "Only with heated floor",
+        "heatedFloor": "Heated floor",
+        "heatedFloorOptions": {
+          "any": "No condition",
+          "only": "Only with heated floor",
+          "without": "Only without heated floor"
+        },
         "remove": "Remove layer {name}",
         "unnamedLayer": "unnamed",
         "drag": "Drag layer {name}",

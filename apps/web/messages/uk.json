@@ -2765,7 +2765,6 @@
         "emptyText": "Створіть перший шаблон шарів для розрізу.",
         "layersCount": "{count, plural, one {# шар} few {# шари} many {# шарів} other {# шару}}",
         "scopeAll": "Для всієї поверхні",
-        "scope": "{category} / {materialType}",
         "scopeCategory": "{category}"
       },
       "form": {
@@ -2794,12 +2793,14 @@
         "materialType": "Тип матеріалу",
         "materialTypePlaceholder": "Будь-який тип",
         "scopeLocked": "Поверхню, категорію й тип матеріалу не можна змінити після створення.",
+        "scopeExclusive": "Можна обрати або категорію, або тип матеріалу: вибір одного скидає інший.",
         "layersNote": "Верхній шар — найближчий до кімнати. Порядок визначає розріз зверху вниз.",
         "layersEmpty": "Шарів ще немає. Додайте перший.",
         "addLayer": "Додати шар",
         "layerGroup": "Шар {n}",
         "layerKey": "Ключ",
         "layerKeyHint": "Унікальний у межах шаблону, латиницею",
+        "layerKeyFormat": "Латиницею з малої літери: літери, цифри, _",
         "layerName": "Назва шару",
         "hatch": "Штрихування",
         "thickness": "Товщина",
@@ -2815,7 +2816,12 @@
         "optionPlaceholder": "Оберіть опцію",
         "existingFrom": "Видно як наявне",
         "existingFromHint": "Етапи ремонту, на яких цей шар уже є в приміщенні",
-        "heatedFloorOnly": "Лише з теплою підлогою",
+        "heatedFloor": "Тепла підлога",
+        "heatedFloorOptions": {
+          "any": "Без умови",
+          "only": "Лише з теплою підлогою",
+          "without": "Лише без теплої підлоги"
+        },
         "remove": "Видалити шар {name}",
         "unnamedLayer": "без назви",
         "drag": "Перетягнути шар {name}",

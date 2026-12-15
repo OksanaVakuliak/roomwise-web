@@ -67,7 +67,8 @@ import {
 } from './layer-values';
 
 const LIST_HREF = '/admin/cuts/layer-templates';
-const LAYER_FIELD = /^layers\.\d+\.(key|name\.(en|uk)|thickness|targetId)$/;
+const LAYER_FIELD =
+  /^layers\.\d+\.(key|name\.(en|uk)|thicknessMm|targetId|existingFrom|when(\..+)?)$/;
 
 const isRendered = (path: string) =>
   path === 'name.en' || path === 'name.uk' || LAYER_FIELD.test(path);
@@ -243,14 +244,26 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
     [setValues, categories.data],
   );
   const onCategory = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>) =>
-      setField('categoryId', event.target.value),
-    [setField],
+    (event: ChangeEvent<HTMLSelectElement>) => {
+      const categoryId = event.target.value;
+      setValues((current) => ({
+        ...current,
+        categoryId,
+        materialTypeId: categoryId ? '' : current.materialTypeId,
+      }));
+    },
+    [setValues],
   );
   const onMaterialType = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>) =>
-      setField('materialTypeId', event.target.value),
-    [setField],
+    (event: ChangeEvent<HTMLSelectElement>) => {
+      const materialTypeId = event.target.value;
+      setValues((current) => ({
+        ...current,
+        materialTypeId,
+        categoryId: materialTypeId ? '' : current.categoryId,
+      }));
+    },
+    [setValues],
   );
 
   const onLayerChange = useCallback(
@@ -515,7 +528,9 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
               ))}
             </Select>
           </div>
-          {locked ? <p className={styles.meta}>{t('scopeLocked')}</p> : null}
+          <p className={styles.meta}>
+            {locked ? t('scopeLocked') : t('scopeExclusive')}
+          </p>
         </section>
         <section className={styles.section} aria-labelledby={layersId}>
           <SectionHeader

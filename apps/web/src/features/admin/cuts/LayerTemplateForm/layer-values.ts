@@ -47,6 +47,20 @@ export const EXISTING_FROM: readonly ExistingFrom[] = [
   'LIVED_IN',
 ];
 export const ROLES: readonly LayerRole[] = ['LAYER', 'INSERT'];
+export type HeatedFloor = 'any' | 'only' | 'without';
+export const HEATED_FLOOR: readonly HeatedFloor[] = ['any', 'only', 'without'];
+
+export const KEY_PATTERN = /^[a-z][a-z0-9_]{1,40}$/;
+const THICKNESS_MIN_MM = 0.1;
+const THICKNESS_MAX_MM = 200;
+
+const parseThickness = (raw: string) => Number(raw.trim().replace(',', '.'));
+
+const heatedFloorOf = (when: Layer['when']): HeatedFloor => {
+  if (when?.heatedFloor === true) return 'only';
+  if (when?.heatedFloor === false) return 'without';
+  return 'any';
+};
 
 export const hasTarget = (kind: BindingKind) =>
   kind === 'ACCESSORY' ||
@@ -64,7 +78,7 @@ export type LayerValue = {
   targetId: string;
   existingFrom: ExistingFrom[];
   role: LayerRole;
-  heatedFloorOnly: boolean;
+  heatedFloor: HeatedFloor;
   whenOptionId: string;
 };
 
@@ -94,7 +108,7 @@ export const newLayer = (uid: string): LayerValue => ({
   targetId: '',
   existingFrom: [],
   role: 'LAYER',
-  heatedFloorOnly: false,
+  heatedFloor: 'any',
   whenOptionId: '',
 });
 
@@ -125,7 +139,7 @@ const toLayerValue = (layer: Layer, index: number): LayerValue => ({
     layer.existingFrom.includes(stage),
   ),
   role: layer.role,
-  heatedFloorOnly: layer.when?.heatedFloor === true,
+  heatedFloor: heatedFloorOf(layer.when),
   whenOptionId: layer.when?.optionId ?? '',
 });
 
@@ -162,21 +176,24 @@ const toBinding = (layer: LayerValue): Layer['binding'] => {
 };
 
 const toLayer = (layer: LayerValue): Layer => {
-  const thickness = Number(layer.thickness);
+  const finish = layer.bindingKind === 'FINISH';
   const when = {
-    ...(layer.heatedFloorOnly ? { heatedFloor: true } : {}),
+    ...(layer.heatedFloor === 'only' ? { heatedFloor: true } : {}),
+    ...(layer.heatedFloor === 'without' ? { heatedFloor: false } : {}),
     ...(layer.whenOptionId ? { optionId: layer.whenOptionId } : {}),
   };
   return {
     key: layer.key.trim(),
     name: layer.name,
     hatch: layer.hatch,
-    ...(layer.thickness.trim() !== '' ? { thicknessMm: thickness } : {}),
+    ...(!finish && layer.thickness.trim() !== ''
+      ? { thicknessMm: parseThickness(layer.thickness) }
+      : {}),
     binding: toBinding(layer),
-    existingFrom: EXISTING_FROM.filter((stage) =>
-      layer.existingFrom.includes(stage),
-    ),
-    ...(Object.keys(when).length > 0 ? { when } : {}),
+    existingFrom: finish
+      ? []
+      : EXISTING_FROM.filter((stage) => layer.existingFrom.includes(stage)),
+    ...(!finish && Object.keys(when).length > 0 ? { when } : {}),
     role: layer.role,
   };
 };
@@ -218,6 +235,8 @@ export function assertValid(values: TemplateValues, publish: boolean) {
         code: 'TOO_SHORT',
         params: { min: 1 },
       });
+    } else if (!KEY_PATTERN.test(key)) {
+      fields.push({ path: `layers.${index}.key`, code: 'INVALID_FORMAT' });
     } else if (seen.has(key)) {
       fields.push({ path: `layers.${index}.key`, code: 'KEY_TAKEN' });
     }
@@ -230,15 +249,24 @@ export function assertValid(values: TemplateValues, publish: boolean) {
         });
       }
     }
-    const thickness = layer.thickness.trim();
-    if (
-      thickness !== '' &&
-      (!Number.isInteger(Number(thickness)) || Number(thickness) <= 0)
-    ) {
-      fields.push({
-        path: `layers.${index}.thickness`,
-        code: 'INVALID_VALUE',
-      });
+    if (layer.bindingKind !== 'FINISH') {
+      const path = `layers.${index}.thicknessMm`;
+      const thickness = parseThickness(layer.thickness);
+      if (layer.thickness.trim() === '' || Number.isNaN(thickness)) {
+        fields.push({ path, code: 'INVALID_TYPE' });
+      } else if (thickness < THICKNESS_MIN_MM) {
+        fields.push({
+          path,
+          code: 'TOO_SMALL',
+          params: { min: THICKNESS_MIN_MM },
+        });
+      } else if (thickness > THICKNESS_MAX_MM) {
+        fields.push({
+          path,
+          code: 'TOO_BIG',
+          params: { max: THICKNESS_MAX_MM },
+        });
+      }
     }
   });
   if (fields.length > 0) throw invalid(fields);

@@ -77,11 +77,9 @@ export function LayerTemplates() {
     const material = item.materialTypeId
       ? (materialNames.get(item.materialTypeId) ?? '')
       : '';
-    if (category && material) {
-      return t('scope', { category, materialType: material });
-    }
-    if (category || material)
+    if (category || material) {
       return t('scopeCategory', { category: category || material });
+    }
     return t('scopeAll');
   };
 
