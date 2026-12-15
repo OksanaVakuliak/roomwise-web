@@ -19,6 +19,7 @@ import {
   createLayerTemplate,
   deleteCompatibilityRule,
   deleteLayerTemplate,
+  fetchCompatibilityRule,
   fetchCompatibilityRules,
   fetchLayerTemplate,
   fetchLayerTemplates,
@@ -26,6 +27,7 @@ import {
   updateCompatibilityRule,
   updateLayerTemplate,
   useChangeLayerTemplateStatus,
+  useCompatibilityRule,
   useCompatibilityRules,
   useCreateCompatibilityRule,
   useCreateLayerTemplate,
@@ -277,6 +279,43 @@ describe('compatibility rule queries and writes', () => {
     });
 
     await expect(fetchCompatibilityRules()).resolves.toHaveLength(3);
+  });
+
+  it('fetches one rule', async () => {
+    get.mockResolvedValue({ data: rule, response: { status: 200 } });
+
+    await expect(fetchCompatibilityRule(rule.id)).resolves.toEqual(rule);
+    expect(get).toHaveBeenCalledWith(
+      '/api/v1/admin/cuts/compatibility-rules/{id}',
+      { params: { path: { id: rule.id } } },
+    );
+  });
+
+  it('loads one rule under the cuts key', async () => {
+    get.mockResolvedValue({ data: rule, response: { status: 200 } });
+    const { queryClient, wrapper } = setup();
+
+    const { result } = renderHook(() => useCompatibilityRule(rule.id), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.data).toEqual(rule));
+
+    expect(
+      queryClient.getQueryData(
+        adminKeys.area('cuts', 'rules', 'item', rule.id),
+      ),
+    ).toEqual(rule);
+  });
+
+  it('stays idle without a rule id', () => {
+    const { wrapper } = setup();
+
+    const { result } = renderHook(() => useCompatibilityRule(undefined), {
+      wrapper,
+    });
+
+    expect(result.current.fetchStatus).toBe('idle');
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('creates a rule', async () => {

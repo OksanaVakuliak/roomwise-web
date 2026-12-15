@@ -110,6 +110,16 @@ export async function fetchCompatibilityRules(): Promise<
   return items;
 }
 
+export function fetchCompatibilityRule(
+  id: string,
+): Promise<AdminCompatibilityRule> {
+  return unwrap(
+    api.GET('/api/v1/admin/cuts/compatibility-rules/{id}', {
+      params: { path: { id } },
+    }),
+  );
+}
+
 export function createCompatibilityRule(
   gate: WriteGate,
   body: CreateCompatibilityRuleBody,
@@ -193,6 +203,15 @@ export function useCompatibilityRules() {
     queryKey: adminKeys.area('cuts', 'rules', 'list'),
     queryFn: fetchCompatibilityRules,
     enabled: ready,
+  });
+}
+
+export function useCompatibilityRule(id: string | undefined) {
+  const ready = useCatalogReady();
+  return useQuery({
+    queryKey: adminKeys.area('cuts', 'rules', 'item', id),
+    queryFn: () => fetchCompatibilityRule(id as string),
+    enabled: ready && id !== undefined,
   });
 }
 
