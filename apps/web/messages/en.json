@@ -2080,6 +2080,9 @@
         "materialTypePlaceholder": "Choose a material type",
         "color": "Color",
         "size": "Size",
+        "thickness": "Thickness",
+        "thicknessUnit": "mm",
+        "thicknessHint": "Optional, from 0.1 to 200. Used in the construction cut.",
         "price": "Price",
         "unit": "Unit",
         "units": {

@@ -538,6 +538,11 @@ export function ProductEditor({ product }: ProductEditorProps) {
       setField('wastePercentOverride', event.target.value),
     [setField],
   );
+  const onThickness = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) =>
+      setField('thickness', event.target.value),
+    [setField],
+  );
   const onHeated = useCallback(
     (event: ChangeEvent<HTMLInputElement>) =>
       setField('heatedFloorCompatible', event.target.checked),
@@ -703,6 +708,17 @@ export function ProductEditor({ product }: ProductEditorProps) {
             onChange={onSize}
             errors={errorsFor('size')}
             {...localizedProps}
+          />
+          <NumberField
+            label={t('thickness')}
+            unit={t('thicknessUnit')}
+            hint={t('thicknessHint')}
+            error={form.errors.thickness}
+            min={0.1}
+            max={200}
+            step="any"
+            value={values.thickness}
+            onChange={onThickness}
           />
         </section>
         <section className={styles.section} aria-labelledby={pricingId}>

@@ -170,6 +170,50 @@ describe.each(forEachLocale)('ProductForm (%s)', (locale) => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('shows the thickness and saves a new value', async () => {
+    const product = makeAdminProduct({ thicknessMm: 14 });
+    patch.mockResolvedValue(ok(product));
+    renderEdit(product);
+    const field = await screen.findByLabelText(label(t.thickness));
+    expect(field).toHaveValue(14);
+
+    fireEvent.change(field, { target: { value: '8.5' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch.mock.calls[0]?.[1].body).toMatchObject({ thicknessMm: 8.5 });
+  });
+
+  it('clears the thickness to null', async () => {
+    const product = makeAdminProduct({ thicknessMm: 14 });
+    patch.mockResolvedValue(ok(product));
+    renderEdit(product);
+    fireEvent.change(await screen.findByLabelText(label(t.thickness)), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch.mock.calls[0]?.[1].body).toMatchObject({ thicknessMm: null });
+  });
+
+  it.each(['0.05', '201'])('rejects thickness %s', async (value) => {
+    const product = makeAdminProduct({ thicknessMm: 14 });
+    renderEdit(product);
+    fireEvent.change(await screen.findByLabelText(label(t.thickness)), {
+      target: { value },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(label(t.thickness))).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      ),
+    );
+    expect(patch).not.toHaveBeenCalled();
+  });
+
   it('creates a draft from the chosen category and material type', async () => {
     mockApi();
     post.mockResolvedValue(ok(makeAdminProduct({ id: adminUuid(777) })));

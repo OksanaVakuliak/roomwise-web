@@ -30,6 +30,7 @@ export type ProductValues = {
   priceCents: number | null;
   unit: ProductUnit;
   wastePercentOverride: string;
+  thickness: string;
   heatedFloorCompatible: boolean;
   images: ImageValue[];
   attributes: AttributeValue[];
@@ -53,6 +54,7 @@ export type ProductSource = Pick<
   | 'priceCents'
   | 'unit'
   | 'wastePercentOverride'
+  | 'thicknessMm'
   | 'heatedFloorCompatible'
   | 'images'
   | 'attributes'
@@ -83,6 +85,7 @@ export const emptyValues: ProductValues = {
   priceCents: null,
   unit: 'SQM',
   wastePercentOverride: '',
+  thickness: '',
   heatedFloorCompatible: false,
   images: [],
   attributes: [],
@@ -113,6 +116,7 @@ export const toValues = (product: ProductSource): ProductValues => ({
     product.wastePercentOverride === null
       ? ''
       : String(product.wastePercentOverride),
+  thickness: product.thicknessMm === null ? '' : String(product.thicknessMm),
   heatedFloorCompatible: product.heatedFloorCompatible,
   images: product.images.map((image) => ({
     localId: image.id,
@@ -163,6 +167,14 @@ const parseWaste = (raw: string): number | null => {
   return trimmed === '' ? null : Number(trimmed.replace(',', '.'));
 };
 
+const THICKNESS_MIN_MM = 0.1;
+const THICKNESS_MAX_MM = 200;
+
+const parseThickness = (raw: string): number | null => {
+  const trimmed = raw.trim();
+  return trimmed === '' ? null : Number(trimmed.replace(',', '.'));
+};
+
 const missing = (value: LocalizedValue, path: string): FieldFailure[] =>
   (['en', 'uk'] as const)
     .filter((language) => value[language].trim() === '')
@@ -178,6 +190,20 @@ function wasteFailure(raw: string): FieldFailure | null {
   if (Number.isNaN(waste)) return { path, code: 'INVALID_TYPE' };
   if (waste < 0) return { path, code: 'TOO_SMALL', params: { min: 0 } };
   if (waste > 100) return { path, code: 'TOO_BIG', params: { max: 100 } };
+  return null;
+}
+
+function thicknessFailure(raw: string): FieldFailure | null {
+  const thickness = parseThickness(raw);
+  if (thickness === null) return null;
+  const path = 'thickness';
+  if (Number.isNaN(thickness)) return { path, code: 'INVALID_TYPE' };
+  if (thickness < THICKNESS_MIN_MM) {
+    return { path, code: 'TOO_SMALL', params: { min: THICKNESS_MIN_MM } };
+  }
+  if (thickness > THICKNESS_MAX_MM) {
+    return { path, code: 'TOO_BIG', params: { max: THICKNESS_MAX_MM } };
+  }
   return null;
 }
 
@@ -234,6 +260,8 @@ export function collectFailures(
   }
   const waste = wasteFailure(values.wastePercentOverride);
   if (waste) failures.push(waste);
+  const thickness = thicknessFailure(values.thickness);
+  if (thickness) failures.push(thickness);
   if (hasSurface)
     failures.push(...surfaceFailures(values, publish, colorValid));
   if (publish) failures.push(...translationFailures(values));
@@ -284,6 +312,7 @@ export function toBody(
     confirmZeroPrice,
     unit: values.unit,
     wastePercentOverride: parseWaste(values.wastePercentOverride),
+    thicknessMm: parseThickness(values.thickness),
     heatedFloorCompatible: values.heatedFloorCompatible,
     images: values.images.map((image) => ({
       imageId: image.imageId,

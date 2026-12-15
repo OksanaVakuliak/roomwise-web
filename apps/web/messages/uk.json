@@ -2080,6 +2080,9 @@
         "materialTypePlaceholder": "Оберіть тип матеріалу",
         "color": "Колір",
         "size": "Розмір",
+        "thickness": "Товщина",
+        "thicknessUnit": "мм",
+        "thicknessHint": "Необов’язково, від 0,1 до 200. Використовується в розрізі.",
         "price": "Ціна",
         "unit": "Одиниця",
         "units": {
