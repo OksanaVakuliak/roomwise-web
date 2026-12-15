@@ -37,6 +37,7 @@ import {
   type AdminError,
   adminErrorMessage,
   toAdminError,
+  withFieldPaths,
 } from '@/lib/admin-api/errors';
 import { useOptions } from '@/lib/admin-api/options';
 import { type Choice, ChoiceGroup } from './ChoiceGroup';
@@ -55,17 +56,17 @@ import {
   type Surface,
   toCreateBody,
   toPatchBody,
+  toValuePath,
   toValues,
 } from './rule-values';
 
 const LIST_HREF = '/admin/cuts/compatibility-rules';
 const RENDERED = new Set([
   'key',
-  'requires.max',
-  'message.en.title',
-  'message.uk.title',
-  'message.en.text',
-  'message.uk.text',
+  'max',
+  ...(['title', 'text', 'suggestion', 'tagOk', 'tagBad'] as const).flatMap(
+    (field) => [`${field}.en`, `${field}.uk`],
+  ),
 ]);
 
 type CompatibilityRuleEditorProps = { rule?: AdminCompatibilityRule };
@@ -148,7 +149,7 @@ export function CompatibilityRuleEditor({
   );
 
   const onSave = useCallback(() => {
-    void submit(persist).then((ok) => {
+    void submit(withFieldPaths(persist, toValuePath)).then((ok) => {
       if (!ok) return;
       notify();
       if (!id) router.push(LIST_HREF);
@@ -311,9 +312,11 @@ export function CompatibilityRuleEditor({
     en: tFields('languages.en'),
     uk: tFields('languages.uk'),
   };
-  const textErrors = (field: 'title' | 'text') => ({
-    en: form.errors[`message.en.${field}`],
-    uk: form.errors[`message.uk.${field}`],
+  const textErrors = (
+    field: 'title' | 'text' | 'suggestion' | 'tagOk' | 'tagBad',
+  ) => ({
+    en: form.errors[`${field}.en`],
+    uk: form.errors[`${field}.uk`],
   });
 
   const keyTaken = takenKey !== null && values.key.trim() === takenKey;
@@ -506,7 +509,7 @@ export function CompatibilityRuleEditor({
                 min={0}
                 step="any"
                 value={values.max}
-                error={form.errors['requires.max']}
+                error={form.errors.max}
                 onChange={onMax}
               />
             ) : (
@@ -548,6 +551,7 @@ export function CompatibilityRuleEditor({
             value={values.suggestion}
             languageLabels={languageLabels}
             requiredForPublishLabel={tFields('requiredForPublish')}
+            errors={textErrors('suggestion')}
             multiline
             onChange={onSuggestion}
           />
@@ -557,6 +561,7 @@ export function CompatibilityRuleEditor({
             value={values.tagOk}
             languageLabels={languageLabels}
             requiredForPublishLabel={tFields('requiredForPublish')}
+            errors={textErrors('tagOk')}
             onChange={onTagOk}
           />
           <LocalizedField
@@ -565,6 +570,7 @@ export function CompatibilityRuleEditor({
             value={values.tagBad}
             languageLabels={languageLabels}
             requiredForPublishLabel={tFields('requiredForPublish')}
+            errors={textErrors('tagBad')}
             onChange={onTagBad}
           />
         </section>

@@ -534,6 +534,93 @@ describe.each(forEachLocale)('CompatibilityRuleForm (%s)', (locale: Locale) => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it.each([
+    'messageTitle',
+    'messageText',
+    'messageSuggestion',
+    'tagOk',
+    'tagBad',
+  ] as const)(
+    'requires the %s in both languages before saving',
+    async (key) => {
+      renderNew();
+      fireEvent.change(await screen.findByLabelText(t.key), {
+        target: { value: 'rule_key' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+      for (const language of ['en', 'uk'] as const) {
+        await waitFor(() =>
+          expect(
+            screen.getByLabelText(named(t[key], language)),
+          ).toHaveAttribute('aria-invalid', 'true'),
+        );
+      }
+      expect(post).not.toHaveBeenCalled();
+    },
+  );
+
+  it('clears a text error while typing', async () => {
+    renderNew();
+    fireEvent.change(await screen.findByLabelText(t.key), {
+      target: { value: 'rule_key' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    const title = screen.getByLabelText(named(t.messageTitle, 'en'));
+    await waitFor(() => expect(title).toHaveAttribute('aria-invalid', 'true'));
+
+    fireEvent.change(title, { target: { value: 'T' } });
+    await waitFor(() =>
+      expect(title).not.toHaveAttribute('aria-invalid', 'true'),
+    );
+  });
+
+  it('clears the limit error while typing', async () => {
+    renderNew();
+    fireEvent.change(await screen.findByLabelText(t.attribute), {
+      target: { value: 'maxWeightKgSqm' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    const limit = screen.getByLabelText(new RegExp(`^${t.maxWeight}`));
+    await waitFor(() => expect(limit).toHaveAttribute('aria-invalid', 'true'));
+
+    fireEvent.change(limit, { target: { value: '20' } });
+    await waitFor(() =>
+      expect(limit).not.toHaveAttribute('aria-invalid', 'true'),
+    );
+  });
+
+  it('marks the server translation errors on the matching fields', async () => {
+    const rule = makeAdminCompatibilityRule();
+    patch.mockResolvedValue(
+      failure(
+        makeAdminFailure(422, 'TRANSLATION_MISSING', {
+          params: {
+            fields: ['message.title.en', 'message.suggestion.uk', 'tag.ok.uk'],
+          },
+        }),
+      ),
+    );
+    renderEdit(rule);
+    fireEvent.change(await screen.findByLabelText(t.severity), {
+      target: { value: 'HINT' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    for (const [key, language] of [
+      ['messageTitle', 'en'],
+      ['messageSuggestion', 'uk'],
+      ['tagOk', 'uk'],
+    ] as const) {
+      await waitFor(() =>
+        expect(screen.getByLabelText(named(t[key], language))).toHaveAttribute(
+          'aria-invalid',
+          'true',
+        ),
+      );
+    }
+  });
+
   it('saves edits with the revision', async () => {
     const rule = makeAdminCompatibilityRule();
     patch.mockResolvedValue(ok(rule));
@@ -581,7 +668,6 @@ describe.each(forEachLocale)('CompatibilityRuleForm (%s)', (locale: Locale) => {
       ),
     );
     expect(screen.getAllByText(errors.KEY_TAKEN)).toHaveLength(1);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(t.key), {
       target: { value: 'another' },

@@ -164,6 +164,18 @@ export const toPatchBody = (
 type FieldFailure = { path: string; code: string; params?: unknown };
 
 const LANGUAGES = ['en', 'uk'] as const;
+const TRANSLATED = ['title', 'text', 'suggestion', 'tagOk', 'tagBad'] as const;
+
+export function toValuePath(path: string) {
+  if (path === 'requires.max') return 'max';
+  const message = /^message\.(en|uk)\.(title|text|suggestion)$/.exec(path);
+  if (message) return `${message[2]}.${message[1]}`;
+  const field = /^message\.(title|text|suggestion)\.(en|uk)$/.exec(path);
+  if (field) return `${field[1]}.${field[2]}`;
+  const tag = /^tag\.(ok|bad)\.(en|uk)$/.exec(path);
+  if (tag) return `${tag[1] === 'ok' ? 'tagOk' : 'tagBad'}.${tag[2]}`;
+  return path;
+}
 
 export function assertValid(values: RuleValues) {
   const fields: FieldFailure[] = [];
@@ -173,15 +185,15 @@ export function assertValid(values: RuleValues) {
   if (isNumeric(values.attribute)) {
     const max = values.max.trim().replace(',', '.');
     if (max === '' || !Number.isFinite(Number(max)) || Number(max) <= 0) {
-      fields.push({ path: 'requires.max', code: 'INVALID_VALUE' });
+      fields.push({ path: 'max', code: 'INVALID_VALUE' });
     }
   }
   if (values.enabled) {
-    for (const language of LANGUAGES) {
-      for (const field of ['title', 'text'] as const) {
+    for (const field of TRANSLATED) {
+      for (const language of LANGUAGES) {
         if (values[field][language].trim() === '') {
           fields.push({
-            path: `message.${language}.${field}`,
+            path: `${field}.${language}`,
             code: 'TOO_SHORT',
             params: { min: 1 },
           });
