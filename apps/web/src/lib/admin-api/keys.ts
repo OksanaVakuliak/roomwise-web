@@ -3,6 +3,7 @@ export type AdminArea =
   | 'catalog'
   | 'styles'
   | 'engineering'
+  | 'cuts'
   | 'options'
   | 'pricing'
   | 'leads'
