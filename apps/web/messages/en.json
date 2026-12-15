@@ -2728,9 +2728,9 @@
       "NONE": "Not linked"
     },
     "existing": {
-      "ROUGH": "Rough renovation",
+      "ROUGH": "Rough",
       "PRE_FINISH": "Pre-finish",
-      "LIVED_IN": "Lived-in room"
+      "LIVED_IN": "Lived-in (renovated)"
     },
     "roles": {
       "LAYER": "Layer",
@@ -2763,7 +2763,7 @@
         "notFoundTitle": "Template not found",
         "notFoundText": "It may have been deleted already.",
         "deletedElsewhereTitle": "Template was deleted elsewhere",
-        "deletedElsewhereText": "Saving will fail. You can copy the data and create the template again.",
+        "deletedElsewhereText": "It was deleted in another session. You can keep your edits, but saving will fail.",
         "lastChanged": "Last changed {time} by {user}",
         "lastChangedAnon": "Last changed {time}",
         "loadingOptions": "Loading",
