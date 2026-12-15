@@ -741,6 +741,8 @@
     "UNKNOWN_COEFFICIENT": "Formula uses an unknown coefficient",
     "FORMULA_INVALID": "The formula contains errors",
     "OPTION_CODE_PROTECTED": "This built-in option cannot be changed this way",
+    "TEMPLATE_TARGET_TAKEN": "A published template already exists for this surface, category and material type",
+    "TEMPLATE_PUBLISHED": "A published template cannot be deleted. Unpublish it first",
     "unknown": "Something went wrong",
     "network": "Cannot reach the server"
   },
@@ -1906,6 +1908,9 @@
     "engineering": "Engineering",
     "package": "Base package",
     "engineeringOptions": "Engineering options",
+    "cuts": "Cuts",
+    "layerTemplates": "Layer templates",
+    "compatibilityRules": "Compatibility rules",
     "options": "Extra options",
     "pricing": "Pricing",
     "rules": "Rules",
@@ -2689,6 +2694,135 @@
       "retry": "Retry",
       "close": "Close",
       "truncated": "Showing {shown} of {total}. Refine the search to find the rest."
+    }
+  },
+  "AdminCuts": {
+    "surfaces": {
+      "FLOOR": "Floor",
+      "WALLS": "Walls",
+      "CEILING": "Ceiling"
+    },
+    "hatches": {
+      "wood": "wood",
+      "glue": "adhesive",
+      "cable": "cable",
+      "screed": "screed",
+      "concrete": "concrete",
+      "plaster": "plaster",
+      "putty": "putty",
+      "paint": "paint",
+      "tile": "tile",
+      "gypsum": "drywall",
+      "insulation": "insulation",
+      "pipe": "pipe",
+      "air": "air gap",
+      "membrane": "membrane",
+      "brick": "brick"
+    },
+    "bindings": {
+      "FINISH": "Finish from product",
+      "ACCESSORY": "Accessory material",
+      "PREP": "Surface preparation",
+      "BASE": "Base component",
+      "OPTION": "Engineering option",
+      "NONE": "Not linked"
+    },
+    "existing": {
+      "ROUGH": "Rough renovation",
+      "PRE_FINISH": "Pre-finish",
+      "LIVED_IN": "Lived-in room"
+    },
+    "roles": {
+      "LAYER": "Layer",
+      "INSERT": "Insert"
+    },
+    "templates": {
+      "list": {
+        "title": "Layer templates",
+        "new": "New template",
+        "filterSurface": "Surface",
+        "allSurfaces": "All surfaces",
+        "loading": "Loading the templates",
+        "loadFailed": "Could not load the templates",
+        "retry": "Retry",
+        "emptyTitle": "No templates yet",
+        "emptyText": "Create the first layer template for a cut.",
+        "layersCount": "{count, plural, one {# layer} other {# layers}}",
+        "scopeAll": "Whole surface",
+        "scope": "{category} / {materialType}",
+        "scopeCategory": "{category}"
+      },
+      "form": {
+        "title": "Layer template",
+        "newTitle": "New layer template",
+        "editTitle": "Template: {name}",
+        "back": "Back to the list",
+        "loading": "Loading the template",
+        "loadFailed": "Could not load the template",
+        "retry": "Retry",
+        "notFoundTitle": "Template not found",
+        "notFoundText": "It may have been deleted already.",
+        "deletedElsewhereTitle": "Template was deleted elsewhere",
+        "deletedElsewhereText": "Saving will fail. You can copy the data and create the template again.",
+        "lastChanged": "Last changed {time} by {user}",
+        "lastChangedAnon": "Last changed {time}",
+        "loadingOptions": "Loading",
+        "sections": {
+          "details": "Details",
+          "layers": "Layers"
+        },
+        "name": "Name",
+        "surface": "Surface",
+        "category": "Category",
+        "categoryPlaceholder": "Any category",
+        "materialType": "Material type",
+        "materialTypePlaceholder": "Any type",
+        "scopeLocked": "Surface, category and material type cannot be changed after creation.",
+        "layersNote": "The top layer is the one closest to the room. The order sets the cut from top to bottom.",
+        "layersEmpty": "No layers yet. Add the first one.",
+        "addLayer": "Add layer",
+        "layerGroup": "Layer {n}",
+        "layerKey": "Key",
+        "layerKeyHint": "Unique within the template, Latin letters",
+        "layerName": "Layer name",
+        "hatch": "Hatch",
+        "thickness": "Thickness",
+        "thicknessUnit": "mm",
+        "role": "Kind",
+        "binding": "Linked to the estimate",
+        "coefficient": "Coefficient",
+        "coefficientPlaceholder": "Choose a coefficient",
+        "rule": "Rule",
+        "rulePlaceholder": "Choose a rule",
+        "rulePrepPlaceholder": "No rule",
+        "option": "Option",
+        "optionPlaceholder": "Choose an option",
+        "existingFrom": "Shown as existing",
+        "existingFromHint": "Renovation stages at which this layer is already in the room",
+        "heatedFloorOnly": "Only with heated floor",
+        "remove": "Remove layer {name}",
+        "unnamedLayer": "unnamed",
+        "drag": "Drag layer {name}",
+        "moveUp": "Move layer {name} up",
+        "moveDown": "Move layer {name} down",
+        "pickedUp": "Picked up layer {name}, position {position} of {total}.",
+        "movedOver": "Layer {name} is at position {position} of {total}.",
+        "dropped": "Dropped layer {name}, position {position} of {total}.",
+        "cancelled": "Moving layer {name} cancelled.",
+        "instructions": "Press space to pick up a layer, arrow keys to move it, space to drop, escape to cancel.",
+        "delete": {
+          "title": "Delete the template?",
+          "description": "The template will be gone for good. A published template has to be unpublished first.",
+          "confirm": "Delete",
+          "cancel": "Cancel",
+          "close": "Close"
+        }
+      }
+    },
+    "compatibility": {
+      "list": {
+        "title": "Compatibility rules"
+      }
     }
   },
   "AdminEngineering": {

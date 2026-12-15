@@ -741,6 +741,8 @@
     "UNKNOWN_COEFFICIENT": "У формулі невідомий коефіцієнт",
     "FORMULA_INVALID": "У формулі є помилки",
     "OPTION_CODE_PROTECTED": "Цю вбудовану опцію не можна змінити таким чином",
+    "TEMPLATE_TARGET_TAKEN": "Для цієї поверхні, категорії та типу матеріалу вже є опублікований шаблон",
+    "TEMPLATE_PUBLISHED": "Опублікований шаблон не можна видалити. Спершу зніміть його з публікації",
     "unknown": "Щось пішло не так",
     "network": "Немає зв'язку із сервером"
   },
@@ -1906,6 +1908,9 @@
     "engineering": "Інженерія",
     "package": "Базовий пакет",
     "engineeringOptions": "Інженерні опції",
+    "cuts": "Розрізи",
+    "layerTemplates": "Шаблони шарів",
+    "compatibilityRules": "Правила сумісності",
     "options": "Додаткові опції",
     "pricing": "Ціноутворення",
     "rules": "Правила",
@@ -2689,6 +2694,135 @@
       "retry": "Повторити",
       "close": "Закрити",
       "truncated": "Показано {shown} з {total}. Уточніть пошук, щоб знайти решту."
+    }
+  },
+  "AdminCuts": {
+    "surfaces": {
+      "FLOOR": "Підлога",
+      "WALLS": "Стіни",
+      "CEILING": "Стеля"
+    },
+    "hatches": {
+      "wood": "дерево",
+      "glue": "клей",
+      "cable": "кабель",
+      "screed": "стяжка",
+      "concrete": "бетон",
+      "plaster": "штукатурка",
+      "putty": "шпаклівка",
+      "paint": "фарба",
+      "tile": "плитка",
+      "gypsum": "гіпсокартон",
+      "insulation": "утеплювач",
+      "pipe": "труба",
+      "air": "повітря",
+      "membrane": "мембрана",
+      "brick": "цегла"
+    },
+    "bindings": {
+      "FINISH": "Покриття з товару",
+      "ACCESSORY": "Супутній матеріал",
+      "PREP": "Підготовка поверхні",
+      "BASE": "Базова складова",
+      "OPTION": "Інженерна опція",
+      "NONE": "Без прив’язки"
+    },
+    "existing": {
+      "ROUGH": "Чорновий ремонт",
+      "PRE_FINISH": "Під чистове оздоблення",
+      "LIVED_IN": "Житлове приміщення"
+    },
+    "roles": {
+      "LAYER": "Шар",
+      "INSERT": "Вставка"
+    },
+    "templates": {
+      "list": {
+        "title": "Шаблони шарів",
+        "new": "Новий шаблон",
+        "filterSurface": "Поверхня",
+        "allSurfaces": "Усі поверхні",
+        "loading": "Завантаження шаблонів",
+        "loadFailed": "Не вдалося завантажити шаблони",
+        "retry": "Повторити",
+        "emptyTitle": "Шаблонів ще немає",
+        "emptyText": "Створіть перший шаблон шарів для розрізу.",
+        "layersCount": "{count, plural, one {# шар} few {# шари} many {# шарів} other {# шару}}",
+        "scopeAll": "Для всієї поверхні",
+        "scope": "{category} / {materialType}",
+        "scopeCategory": "{category}"
+      },
+      "form": {
+        "title": "Шаблон шарів",
+        "newTitle": "Новий шаблон шарів",
+        "editTitle": "Шаблон: {name}",
+        "back": "До списку",
+        "loading": "Завантаження шаблону",
+        "loadFailed": "Не вдалося завантажити шаблон",
+        "retry": "Повторити",
+        "notFoundTitle": "Шаблон не знайдено",
+        "notFoundText": "Можливо, його вже видалили.",
+        "deletedElsewhereTitle": "Шаблон видалено деінде",
+        "deletedElsewhereText": "Збереження створить помилку. Можна скопіювати дані й створити шаблон наново.",
+        "lastChanged": "Востаннє змінено {time}, {user}",
+        "lastChangedAnon": "Востаннє змінено {time}",
+        "loadingOptions": "Завантаження",
+        "sections": {
+          "details": "Загальне",
+          "layers": "Шари"
+        },
+        "name": "Назва",
+        "surface": "Поверхня",
+        "category": "Категорія",
+        "categoryPlaceholder": "Будь-яка категорія",
+        "materialType": "Тип матеріалу",
+        "materialTypePlaceholder": "Будь-який тип",
+        "scopeLocked": "Поверхню, категорію й тип матеріалу не можна змінити після створення.",
+        "layersNote": "Верхній шар — найближчий до кімнати. Порядок визначає розріз зверху вниз.",
+        "layersEmpty": "Шарів ще немає. Додайте перший.",
+        "addLayer": "Додати шар",
+        "layerGroup": "Шар {n}",
+        "layerKey": "Ключ",
+        "layerKeyHint": "Унікальний у межах шаблону, латиницею",
+        "layerName": "Назва шару",
+        "hatch": "Штрихування",
+        "thickness": "Товщина",
+        "thicknessUnit": "мм",
+        "role": "Тип",
+        "binding": "Прив’язка до розрахунку",
+        "coefficient": "Коефіцієнт",
+        "coefficientPlaceholder": "Оберіть коефіцієнт",
+        "rule": "Правило",
+        "rulePlaceholder": "Оберіть правило",
+        "rulePrepPlaceholder": "Без правила",
+        "option": "Опція",
+        "optionPlaceholder": "Оберіть опцію",
+        "existingFrom": "Видно як наявне",
+        "existingFromHint": "Етапи ремонту, на яких цей шар уже є в приміщенні",
+        "heatedFloorOnly": "Лише з теплою підлогою",
+        "remove": "Видалити шар {name}",
+        "unnamedLayer": "без назви",
+        "drag": "Перетягнути шар {name}",
+        "moveUp": "Перемістити шар {name} вище",
+        "moveDown": "Перемістити шар {name} нижче",
+        "pickedUp": "Шар {name} піднято, позиція {position} з {total}.",
+        "movedOver": "Шар {name} на позиції {position} з {total}.",
+        "dropped": "Шар {name} опущено, позиція {position} з {total}.",
+        "cancelled": "Переміщення шару {name} скасовано.",
+        "instructions": "Натисніть пробіл, щоб підняти шар, стрілками перемістіть, пробіл — опустити, Esc — скасувати.",
+        "delete": {
+          "title": "Видалити шаблон?",
+          "description": "Шаблон зникне назавжди. Опублікований шаблон спершу треба зняти з публікації.",
+          "confirm": "Видалити",
+          "cancel": "Скасувати",
+          "close": "Закрити"
+        }
+      }
+    },
+    "compatibility": {
+      "list": {
+        "title": "Правила сумісності"
+      }
     }
   },
   "AdminEngineering": {
