@@ -13,6 +13,7 @@ import {
   optionQuantityId,
   quantityBounds,
 } from '../option-quantity';
+import { PieceRooms } from '../PieceRooms/PieceRooms';
 import styles from './OptionList.module.css';
 
 type OptionKind = 'ENGINEERING' | 'ADDITIONAL';
@@ -94,6 +95,7 @@ function OptionItem({ kind, pricing, option }: OptionItemProps) {
           error={error}
         />
       ) : null}
+      {on && piece ? <PieceRooms option={option} /> : null}
     </li>
   );
 }

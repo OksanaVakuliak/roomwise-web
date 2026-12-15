@@ -312,18 +312,17 @@ export const useDraft = create<DraftState>()(
       toggleRoomOption: (optionId, clientId) =>
         set((state) => {
           const { [optionId]: current, ...others } = state.options;
-          const ids = current?.roomClientIds ?? [];
+          const { roomClientIds: ids = [], ...rest } = current ?? {};
           const next = ids.includes(clientId)
             ? ids.filter((id) => id !== clientId)
             : [...ids, clientId];
           return {
             options:
-              next.length === 0
-                ? others
-                : {
-                    ...others,
-                    [optionId]: { ...current, roomClientIds: next },
-                  },
+              next.length > 0
+                ? { ...others, [optionId]: { ...rest, roomClientIds: next } }
+                : rest.quantity !== undefined
+                  ? { ...others, [optionId]: rest }
+                  : others,
             revision: state.revision + 1,
           };
         }),

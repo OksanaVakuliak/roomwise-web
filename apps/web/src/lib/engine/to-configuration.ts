@@ -128,11 +128,19 @@ function optionsOf(
     if (!chosen || option.id === heatedFloorOption?.id) {
       continue;
     }
+    const roomClientIds = (chosen.roomClientIds ?? []).filter((id) => {
+      const roomTypeCode = roomTypes.get(id);
+      return (
+        roomTypeCode !== undefined &&
+        isOptionAllowedForRoom(option, roomTypeCode)
+      );
+    });
     switch (option.unit) {
       case 'PIECE':
         result.push({
           optionId: option.id,
           quantity: chosen.quantity ?? option.minQuantity ?? 1,
+          ...(roomClientIds.length > 0 && { roomClientIds }),
         });
         break;
       case 'PROJECT':
@@ -140,13 +148,6 @@ function optionsOf(
         break;
       case 'ROOM':
       case 'ROOM_SQM': {
-        const roomClientIds = (chosen.roomClientIds ?? []).filter((id) => {
-          const roomTypeCode = roomTypes.get(id);
-          return (
-            roomTypeCode !== undefined &&
-            isOptionAllowedForRoom(option, roomTypeCode)
-          );
-        });
         if (roomClientIds.length > 0) {
           result.push({ optionId: option.id, roomClientIds });
         }

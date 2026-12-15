@@ -439,6 +439,32 @@ describe('toConfiguration options', () => {
     ]);
   });
 
+  it('sends the chosen rooms of a piece option next to its quantity', () => {
+    expect(
+      optionsOf({ 'opt-ac': { quantity: 2, roomClientIds: ['a', 'b'] } }),
+    ).toEqual([{ optionId: 'opt-ac', quantity: 2, roomClientIds: ['a', 'b'] }]);
+  });
+
+  it('keeps a piece option project-wide when no room survives', () => {
+    expect(
+      optionsOf({ 'opt-ac': { quantity: 2, roomClientIds: ['gone'] } }),
+    ).toEqual([{ optionId: 'opt-ac', quantity: 2 }]);
+  });
+
+  it('drops rooms whose type a piece option does not allow', () => {
+    const bathroom = makeDraftRoom({
+      clientId: 'bath',
+      roomTypeCode: 'BATHROOM',
+    });
+    const draft = makeInteriorDraft({
+      rooms: [...rooms, bathroom],
+      options: { 'opt-ac': { quantity: 1, roomClientIds: ['a', 'bath'] } },
+    });
+    expect(toConfiguration(draft, pricing, preview)?.options).toEqual([
+      { optionId: 'opt-ac', quantity: 1, roomClientIds: ['a'] },
+    ]);
+  });
+
   it('sends a piece option without quantity at its minimum', () => {
     expect(optionsOf({ 'opt-ac': {} })).toEqual([
       { optionId: 'opt-ac', quantity: 1 },
