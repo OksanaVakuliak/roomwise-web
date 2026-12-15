@@ -1,0 +1,265 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { type ChangeEvent, useCallback } from 'react';
+import {
+  Checkbox,
+  Hatch,
+  IconButton,
+  LocalizedField,
+  type LocalizedValue,
+  NumberField,
+  Select,
+  TextField,
+} from '@/components/ui';
+import styles from './LayerTemplateForm.module.css';
+import {
+  BINDING_KINDS,
+  type BindingKind,
+  EXISTING_FROM,
+  type ExistingFrom,
+  HATCHES,
+  type Hatch as HatchName,
+  hasTarget,
+  type LayerRole,
+  type LayerValue,
+  ROLES,
+} from './layer-values';
+
+export type TargetOption = { value: string; label: string };
+
+export type TargetOptions = {
+  coefficients: TargetOption[];
+  baseRules: TargetOption[];
+  rules: TargetOption[];
+  options: TargetOption[];
+  loading: boolean;
+};
+
+type LayerRowProps = {
+  layer: LayerValue;
+  index: number;
+  resetKey: number;
+  errors: Record<string, string>;
+  targets: TargetOptions;
+  onChange: (uid: string, patch: Partial<LayerValue>) => void;
+  onRemove: (uid: string) => void;
+};
+
+export function LayerRow({
+  layer,
+  index,
+  resetKey,
+  errors,
+  targets,
+  onChange,
+  onRemove,
+}: LayerRowProps) {
+  const t = useTranslations('AdminCuts.templates.form');
+  const cuts = useTranslations('AdminCuts');
+  const tFields = useTranslations('Admin.fields');
+  const locale = useLocale() as 'en' | 'uk';
+  const { uid, bindingKind } = layer;
+  const path = `layers.${index}`;
+  const displayName = layer.name[locale] || t('unnamedLayer');
+
+  const onKey = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) =>
+      onChange(uid, { key: event.target.value }),
+    [onChange, uid],
+  );
+  const onName = useCallback(
+    (name: LocalizedValue) => onChange(uid, { name }),
+    [onChange, uid],
+  );
+  const onHatch = useCallback(
+    (event: ChangeEvent<HTMLSelectElement>) =>
+      onChange(uid, { hatch: event.target.value as HatchName }),
+    [onChange, uid],
+  );
+  const onThickness = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) =>
+      onChange(uid, { thickness: event.target.value }),
+    [onChange, uid],
+  );
+  const onRole = useCallback(
+    (event: ChangeEvent<HTMLSelectElement>) =>
+      onChange(uid, { role: event.target.value as LayerRole }),
+    [onChange, uid],
+  );
+  const onKind = useCallback(
+    (event: ChangeEvent<HTMLSelectElement>) =>
+      onChange(uid, {
+        bindingKind: event.target.value as BindingKind,
+        targetId: '',
+      }),
+    [onChange, uid],
+  );
+  const onTarget = useCallback(
+    (event: ChangeEvent<HTMLSelectElement>) =>
+      onChange(uid, { targetId: event.target.value }),
+    [onChange, uid],
+  );
+  const onHeated = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) =>
+      onChange(uid, { heatedFloorOnly: event.target.checked }),
+    [onChange, uid],
+  );
+  const onExisting = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const stage = event.target.value as ExistingFrom;
+      const next = event.target.checked
+        ? [...layer.existingFrom, stage]
+        : layer.existingFrom.filter((item) => item !== stage);
+      onChange(uid, { existingFrom: next });
+    },
+    [onChange, uid, layer.existingFrom],
+  );
+  const handleRemove = useCallback(() => onRemove(uid), [onRemove, uid]);
+
+  const targetSelect = () => {
+    if (!hasTarget(bindingKind)) return null;
+    const config = {
+      ACCESSORY: {
+        label: t('coefficient'),
+        placeholder: t('coefficientPlaceholder'),
+        items: targets.coefficients,
+      },
+      BASE: {
+        label: t('rule'),
+        placeholder: t('rulePlaceholder'),
+        items: targets.baseRules,
+      },
+      PREP: {
+        label: t('rule'),
+        placeholder: t('rulePrepPlaceholder'),
+        items: targets.rules,
+      },
+      OPTION: {
+        label: t('option'),
+        placeholder: t('optionPlaceholder'),
+        items: targets.options,
+      },
+    }[bindingKind as 'ACCESSORY' | 'BASE' | 'PREP' | 'OPTION'];
+    return (
+      <Select
+        label={config.label}
+        placeholder={config.placeholder}
+        value={layer.targetId}
+        error={errors[`${path}.targetId`]}
+        loading={targets.loading}
+        loadingLabel={t('loadingOptions')}
+        onChange={onTarget}
+      >
+        {config.items.map((item) => (
+          <option key={item.value} value={item.value}>
+            {item.label}
+          </option>
+        ))}
+      </Select>
+    );
+  };
+
+  return (
+    <div
+      className={styles.layer}
+      role="group"
+      aria-label={t('layerGroup', { n: index + 1 })}
+    >
+      <div className={styles.layerHead}>
+        <span className={styles.layerTitle}>{displayName}</span>
+        <IconButton
+          icon="trash"
+          label={t('remove', { name: displayName })}
+          onClick={handleRemove}
+        />
+      </div>
+      <div className={styles.fields}>
+        <TextField
+          label={t('layerKey')}
+          hint={t('layerKeyHint')}
+          value={layer.key}
+          error={errors[`${path}.key`]}
+          autoComplete="off"
+          onChange={onKey}
+        />
+        <Select label={t('role')} value={layer.role} onChange={onRole}>
+          {ROLES.map((role) => (
+            <option key={role} value={role}>
+              {cuts(`roles.${role}`)}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <LocalizedField
+        key={`${uid}-${resetKey}`}
+        label={t('layerName')}
+        value={layer.name}
+        languageLabels={{
+          en: tFields('languages.en'),
+          uk: tFields('languages.uk'),
+        }}
+        requiredForPublishLabel={tFields('requiredForPublish')}
+        requiredForPublish
+        errors={{
+          en: errors[`${path}.name.en`],
+          uk: errors[`${path}.name.uk`],
+        }}
+        onChange={onName}
+      />
+      <div className={styles.fields}>
+        <div className={styles.hatch}>
+          <span className={styles.swatch}>
+            <Hatch material={layer.hatch} />
+          </span>
+          <div className={styles.hatchSelect}>
+            <Select label={t('hatch')} value={layer.hatch} onChange={onHatch}>
+              {HATCHES.map((hatch) => (
+                <option key={hatch} value={hatch}>
+                  {cuts(`hatches.${hatch}`)}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+        <NumberField
+          label={t('thickness')}
+          unit={t('thicknessUnit')}
+          min={1}
+          step={1}
+          value={layer.thickness}
+          error={errors[`${path}.thickness`]}
+          onChange={onThickness}
+        />
+      </div>
+      <div className={styles.fields}>
+        <Select label={t('binding')} value={bindingKind} onChange={onKind}>
+          {BINDING_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {cuts(`bindings.${kind}`)}
+            </option>
+          ))}
+        </Select>
+        {targetSelect()}
+      </div>
+      <fieldset className={styles.existing}>
+        <legend className={styles.legend}>{t('existingFrom')}</legend>
+        <p className={styles.hint}>{t('existingFromHint')}</p>
+        {EXISTING_FROM.map((stage) => (
+          <Checkbox
+            key={stage}
+            label={cuts(`existing.${stage}`)}
+            value={stage}
+            checked={layer.existingFrom.includes(stage)}
+            onChange={onExisting}
+          />
+        ))}
+      </fieldset>
+      <Checkbox
+        label={t('heatedFloorOnly')}
+        checked={layer.heatedFloorOnly}
+        onChange={onHeated}
+      />
+    </div>
+  );
+}

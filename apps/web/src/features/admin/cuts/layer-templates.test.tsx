@@ -160,14 +160,12 @@ describe.each(forEachLocale)('LayerTemplates (%s)', (locale: Locale) => {
       target: { value: 'WALLS' },
     });
 
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('link', { name: floor.name[lang] }),
-      ).not.toBeInTheDocument(),
-    );
     expect(
-      screen.getByRole('link', { name: walls.name[lang] }),
+      await screen.findByRole('link', { name: walls.name[lang] }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: floor.name[lang] }),
+    ).not.toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(listUrl, {
       params: { query: { surface: 'WALLS' } },
     });
@@ -269,11 +267,7 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
   it('creates a template with a layer', async () => {
     post.mockResolvedValue(ok(makeAdminLayerTemplate()));
     const { router } = renderNew();
-    await screen.findByRole('option', {
-      name: makeAdminCategories().items.find(
-        (item) => item.id === adminIds.categories.wallFinish,
-      )?.name[lang],
-    });
+    await screen.findByLabelText(t.category);
 
     fireEvent.change(screen.getByLabelText(names(t.name)), {
       target: { value: 'Walls' },
@@ -283,6 +277,11 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     });
     fireEvent.change(screen.getByLabelText(t.surface), {
       target: { value: 'WALLS' },
+    });
+    await screen.findByRole('option', {
+      name: makeAdminCategories().items.find(
+        (item) => item.id === adminIds.categories.wallFinish,
+      )?.name[lang],
     });
     fireEvent.change(screen.getByLabelText(t.category), {
       target: { value: adminIds.categories.wallFinish },
@@ -298,6 +297,10 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     fireEvent.change(scope.getByLabelText(t.binding), {
       target: { value: 'ACCESSORY' },
     });
+    await within(await scope.findByLabelText(t.coefficient)).findByRole(
+      'option',
+      { name: coefficients[0].name[lang] },
+    );
     fireEvent.change(scope.getByLabelText(t.coefficient), {
       target: { value: coefficients[0].key },
     });
@@ -330,8 +333,8 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
 
   it('offers only matching categories for the chosen surface', async () => {
     renderNew();
-    const category = screen.getByLabelText(t.category);
-    await screen.findByRole('option', {
+    const category = await screen.findByLabelText(t.category);
+    await within(category).findByRole('option', {
       name: makeAdminCategories().items.find(
         (item) => item.id === adminIds.categories.flooring,
       )?.name[lang],
@@ -364,11 +367,13 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
 
     const shown = () =>
       dependents.filter((label) => scope.queryByLabelText(label) !== null);
+    const expectShown = (expected: string[]) =>
+      waitFor(() => expect(shown()).toEqual(expected));
 
     expect(shown()).toEqual([]);
 
     fireEvent.change(binding, { target: { value: 'ACCESSORY' } });
-    expect(shown()).toEqual([t.coefficient]);
+    await expectShown([t.coefficient]);
     const coefficient = scope.getByLabelText(t.coefficient);
     for (const item of coefficients) {
       expect(
@@ -379,7 +384,7 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     }
 
     fireEvent.change(binding, { target: { value: 'BASE' } });
-    expect(shown()).toEqual([t.rule]);
+    await expectShown([t.rule]);
     const baseSelect = scope.getByLabelText(t.rule);
     expect(
       await within(baseSelect).findByRole('option', {
@@ -395,7 +400,7 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     );
 
     fireEvent.change(binding, { target: { value: 'PREP' } });
-    expect(shown()).toEqual([t.rule]);
+    await expectShown([t.rule]);
     const prepSelect = scope.getByLabelText(t.rule);
     expect(
       within(prepSelect).getByRole('option', { name: t.rulePrepPlaceholder }),
@@ -405,7 +410,7 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     );
 
     fireEvent.change(binding, { target: { value: 'OPTION' } });
-    expect(shown()).toEqual([t.option]);
+    await expectShown([t.option]);
     const optionSelect = scope.getByLabelText(t.option);
     for (const item of engineering) {
       expect(
@@ -419,7 +424,7 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     ).not.toBeInTheDocument();
 
     fireEvent.change(binding, { target: { value: 'FINISH' } });
-    expect(shown()).toEqual([]);
+    await expectShown([]);
   });
 
   it('requires the dependent value before saving', async () => {
@@ -434,9 +439,11 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     });
     fireEvent.click(screen.getByRole('button', { name: saveName }));
 
-    expect(await within(row(1)).findByLabelText(t.option)).toHaveAttribute(
-      'aria-invalid',
-      'true',
+    await waitFor(() =>
+      expect(within(row(1)).getByLabelText(t.option)).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      ),
     );
     expect(post).not.toHaveBeenCalled();
   });

@@ -76,7 +76,7 @@ describe.each(forEachLocale)('AdminShell (%s)', (locale) => {
     await screen.findByRole('heading', { name: 'content' });
 
     const links = within(sidebar()).getAllByRole('link');
-    expect(links).toHaveLength(15);
+    expect(links).toHaveLength(17);
     const current = links.filter(
       (link) => link.getAttribute('aria-current') === 'page',
     );
@@ -119,7 +119,7 @@ describe.each(forEachLocale)('AdminShell (%s)', (locale) => {
     fireEvent.click(menu as HTMLElement);
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getAllByRole('link')).toHaveLength(15);
+    expect(within(dialog).getAllByRole('link')).toHaveLength(17);
     expect(await axe(document.body)).toHaveNoViolations();
   });
 
