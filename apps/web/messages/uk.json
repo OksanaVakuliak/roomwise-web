@@ -2764,6 +2764,7 @@
         "emptyTitle": "Шаблонів ще немає",
         "emptyText": "Створіть перший шаблон шарів для розрізу.",
         "layersCount": "{count, plural, one {# шар} few {# шари} many {# шарів} other {# шару}}",
+        "unnamed": "без назви",
         "scopeAll": "Для всієї поверхні",
         "scopeCategory": "{category}"
       },
@@ -2824,6 +2825,10 @@
         },
         "remove": "Видалити шар {name}",
         "unnamedLayer": "без назви",
+        "unnamed": "без назви",
+        "whenOption": "Лише з опцією",
+        "whenOptionNone": "Без умови",
+        "missingChoice": "{value} (немає в списку)",
         "drag": "Перетягнути шар {name}",
         "moveUp": "Перемістити шар {name} вище",
         "moveDown": "Перемістити шар {name} нижче",

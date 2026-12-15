@@ -214,6 +214,43 @@ describe.each(forEachLocale)('ProductForm (%s)', (locale) => {
     expect(patch).not.toHaveBeenCalled();
   });
 
+  it('rejects a thickness with more than one decimal place', async () => {
+    const product = makeAdminProduct({ thicknessMm: 14 });
+    renderEdit(product);
+    const field = await screen.findByLabelText(label(t.thickness));
+    fireEvent.change(field, { target: { value: '8.55' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'));
+    expect(patch).not.toHaveBeenCalled();
+
+    fireEvent.change(field, { target: { value: '8.5' } });
+    await waitFor(() =>
+      expect(field).not.toHaveAttribute('aria-invalid', 'true'),
+    );
+  });
+
+  it('marks the thickness field on a server error', async () => {
+    const product = makeAdminProduct({ thicknessMm: 14 });
+    patch.mockResolvedValue(
+      failure(
+        makeAdminFailure(400, 'VALIDATION_FAILED', {
+          fields: [{ path: 'thicknessMm', code: 'INVALID_VALUE' }],
+        }),
+      ),
+    );
+    renderEdit(product);
+    const field = await screen.findByLabelText(label(t.thickness));
+    fireEvent.change(field, { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() => expect(field).toHaveAttribute('aria-invalid', 'true'));
+    fireEvent.change(field, { target: { value: '9.5' } });
+    await waitFor(() =>
+      expect(field).not.toHaveAttribute('aria-invalid', 'true'),
+    );
+  });
+
   it('creates a draft from the chosen category and material type', async () => {
     mockApi();
     post.mockResolvedValue(ok(makeAdminProduct({ id: adminUuid(777) })));

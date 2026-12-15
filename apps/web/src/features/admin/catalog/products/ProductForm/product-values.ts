@@ -169,6 +169,11 @@ const parseWaste = (raw: string): number | null => {
 
 const THICKNESS_MIN_MM = 0.1;
 const THICKNESS_MAX_MM = 200;
+const THICKNESS_SCALE = 10;
+const THICKNESS_EPSILON = 1e-9;
+
+export const toValuePath = (path: string) =>
+  path === 'thicknessMm' ? 'thickness' : path;
 
 const parseThickness = (raw: string): number | null => {
   const trimmed = raw.trim();
@@ -203,6 +208,10 @@ function thicknessFailure(raw: string): FieldFailure | null {
   }
   if (thickness > THICKNESS_MAX_MM) {
     return { path, code: 'TOO_BIG', params: { max: THICKNESS_MAX_MM } };
+  }
+  const scaled = thickness * THICKNESS_SCALE;
+  if (Math.abs(scaled - Math.round(scaled)) >= THICKNESS_EPSILON) {
+    return { path, code: 'NOT_MULTIPLE_OF' };
   }
   return null;
 }

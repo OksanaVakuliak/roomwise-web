@@ -2764,6 +2764,7 @@
         "emptyTitle": "No templates yet",
         "emptyText": "Create the first layer template for a cut.",
         "layersCount": "{count, plural, one {# layer} other {# layers}}",
+        "unnamed": "untitled",
         "scopeAll": "Whole surface",
         "scopeCategory": "{category}"
       },
@@ -2824,6 +2825,10 @@
         },
         "remove": "Remove layer {name}",
         "unnamedLayer": "unnamed",
+        "unnamed": "untitled",
+        "whenOption": "Only with option",
+        "whenOptionNone": "No condition",
+        "missingChoice": "{value} (not in the list)",
         "drag": "Drag layer {name}",
         "moveUp": "Move layer {name} up",
         "moveDown": "Move layer {name} down",
