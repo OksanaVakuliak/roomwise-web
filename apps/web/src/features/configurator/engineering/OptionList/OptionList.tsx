@@ -95,7 +95,9 @@ function OptionItem({ kind, pricing, option }: OptionItemProps) {
           error={error}
         />
       ) : null}
-      {on && piece ? <PieceRooms option={option} /> : null}
+      {on && piece && kind === 'ENGINEERING' ? (
+        <PieceRooms option={option} />
+      ) : null}
     </li>
   );
 }
