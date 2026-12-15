@@ -154,6 +154,17 @@ describe('removeRoom', () => {
     });
   });
 
+  it('keeps a piece option apartment-wide when its last room goes', () => {
+    const next = removeRoom(
+      makeEmptyDraft({
+        rooms: [makeDraftRoom({ clientId: 'a' })],
+        options: { piece: { quantity: 3, roomClientIds: ['a'] } },
+      }),
+      'a',
+    );
+    expect(next.options).toEqual({ piece: { quantity: 3 } });
+  });
+
   it('does not mutate the source draft', () => {
     removeRoom(draft, 'a');
     expect(draft.rooms).toHaveLength(2);

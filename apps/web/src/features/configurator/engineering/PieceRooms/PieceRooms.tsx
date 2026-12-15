@@ -9,6 +9,7 @@ import type { DraftRoom } from '@/lib/draft/schema';
 import { isOptionAllowedForRoom } from '@/lib/engine/room-options';
 import { useDraft } from '@/stores/draft';
 import type { ApartmentOption } from '../apartment-options';
+import { quantityBounds } from '../option-quantity';
 import styles from './PieceRooms.module.css';
 
 export type PieceRoomsProps = {
@@ -17,18 +18,19 @@ export type PieceRoomsProps = {
 
 type RoomRowProps = {
   optionId: string;
+  minQuantity: number;
   room: DraftRoom;
   name: string;
 };
 
-function RoomRow({ optionId, room, name }: RoomRowProps) {
+function RoomRow({ optionId, minQuantity, room, name }: RoomRowProps) {
   const toggle = useDraft((state) => state.toggleRoomOption);
   const checked = useDraft((state) =>
     (state.options[optionId]?.roomClientIds ?? []).includes(room.clientId),
   );
   const change = useCallback(
-    () => toggle(optionId, room.clientId),
-    [optionId, room.clientId, toggle],
+    () => toggle(optionId, room.clientId, minQuantity),
+    [optionId, minQuantity, room.clientId, toggle],
   );
 
   return (
@@ -63,6 +65,7 @@ export function PieceRooms({ option }: PieceRoomsProps) {
           <RoomRow
             key={room.clientId}
             optionId={option.id}
+            minQuantity={quantityBounds(option).min}
             room={room}
             name={roomDisplayName(
               rooms,
