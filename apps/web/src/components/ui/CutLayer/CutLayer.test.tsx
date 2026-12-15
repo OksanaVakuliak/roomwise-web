@@ -33,6 +33,15 @@ describe('CutLayer', () => {
     expect(item).toHaveTextContent('$31.80');
   });
 
+  it('announces the context before the name', () => {
+    render(layer({ role: 'insert', context: 'in the Plaster layer:' }));
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('in the Plaster layer:');
+    expect(item.textContent?.indexOf('in the Plaster layer:')).toBeLessThan(
+      item.textContent?.indexOf('Glue, 2 mm') ?? -1,
+    );
+  });
+
   it('renders the hatch for its material', () => {
     const { container } = render(layer({ material: 'wood' }));
     expect(container.querySelector('svg[data-material="wood"]')).not.toBeNull();

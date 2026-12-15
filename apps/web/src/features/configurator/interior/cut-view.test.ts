@@ -96,6 +96,41 @@ describe('toCutConstructions', () => {
     expect(view?.layers.some((layer) => layer.role === 'insert')).toBe(true);
   });
 
+  it('names the preceding layer as the host of an insert', () => {
+    const [view] = toCutConstructions(
+      constructionsOf(makeCuts('heatedLaminate')),
+      options,
+      'FLOOR',
+    );
+    const layers = view?.layers ?? [];
+    const inserts = layers.filter((layer) => layer.role === 'insert');
+    expect(inserts.length).toBeGreaterThan(0);
+    layers.forEach((layer, index) => {
+      if (layer.role === 'layer') {
+        expect(layer.host).toBeNull();
+        return;
+      }
+      const host = layers
+        .slice(0, index)
+        .reverse()
+        .find((candidate) => candidate.role === 'layer');
+      expect(layer.host).toBe(host?.name ?? null);
+    });
+  });
+
+  it('leaves the host empty for an insert without a preceding layer', () => {
+    const source = floorOf(makeCuts('heatedLaminate'));
+    const insert = source?.layers.find((layer) => layer.role === 'INSERT');
+    if (!source || !insert) {
+      throw new Error('Fixture lacks a floor insert');
+    }
+    const [view] = toCutConstructions(
+      [{ ...source, layers: [insert] }],
+      options,
+    );
+    expect(view?.layers[0]?.host).toBeNull();
+  });
+
   it('keeps one construction per area share', () => {
     const views = toCutConstructions(
       constructionsOf(makeCuts('shares')),

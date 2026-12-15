@@ -188,6 +188,35 @@ describe('ConstructionCut', () => {
     expect(first).not.toHaveTextContent(en.Cut.priceIncluded);
   });
 
+  it('announces an insert with the layer it sits in', () => {
+    mapFloor((construction) => {
+      const [host] = construction.layers;
+      if (!host) {
+        throw new Error('Fixture lacks a floor layer');
+      }
+      return [
+        {
+          ...construction,
+          layers: [
+            host,
+            {
+              ...host,
+              key: 'cable',
+              role: 'INSERT',
+              name: { en: 'Cable in a chase', uk: 'Кабель у штробі' },
+            },
+          ],
+        },
+      ];
+    });
+    renderCut({ locale: 'en' });
+    const [host, insert] = within(
+      screen.getByRole('list', { name: en.Cut.layersLabel }),
+    ).getAllByRole('listitem');
+    expect(host).not.toHaveTextContent(/layer:/);
+    expect(insert?.textContent).toMatch(/layer:\s*Cable in a chase/);
+  });
+
   it('hides floor categories with nothing chosen when another one is chosen', () => {
     mapFloor((construction) => [
       construction,

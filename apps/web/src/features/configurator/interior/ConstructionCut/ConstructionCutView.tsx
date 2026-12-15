@@ -148,6 +148,11 @@ export function ConstructionCutView({
                     material={layer.material}
                     thickness={layer.thickness}
                     name={nameText(layer)}
+                    context={
+                      layer.host === null
+                        ? undefined
+                        : t('insertIn', { host: layer.host })
+                    }
                     note={noteText(layer)}
                     price={priceText(layer)}
                     remarkId={

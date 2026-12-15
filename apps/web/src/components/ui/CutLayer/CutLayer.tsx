@@ -17,6 +17,7 @@ export type CutLayerProps = {
   material: HatchMaterial;
   thickness: number;
   name: ReactNode;
+  context?: ReactNode;
   note: ReactNode;
   price: ReactNode;
   revision?: { number: number; label: string };
@@ -35,6 +36,7 @@ export function CutLayer({
   material,
   thickness,
   name,
+  context,
   note,
   price,
   revision,
@@ -61,6 +63,7 @@ export function CutLayer({
       </div>
       <i className={styles.leader} aria-hidden="true" />
       <div className={styles.label}>
+        {context ? <VisuallyHidden>{context} </VisuallyHidden> : null}
         <b>{name}</b>
         <span>{note}</span>
         <VisuallyHidden>{kindLabel}</VisuallyHidden>
