@@ -673,6 +673,20 @@ describe('useDraft one finish per surface', () => {
       expect(useDraft.getState().options).toEqual({});
     });
 
+    it('keeps a piece option on with its quantity when its last room is cleared', () => {
+      const id = useDraft.getState().addRoom() as string;
+      useDraft.setState({ options: { 'opt-ac': {} } });
+
+      useDraft.getState().toggleRoomOption('opt-ac', id, 1);
+      expect(useDraft.getState().options['opt-ac']).toEqual({
+        quantity: 1,
+        roomClientIds: [id],
+      });
+
+      useDraft.getState().toggleRoomOption('opt-ac', id, 1);
+      expect(useDraft.getState().options['opt-ac']).toEqual({ quantity: 1 });
+    });
+
     it('leaves other options untouched', () => {
       const id = useDraft.getState().addRoom() as string;
       useDraft.setState({ options: { 'opt-ac': { quantity: 2 } } });
@@ -865,6 +879,22 @@ describe('useDraft one finish per surface', () => {
         );
 
       expect(useDraft.getState().options).toEqual({});
+    });
+
+    it('keeps a piece option apartment-wide when its only room is no longer allowed', () => {
+      const id = roomWithAc('BEDROOM');
+      useDraft.getState().setOptionQuantity(acId, 2);
+
+      useDraft
+        .getState()
+        .updateRoom(
+          id,
+          { roomTypeCode: 'BATHROOM' },
+          undefined,
+          pricingOptions,
+        );
+
+      expect(useDraft.getState().options[acId]).toEqual({ quantity: 2 });
     });
 
     it('keeps the room when the new type is allowed', () => {

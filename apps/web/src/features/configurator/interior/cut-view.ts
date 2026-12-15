@@ -23,6 +23,7 @@ export type CutLayerView = {
   thicknessMm: number | null;
   thicknessKnown: boolean;
   name: string;
+  host: string | null;
   price: string | null;
   revision: number | null;
 };
@@ -68,6 +69,7 @@ export function layerHeight(thicknessMm: number | null): number {
 function toLayerView(
   layer: Layer,
   index: number,
+  host: string | null,
   { locale, formatPrice }: CutViewOptions,
 ): CutLayerView {
   return {
@@ -81,9 +83,27 @@ function toLayerView(
     thicknessMm: layer.thicknessMm,
     thicknessKnown: layer.thicknessMm !== null,
     name: layer.name[locale],
+    host: layer.role === 'INSERT' ? host : null,
     price: layer.amountCents === null ? null : formatPrice(layer),
     revision: layer.revision,
   };
+}
+
+function toLayerViews(
+  layers: Layer[],
+  options: CutViewOptions,
+): CutLayerView[] {
+  return layers.map((layer, index) => {
+    const host = layers
+      .slice(index + 1)
+      .find((candidate) => candidate.role !== 'INSERT');
+    return toLayerView(
+      layer,
+      index,
+      host ? host.name[options.locale] : null,
+      options,
+    );
+  });
 }
 
 export function toCutConstructions(
@@ -103,9 +123,7 @@ export function toCutConstructions(
       areaShare: construction.areaShare,
       totalThicknessMm: construction.totalThicknessMm,
       thicknessKnown: construction.thicknessKnown,
-      layers: construction.layers.map((layer, index) =>
-        toLayerView(layer, index, options),
-      ),
+      layers: toLayerViews(construction.layers, options),
       remarks: construction.remarks,
       hints: construction.hints,
     }));

@@ -1037,6 +1037,8 @@
     "priceIncluded": "in base",
     "priceUnknown": "not priced",
     "revisionLabel": "Revision {number}",
+    "insertIn": "in the “{host}” layer:",
+    "insertNote": "insert in the layer below",
     "loading": "Loading the section",
     "empty": "Choose a floor covering in the specification to see the layers.",
     "status": {
@@ -1451,6 +1453,10 @@
       "ROOM": "{price} per room",
       "ROOM_SQM": "{price} per m²"
     }
+  },
+  "PieceRooms": {
+    "title": "Where installed",
+    "roomFallback": "Room"
   },
   "OptionList": {
     "priced": "{description} · {cost}",

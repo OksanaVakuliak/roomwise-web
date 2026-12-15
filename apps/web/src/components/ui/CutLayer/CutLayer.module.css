@@ -161,3 +161,14 @@
     white-space: normal;
   }
 }
+
+.insert .block {
+  border-bottom-width: 0;
+}
+
+.insert .block > svg {
+  inset: var(--space-4) var(--space-8);
+  width: calc(100% - 2 * var(--space-8));
+  height: calc(100% - 2 * var(--space-4));
+  outline: var(--stroke-1-2) dashed var(--line);
+}

@@ -17,6 +17,7 @@ import {
   createRoom,
   removeRoom as removeDraftRoom,
   renameRoom as renameDraftRoom,
+  withRoomClientIds,
 } from '@/lib/draft/rooms';
 import {
   createDefaultDraft,
@@ -68,9 +69,12 @@ function dropDisallowedRoomOptions(
       result[id] = chosen;
       continue;
     }
-    const left = ids.filter((item) => item !== clientId);
-    if (left.length > 0) {
-      result[id] = { ...chosen, roomClientIds: left };
+    const next = withRoomClientIds(
+      chosen,
+      ids.filter((item) => item !== clientId),
+    );
+    if (next) {
+      result[id] = next;
     }
   }
   return result;
@@ -105,7 +109,11 @@ type DraftState = DraftV1 & {
     pricingOptions?: readonly PricingData['options'][number][],
   ) => void;
   setHeatedFloor: (clientId: string, on: boolean) => void;
-  toggleRoomOption: (optionId: string, clientId: string) => void;
+  toggleRoomOption: (
+    optionId: string,
+    clientId: string,
+    quantity?: number,
+  ) => void;
   toggleOption: (optionId: string, on: boolean, quantity?: number) => void;
   setOptionQuantity: (optionId: string, quantity: number) => void;
   renameRoom: (clientId: string, name: string) => void;
@@ -309,21 +317,22 @@ export const useDraft = create<DraftState>()(
           heatedFloorReset: on ? false : state.heatedFloorReset,
           revision: state.revision + 1,
         })),
-      toggleRoomOption: (optionId, clientId) =>
+      toggleRoomOption: (optionId, clientId, quantity) =>
         set((state) => {
           const { [optionId]: current, ...others } = state.options;
-          const ids = current?.roomClientIds ?? [];
-          const next = ids.includes(clientId)
-            ? ids.filter((id) => id !== clientId)
-            : [...ids, clientId];
+          const chosen =
+            current?.quantity === undefined && quantity !== undefined
+              ? { ...current, quantity }
+              : { ...current };
+          const ids = chosen.roomClientIds ?? [];
+          const next = withRoomClientIds(
+            chosen,
+            ids.includes(clientId)
+              ? ids.filter((id) => id !== clientId)
+              : [...ids, clientId],
+          );
           return {
-            options:
-              next.length === 0
-                ? others
-                : {
-                    ...others,
-                    [optionId]: { ...current, roomClientIds: next },
-                  },
+            options: next ? { ...others, [optionId]: next } : others,
             revision: state.revision + 1,
           };
         }),

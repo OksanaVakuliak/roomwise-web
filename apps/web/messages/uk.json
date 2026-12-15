@@ -1037,6 +1037,8 @@
     "priceIncluded": "у базі",
     "priceUnknown": "без ціни",
     "revisionLabel": "Примітка {number}",
+    "insertIn": "у шарі «{host}»:",
+    "insertNote": "вставка в шар нижче",
     "loading": "Розріз завантажується",
     "empty": "Оберіть покриття підлоги в специфікації, і тут з'являться шари.",
     "status": {
@@ -1451,6 +1453,10 @@
       "ROOM": "{price} за приміщення",
       "ROOM_SQM": "{price} за м²"
     }
+  },
+  "PieceRooms": {
+    "title": "Де стоять",
+    "roomFallback": "Кімната"
   },
   "OptionList": {
     "priced": "{description} · {cost}",
