@@ -209,7 +209,10 @@ export function ConstructionCutView({
   }
 
   function noteText(layer: CutLayerView) {
-    const status = t(`statusNote.${layer.statusKey}`);
+    const status =
+      layer.host !== null && layer.statusKey === 'new'
+        ? t('insertNote')
+        : t(`statusNote.${layer.statusKey}`);
     return layer.thicknessMm === null
       ? `${t('thicknessUnknown')} · ${status}`
       : status;

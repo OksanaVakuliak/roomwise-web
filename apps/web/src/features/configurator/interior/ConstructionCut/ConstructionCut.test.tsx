@@ -198,23 +198,25 @@ describe('ConstructionCut', () => {
         {
           ...construction,
           layers: [
-            host,
             {
               ...host,
               key: 'cable',
               role: 'INSERT',
               name: { en: 'Cable in a chase', uk: 'Кабель у штробі' },
             },
+            host,
           ],
         },
       ];
     });
     renderCut({ locale: 'en' });
-    const [host, insert] = within(
+    const [insert, host] = within(
       screen.getByRole('list', { name: en.Cut.layersLabel }),
     ).getAllByRole('listitem');
     expect(host).not.toHaveTextContent(/layer:/);
     expect(insert?.textContent).toMatch(/layer:\s*Cable in a chase/);
+    expect(insert).toHaveTextContent(en.Cut.insertNote);
+    expect(insert).not.toHaveTextContent(en.Cut.statusNote.new);
   });
 
   it('hides floor categories with nothing chosen when another one is chosen', () => {

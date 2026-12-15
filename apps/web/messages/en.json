@@ -1038,6 +1038,7 @@
     "priceUnknown": "not priced",
     "revisionLabel": "Revision {number}",
     "insertIn": "in the “{host}” layer:",
+    "insertNote": "insert in the layer below",
     "loading": "Loading the section",
     "empty": "Choose a floor covering in the specification to see the layers.",
     "status": {

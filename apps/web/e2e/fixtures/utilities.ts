@@ -84,7 +84,7 @@ export function makePricingWithUtilities(): PricingData {
         return {
           ...template,
           layers: [
-            ...template.layers,
+            ...template.layers.slice(0, -1),
             insert(
               'wiring',
               insertNames.wiring,
@@ -92,6 +92,7 @@ export function makePricingWithUtilities(): PricingData {
               utilityIds.wiring,
               20,
             ),
+            ...template.layers.slice(-1),
           ],
         };
       }
@@ -99,7 +100,7 @@ export function makePricingWithUtilities(): PricingData {
         return {
           ...template,
           layers: [
-            ...template.layers,
+            ...template.layers.slice(0, -1),
             insert('duct', insertNames.duct, 'air', utilityIds.ventilation, 30),
             insert(
               'embeds',
@@ -108,6 +109,7 @@ export function makePricingWithUtilities(): PricingData {
               utilityIds.embeds,
               15,
             ),
+            ...template.layers.slice(-1),
           ],
         };
       }

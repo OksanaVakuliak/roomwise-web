@@ -93,12 +93,16 @@ function toLayerViews(
   layers: Layer[],
   options: CutViewOptions,
 ): CutLayerView[] {
-  let host: string | null = null;
   return layers.map((layer, index) => {
-    if (layer.role !== 'INSERT') {
-      host = layer.name[options.locale];
-    }
-    return toLayerView(layer, index, host, options);
+    const host = layers
+      .slice(index + 1)
+      .find((candidate) => candidate.role !== 'INSERT');
+    return toLayerView(
+      layer,
+      index,
+      host ? host.name[options.locale] : null,
+      options,
+    );
   });
 }
 

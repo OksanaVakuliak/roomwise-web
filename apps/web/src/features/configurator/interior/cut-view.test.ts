@@ -96,7 +96,7 @@ describe('toCutConstructions', () => {
     expect(view?.layers.some((layer) => layer.role === 'insert')).toBe(true);
   });
 
-  it('names the preceding layer as the host of an insert', () => {
+  it('names the following layer as the host of an insert', () => {
     const [view] = toCutConstructions(
       constructionsOf(makeCuts('heatedLaminate')),
       options,
@@ -111,14 +111,13 @@ describe('toCutConstructions', () => {
         return;
       }
       const host = layers
-        .slice(0, index)
-        .reverse()
+        .slice(index + 1)
         .find((candidate) => candidate.role === 'layer');
       expect(layer.host).toBe(host?.name ?? null);
     });
   });
 
-  it('leaves the host empty for an insert without a preceding layer', () => {
+  it('leaves the host empty for an insert without a following layer', () => {
     const source = floorOf(makeCuts('heatedLaminate'));
     const insert = source?.layers.find((layer) => layer.role === 'INSERT');
     if (!source || !insert) {
