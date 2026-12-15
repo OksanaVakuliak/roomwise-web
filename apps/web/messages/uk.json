@@ -2739,6 +2739,19 @@
       "LAYER": "Шар",
       "INSERT": "Вставка"
     },
+    "severities": {
+      "PROBLEM": "Проблема",
+      "HINT": "Підказка"
+    },
+    "roomTypes": {
+      "LIVING_ROOM": "Вітальня",
+      "BEDROOM": "Спальня",
+      "KITCHEN": "Кухня",
+      "KITCHEN_LIVING": "Кухня-вітальня",
+      "BATHROOM": "Санвузол",
+      "HALLWAY": "Передпокій",
+      "STORAGE": "Комора"
+    },
     "templates": {
       "list": {
         "title": "Шаблони шарів",
@@ -2824,7 +2837,92 @@
     },
     "compatibility": {
       "list": {
-        "title": "Правила сумісності"
+        "title": "Правила сумісності",
+        "new": "Нове правило",
+        "loading": "Завантаження правил",
+        "loadFailed": "Не вдалося завантажити правила",
+        "retry": "Повторити",
+        "emptyTitle": "Правил ще немає",
+        "emptyText": "Створіть перше правило сумісності для розрізу.",
+        "disabled": "Вимкнено",
+        "toggle": "Правило {name} увімкнено",
+        "reorderFailed": "Не вдалося зберегти порядок",
+        "toggleFailed": "Не вдалося змінити стан правила",
+        "drag": "Перетягнути правило {name}",
+        "moveUp": "Перемістити правило {name} вище",
+        "moveDown": "Перемістити правило {name} нижче",
+        "pickedUp": "Правило {name} піднято, позиція {position} з {total}.",
+        "movedOver": "Правило {name} на позиції {position} з {total}.",
+        "dropped": "Правило {name} опущено, позиція {position} з {total}.",
+        "cancelled": "Переміщення правила {name} скасовано.",
+        "instructions": "Натисніть пробіл, щоб підняти правило, стрілками перемістіть, пробіл — опустити, Esc — скасувати."
+      },
+      "form": {
+        "title": "Правило сумісності",
+        "newTitle": "Нове правило сумісності",
+        "editTitle": "Правило: {name}",
+        "unnamed": "без назви",
+        "back": "До списку",
+        "loading": "Завантаження правила",
+        "loadFailed": "Не вдалося завантажити правило",
+        "retry": "Повторити",
+        "notFoundTitle": "Правило не знайдено",
+        "notFoundText": "Можливо, його вже видалили.",
+        "deletedElsewhereTitle": "Правило видалено деінде",
+        "deletedElsewhereText": "Його видалили в іншій сесії. Правки лишаються, але зберегти їх не вийде.",
+        "lastChanged": "Востаннє змінено {time}, {user}",
+        "lastChangedAnon": "Востаннє змінено {time}",
+        "loadingOptions": "Завантаження",
+        "sections": {
+          "details": "Загальне",
+          "condition": "Коли діє",
+          "requires": "Що перевіряємо",
+          "texts": "Тексти"
+        },
+        "key": "Ключ",
+        "keyHint": "Унікальний, латиницею",
+        "severity": "Тип",
+        "surface": "Поверхня",
+        "category": "Категорія",
+        "categoryPlaceholder": "Будь-яка категорія",
+        "materialType": "Тип матеріалу",
+        "materialTypePlaceholder": "Будь-який тип",
+        "conditionNote": "Правило спрацьовує, коли виконано всі задані умови. Порожня група не обмежує.",
+        "heatedFloor": "Лише з теплою підлогою",
+        "roomTypes": "Типи приміщень",
+        "options": "Інженерні опції",
+        "optionsHint": "Достатньо однієї з обраних",
+        "layerKeys": "Шар у розрізі",
+        "layerKeysHint": "Є хоча б один з обраних шарів у розрізі",
+        "surfaceLayerKeys": "Шар наявної поверхні",
+        "surfaceLayerKeysHint": "Є хоча б один з обраних шарів у наявній поверхні",
+        "noChoices": "Немає варіантів",
+        "missingChoice": "{value} (немає в списку)",
+        "attribute": "Атрибут товару",
+        "attributes": {
+          "heatedFloorCompatible": "Сумісний із теплою підлогою",
+          "moistureResistant": "Вологостійкий",
+          "maxWeightKgSqm": "Вага на квадратний метр"
+        },
+        "equals": "Має бути",
+        "equalsYes": "Так",
+        "equalsNo": "Ні",
+        "maxWeight": "Максимальна вага",
+        "maxWeightUnit": "кг/м²",
+        "messageTitle": "Заголовок",
+        "messageText": "Пояснення",
+        "messageSuggestion": "Порада",
+        "tagOk": "Мітка «підходить»",
+        "tagBad": "Мітка «не підходить»",
+        "enabled": "Правило увімкнено",
+        "enabledHint": "Вимкнене правило не потрапляє в розрахунок.",
+        "delete": {
+          "title": "Видалити правило?",
+          "description": "Правило зникне назавжди. Щоб лише призупинити його, вимкніть правило.",
+          "confirm": "Видалити",
+          "cancel": "Скасувати",
+          "close": "Закрити"
+        }
       }
     }
   },

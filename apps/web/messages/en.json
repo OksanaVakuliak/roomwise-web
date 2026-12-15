@@ -2739,6 +2739,19 @@
       "LAYER": "Layer",
       "INSERT": "Insert"
     },
+    "severities": {
+      "PROBLEM": "Problem",
+      "HINT": "Hint"
+    },
+    "roomTypes": {
+      "LIVING_ROOM": "Living room",
+      "BEDROOM": "Bedroom",
+      "KITCHEN": "Kitchen",
+      "KITCHEN_LIVING": "Kitchen-living room",
+      "BATHROOM": "Bathroom",
+      "HALLWAY": "Hallway",
+      "STORAGE": "Storage room"
+    },
     "templates": {
       "list": {
         "title": "Layer templates",
@@ -2824,7 +2837,92 @@
     },
     "compatibility": {
       "list": {
-        "title": "Compatibility rules"
+        "title": "Compatibility rules",
+        "new": "New rule",
+        "loading": "Loading rules",
+        "loadFailed": "Could not load the rules",
+        "retry": "Retry",
+        "emptyTitle": "No rules yet",
+        "emptyText": "Create the first compatibility rule for the cut.",
+        "disabled": "Disabled",
+        "toggle": "Rule {name} enabled",
+        "reorderFailed": "Could not save the order",
+        "toggleFailed": "Could not change the rule state",
+        "drag": "Drag rule {name}",
+        "moveUp": "Move rule {name} up",
+        "moveDown": "Move rule {name} down",
+        "pickedUp": "Rule {name} picked up, position {position} of {total}.",
+        "movedOver": "Rule {name} at position {position} of {total}.",
+        "dropped": "Rule {name} dropped, position {position} of {total}.",
+        "cancelled": "Move of rule {name} cancelled.",
+        "instructions": "Press space to pick up a rule, use the arrow keys to move it, space to drop it, Escape to cancel."
+      },
+      "form": {
+        "title": "Compatibility rule",
+        "newTitle": "New compatibility rule",
+        "editTitle": "Rule: {name}",
+        "unnamed": "untitled",
+        "back": "Back to the list",
+        "loading": "Loading the rule",
+        "loadFailed": "Could not load the rule",
+        "retry": "Retry",
+        "notFoundTitle": "Rule not found",
+        "notFoundText": "It may have been deleted already.",
+        "deletedElsewhereTitle": "Rule deleted elsewhere",
+        "deletedElsewhereText": "It was deleted in another session. Your edits stay, but they cannot be saved.",
+        "lastChanged": "Last changed {time} by {user}",
+        "lastChangedAnon": "Last changed {time}",
+        "loadingOptions": "Loading",
+        "sections": {
+          "details": "General",
+          "condition": "When it applies",
+          "requires": "What is checked",
+          "texts": "Texts"
+        },
+        "key": "Key",
+        "keyHint": "Unique, in Latin letters",
+        "severity": "Type",
+        "surface": "Surface",
+        "category": "Category",
+        "categoryPlaceholder": "Any category",
+        "materialType": "Material type",
+        "materialTypePlaceholder": "Any type",
+        "conditionNote": "The rule fires when every condition you set is met. An empty group does not restrict.",
+        "heatedFloor": "Only with a heated floor",
+        "roomTypes": "Room types",
+        "options": "Engineering options",
+        "optionsHint": "One of the chosen is enough",
+        "layerKeys": "Layer in the cut",
+        "layerKeysHint": "The cut has at least one of the chosen layers",
+        "surfaceLayerKeys": "Layer of the existing surface",
+        "surfaceLayerKeysHint": "The existing surface has at least one of the chosen layers",
+        "noChoices": "No choices",
+        "missingChoice": "{value} (not in the list)",
+        "attribute": "Product attribute",
+        "attributes": {
+          "heatedFloorCompatible": "Compatible with heated floor",
+          "moistureResistant": "Moisture resistant",
+          "maxWeightKgSqm": "Weight per square meter"
+        },
+        "equals": "Must be",
+        "equalsYes": "Yes",
+        "equalsNo": "No",
+        "maxWeight": "Maximum weight",
+        "maxWeightUnit": "kg/m²",
+        "messageTitle": "Title",
+        "messageText": "Explanation",
+        "messageSuggestion": "Suggestion",
+        "tagOk": "Label when it fits",
+        "tagBad": "Label when it does not fit",
+        "enabled": "Rule enabled",
+        "enabledHint": "A disabled rule is left out of the calculation.",
+        "delete": {
+          "title": "Delete the rule?",
+          "description": "The rule will be gone for good. To only pause it, disable the rule.",
+          "confirm": "Delete",
+          "cancel": "Cancel",
+          "close": "Close"
+        }
       }
     }
   },
