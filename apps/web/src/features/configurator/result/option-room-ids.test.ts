@@ -48,10 +48,19 @@ describe('optionRoomIds', () => {
     expect(roomsOf(draft).get('opt-soundproofing')).toEqual(['kitchen', 'bed']);
   });
 
-  it('skips options that are not priced per room', () => {
+  it('lists the rooms of a piece option placed in rooms', () => {
     const draft = makeInteriorDraft({
       rooms: [bedroom],
       options: { 'opt-ac': { quantity: 1, roomClientIds: ['bed'] } },
+    });
+
+    expect(roomsOf(draft).get('opt-ac')).toEqual(['bed']);
+  });
+
+  it('skips a piece option for the whole apartment', () => {
+    const draft = makeInteriorDraft({
+      rooms: [bedroom],
+      options: { 'opt-ac': { quantity: 1 } },
     });
 
     expect(roomsOf(draft).has('opt-ac')).toBe(false);
