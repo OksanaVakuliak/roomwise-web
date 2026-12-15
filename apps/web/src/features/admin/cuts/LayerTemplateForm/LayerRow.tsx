@@ -34,8 +34,8 @@ export type TargetOption = { value: string; label: string };
 export type TargetOptions = {
   coefficients: TargetOption[];
   baseRules: TargetOption[];
-  rules: TargetOption[];
   options: TargetOption[];
+  conditionOptions: TargetOption[];
   loading: boolean;
 };
 
@@ -122,6 +122,11 @@ export function LayerRow({
       onChange(uid, { heatedFloor: event.target.value as HeatedFloor }),
     [onChange, uid],
   );
+  const onWhenOption = useCallback(
+    (event: ChangeEvent<HTMLSelectElement>) =>
+      onChange(uid, { whenOptionId: event.target.value }),
+    [onChange, uid],
+  );
   const onExisting = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const stage = event.target.value as ExistingFrom;
@@ -133,6 +138,19 @@ export function LayerRow({
     [onChange, uid, layer.existingFrom],
   );
   const handleRemove = useCallback(() => onRemove(uid), [onRemove, uid]);
+
+  const whenOptions =
+    layer.whenOptionId === '' ||
+    targets.loading ||
+    targets.conditionOptions.some((item) => item.value === layer.whenOptionId)
+      ? targets.conditionOptions
+      : [
+          ...targets.conditionOptions,
+          {
+            value: layer.whenOptionId,
+            label: t('missingChoice', { value: layer.whenOptionId }),
+          },
+        ];
 
   const targetSelect = () => {
     if (!hasTarget(bindingKind)) return null;
@@ -150,7 +168,7 @@ export function LayerRow({
       PREP: {
         label: t('rule'),
         placeholder: t('rulePrepPlaceholder'),
-        items: targets.rules,
+        items: targets.baseRules,
       },
       OPTION: {
         label: t('option'),
@@ -247,7 +265,7 @@ export function LayerRow({
             max={200}
             step="any"
             value={layer.thickness}
-            error={errors[`${path}.thicknessMm`]}
+            error={errors[`${path}.thickness`]}
             onChange={onThickness}
           />
         )}
@@ -283,12 +301,27 @@ export function LayerRow({
           <Select
             label={t('heatedFloor')}
             value={layer.heatedFloor}
-            error={errors[`${path}.when`] ?? errors[`${path}.when.heatedFloor`]}
+            error={errors[`${path}.heatedFloor`]}
             onChange={onHeated}
           >
             {HEATED_FLOOR.map((item) => (
               <option key={item} value={item}>
                 {t(`heatedFloorOptions.${item}`)}
+              </option>
+            ))}
+          </Select>
+          <Select
+            label={t('whenOption')}
+            placeholder={t('whenOptionNone')}
+            value={layer.whenOptionId}
+            error={errors[`${path}.whenOptionId`]}
+            loading={targets.loading}
+            loadingLabel={t('loadingOptions')}
+            onChange={onWhenOption}
+          >
+            {whenOptions.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
               </option>
             ))}
           </Select>

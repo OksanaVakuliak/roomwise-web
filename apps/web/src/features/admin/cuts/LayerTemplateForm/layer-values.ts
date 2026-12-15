@@ -217,6 +217,19 @@ export const toPatchBody = (
   revision,
 });
 
+export function toValuePath(path: string) {
+  const match = /^(layers\.\d+)\.(.+)$/.exec(path);
+  if (!match) return path;
+  const [, layer, rest] = match;
+  if (rest === 'thicknessMm') return `${layer}.thickness`;
+  if (rest.startsWith('binding.')) return `${layer}.targetId`;
+  if (rest === 'when' || rest === 'when.heatedFloor') {
+    return `${layer}.heatedFloor`;
+  }
+  if (rest === 'when.optionId') return `${layer}.whenOptionId`;
+  return path;
+}
+
 type FieldFailure = { path: string; code: string; params?: unknown };
 
 const invalid = (fields: FieldFailure[]) =>
@@ -250,7 +263,7 @@ export function assertValid(values: TemplateValues, publish: boolean) {
       }
     }
     if (layer.bindingKind !== 'FINISH') {
-      const path = `layers.${index}.thicknessMm`;
+      const path = `layers.${index}.thickness`;
       const thickness = parseThickness(layer.thickness);
       if (layer.thickness.trim() === '' || Number.isNaN(thickness)) {
         fields.push({ path, code: 'INVALID_TYPE' });

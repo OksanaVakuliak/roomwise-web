@@ -192,3 +192,43 @@ export function fieldErrorMessage(field: AdminFieldError): AdminErrorMessage {
     ? INVALID_FIELD
     : { namespace: 'Errors', key: known };
 }
+
+export function withFieldPaths<Args extends unknown[], Result>(
+  save: (...args: Args) => Promise<Result>,
+  toValuePath: (path: string) => string,
+): (...args: Args) => Promise<Result> {
+  return async (...args) => {
+    try {
+      return await save(...args);
+    } catch (failure) {
+      if (!(failure instanceof ApiRequestError)) throw failure;
+      const { code, params, fields } = failure.apiError;
+      const named = params?.fields;
+      throw new ApiRequestError(failure.status, {
+        error: {
+          code,
+          ...(params
+            ? {
+                params: Array.isArray(named)
+                  ? {
+                      ...params,
+                      fields: named.map((path) =>
+                        typeof path === 'string' ? toValuePath(path) : path,
+                      ),
+                    }
+                  : params,
+              }
+            : {}),
+          ...(fields
+            ? {
+                fields: fields.map((field) => ({
+                  ...field,
+                  path: toValuePath(field.path),
+                })),
+              }
+            : {}),
+        },
+      });
+    }
+  };
+}

@@ -138,7 +138,7 @@ export function LayerTemplates() {
                   href={`/admin/cuts/layer-templates/${item.id}`}
                   className={styles.name}
                 >
-                  {item.name[locale] || item.name.en}
+                  {item.name[locale] || item.name.en || t('unnamed')}
                 </Link>
                 <span className={styles.meta}>
                   {scopeOf(item)} ·{' '}

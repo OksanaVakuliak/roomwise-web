@@ -171,6 +171,28 @@ describe.each(forEachLocale)('LayerTemplates (%s)', (locale: Locale) => {
     });
   });
 
+  it('labels a template without a name', async () => {
+    const unnamed = makeAdminLayerTemplate({ name: { en: '', uk: '' } });
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === listUrl ? ok({ items: [unnamed] }) : ok(makeAdminMe()),
+      ),
+    );
+    renderWithProviders(
+      <AdminSessionProvider>
+        <LayerTemplates />
+      </AdminSessionProvider>,
+      { locale, url: '/admin/cuts/layer-templates' },
+    );
+
+    expect(
+      await screen.findByRole('link', { name: t.unnamed }),
+    ).toHaveAttribute(
+      'href',
+      expect.stringContaining(`/admin/cuts/layer-templates/${unnamed.id}`),
+    );
+  });
+
   it('shows an empty state and has no a11y violations', async () => {
     get.mockImplementation((path: string) =>
       Promise.resolve(path === listUrl ? ok({ items: [] }) : ok(makeAdminMe())),
@@ -205,6 +227,9 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
   const coefficients = makeAdminCoefficients().items;
   const rules = makeAdminRules().items;
   const baseRule = rules.find((rule) => rule.baseComponent);
+  const smartHome = makeAdminOptions().items.find(
+    (option) => option.id === adminIds.options.smartHome,
+  );
   const engineering = makeAdminOptions().items.filter(
     (option) => option.kind === 'ENGINEERING',
   );
@@ -262,6 +287,16 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
       within(row(4)).getByLabelText(cuts.existing.ROUGH),
     ).not.toBeChecked();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('titles a template without a name', async () => {
+    renderEdit(makeAdminLayerTemplate({ name: { en: '', uk: '' } }));
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: message(t.editTitle, { name: t.unnamed }),
+      }),
+    ).toBeInTheDocument();
   });
 
   it('creates a template with a layer', async () => {
@@ -405,7 +440,7 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     expect(
       within(prepSelect).getByRole('option', { name: t.rulePrepPlaceholder }),
     ).toBeInTheDocument();
-    expect(within(prepSelect).getAllByRole('option').length).toBeGreaterThan(
+    expect(within(prepSelect).getAllByRole('option')).toHaveLength(
       baseOptions.length + 1,
     );
 
@@ -693,6 +728,157 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     await waitFor(() =>
       expect(thicknessInput(2)).toHaveAttribute('aria-invalid', 'true'),
     );
+  });
+
+  const failWith = (fields: { path: string; code: string }[]) =>
+    patch.mockResolvedValue(
+      failure(makeAdminFailure(400, 'VALIDATION_FAILED', { fields })),
+    );
+
+  const saveChanged = async (template: ReturnType<typeof draftFloor>) => {
+    renderEdit(template);
+    await screen.findByLabelText(names(t.name));
+    fireEvent.change(within(row(1)).getByLabelText(names(t.layerName)), {
+      target: { value: 'Changed' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+  };
+
+  it.each([
+    [2, 'layers.1.binding.coefficientKey', t.coefficient],
+    [3, 'layers.2.binding.optionId', t.option],
+    [4, 'layers.3.binding.ruleId', t.rule],
+  ])(
+    'marks the dependent select of layer %i on a server binding error',
+    async (n, path, label) => {
+      failWith([{ path, code: 'UNKNOWN_BASE_RULE' }]);
+      await saveChanged(draftFloor());
+
+      await waitFor(() =>
+        expect(within(row(n)).getByLabelText(label)).toHaveAttribute(
+          'aria-invalid',
+          'true',
+        ),
+      );
+    },
+  );
+
+  it('marks the heated floor select on a server when error', async () => {
+    failWith([{ path: 'layers.2.when.heatedFloor', code: 'INVALID_VALUE' }]);
+    await saveChanged(draftFloor());
+
+    await waitFor(() =>
+      expect(within(row(3)).getByLabelText(t.heatedFloor)).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      ),
+    );
+  });
+
+  it('offers a condition on an option and saves it', async () => {
+    const template = draftFloor();
+    patch.mockResolvedValue(ok(template));
+    renderEdit(template);
+    await screen.findByLabelText(names(t.name));
+    const select = within(row(2)).getByLabelText(t.whenOption);
+    expect(
+      within(select).getByRole('option', { name: t.whenOptionNone }),
+    ).toBeInTheDocument();
+    expect(
+      await within(select).findByRole('option', {
+        name: smartHome?.name[lang],
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(select).getByRole('option', { name: engineering[0].name[lang] }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: adminIds.options.smartHome } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(patch.mock.calls[0][1].body.layers[1].when).toEqual({
+      optionId: adminIds.options.smartHome,
+    });
+  });
+
+  it('hides the option condition for the finish layer', async () => {
+    renderEdit(draftFloor());
+    await screen.findByLabelText(names(t.name));
+    expect(within(row(1)).queryByLabelText(t.whenOption)).toBeNull();
+  });
+
+  it('keeps a saved condition option the list no longer has', async () => {
+    const base = draftFloor();
+    const unknown = adminIds.options.cleaning.replace(/.$/, '9');
+    const template = {
+      ...base,
+      layers: base.layers.map((layer, index) =>
+        index === 1 ? { ...layer, when: { optionId: unknown } } : layer,
+      ),
+    };
+    renderEdit(template);
+    await screen.findByLabelText(names(t.name));
+    const select = within(row(2)).getByLabelText(t.whenOption);
+    await waitFor(() =>
+      expect(
+        within(select).getByRole('option', {
+          name: message(t.missingChoice, { value: unknown }),
+        }),
+      ).toBeInTheDocument(),
+    );
+    expect(select).toHaveValue(unknown);
+  });
+
+  it('marks the option condition on a server error', async () => {
+    failWith([{ path: 'layers.1.when.optionId', code: 'UNKNOWN_OPTION' }]);
+    await saveChanged(draftFloor());
+
+    await waitFor(() =>
+      expect(within(row(2)).getByLabelText(t.whenOption)).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      ),
+    );
+  });
+
+  it('clears the thickness error while typing', async () => {
+    const template = draftFloor();
+    renderEdit(template);
+    await screen.findByLabelText(names(t.name));
+
+    fireEvent.change(thicknessInput(2), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+    await waitFor(() =>
+      expect(thicknessInput(2)).toHaveAttribute('aria-invalid', 'true'),
+    );
+
+    fireEvent.change(thicknessInput(2), { target: { value: '5' } });
+    await waitFor(() =>
+      expect(thicknessInput(2)).not.toHaveAttribute('aria-invalid', 'true'),
+    );
+  });
+
+  it('does not move an error to the next layer when its layer is removed', async () => {
+    const base = draftFloor();
+    const template = {
+      ...base,
+      layers: base.layers.map((layer) =>
+        layer.key === 'underlay' ? { ...layer, thicknessMm: 4 } : layer,
+      ),
+    };
+    failWith([{ path: 'layers.1.thicknessMm', code: 'INVALID_TYPE' }]);
+    await saveChanged(template);
+    await waitFor(() =>
+      expect(thicknessInput(2)).toHaveAttribute('aria-invalid', 'true'),
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: message(t.remove, { name: template.layers[1].name[lang] }),
+      }),
+    );
+    expect(thicknessInput(2)).not.toHaveAttribute('aria-invalid', 'true');
   });
 
   it('allows only one target when creating', async () => {

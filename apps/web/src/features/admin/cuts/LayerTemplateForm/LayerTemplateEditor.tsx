@@ -23,6 +23,7 @@ import {
   StatusBadge,
 } from '@/components/ui';
 import {
+  type AdminFormSave,
   ConflictBanner,
   SaveBar,
   useAdminForm,
@@ -46,6 +47,7 @@ import {
   type AdminError,
   adminErrorMessage,
   toAdminError,
+  withFieldPaths,
 } from '@/lib/admin-api/errors';
 import { useOptions } from '@/lib/admin-api/options';
 import { useRules } from '@/lib/admin-api/rules';
@@ -63,12 +65,13 @@ import {
   type TemplateValues,
   toCreateBody,
   toPatchBody,
+  toValuePath,
   toValues,
 } from './layer-values';
 
 const LIST_HREF = '/admin/cuts/layer-templates';
 const LAYER_FIELD =
-  /^layers\.\d+\.(key|name\.(en|uk)|thicknessMm|targetId|existingFrom|when(\..+)?)$/;
+  /^layers\.\d+\.(key|name\.(en|uk)|thickness|targetId|existingFrom|heatedFloor|whenOptionId)$/;
 
 const isRendered = (path: string) =>
   path === 'name.en' || path === 'name.uk' || LAYER_FIELD.test(path);
@@ -103,6 +106,7 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
   const coefficients = useCoefficients();
   const rules = useRules();
   const options = useOptions('ENGINEERING');
+  const additionalOptions = useOptions('ADDITIONAL');
   const applied = useRef<Applied | null>(null);
   const counter = useRef(0);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -135,7 +139,13 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
   const { dialog, allowLeave } = useLeaveGuard(form.dirty, {
     fallbackHref: LIST_HREF,
   });
-  const { values, dirty, setField, setValues, submit } = form;
+  const { values, dirty, setField, setValues, clearError, errors } = form;
+  const { submit: submitForm } = form;
+  const submit = useCallback(
+    (save: AdminFormSave<TemplateValues>) =>
+      submitForm(withFieldPaths(save, toValuePath)),
+    [submitForm],
+  );
   const { mutateAsync: createAsync } = create;
   const { mutateAsync: updateAsync } = update;
   const { mutateAsync: statusAsync } = changeStatus;
@@ -276,13 +286,24 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
       })),
     [setValues],
   );
+  const dropLayerErrors = useCallback(
+    (from: number) => {
+      for (const path of Object.keys(errors)) {
+        const index = /^layers\.(\d+)\./.exec(path)?.[1];
+        if (index !== undefined && Number(index) >= from) clearError(path);
+      }
+    },
+    [clearError, errors],
+  );
   const onLayerRemove = useCallback(
-    (uid: string) =>
+    (uid: string) => {
+      dropLayerErrors(values.layers.findIndex((layer) => layer.uid === uid));
       setValues((current) => ({
         ...current,
         layers: current.layers.filter((layer) => layer.uid !== uid),
-      })),
-    [setValues],
+      }));
+    },
+    [setValues, dropLayerErrors, values.layers],
   );
   const onAddLayer = useCallback(() => {
     counter.current += 1;
@@ -293,8 +314,11 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
     }));
   }, [setValues]);
   const onReorder = useCallback(
-    (layers: LayerValue[]) => setField('layers', layers),
-    [setField],
+    (layers: LayerValue[]) => {
+      dropLayerErrors(0);
+      setField('layers', layers);
+    },
+    [setField, dropLayerErrors],
   );
 
   const targets = useMemo<TargetOptions>(() => {
@@ -314,9 +338,16 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
       baseRules: ruleItems
         .filter((rule) => rule.level === 'OBJECT' && rule.baseComponent)
         .map(toOption),
-      rules: ruleItems.map(toOption),
       options: (options.data ?? []).map(toOption),
-      loading: coefficients.isPending || rules.isPending || options.isPending,
+      conditionOptions: [
+        ...(options.data ?? []),
+        ...(additionalOptions.data ?? []),
+      ].map(toOption),
+      loading:
+        coefficients.isPending ||
+        rules.isPending ||
+        options.isPending ||
+        additionalOptions.isPending,
     };
   }, [
     coefficients.data,
@@ -325,6 +356,8 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
     rules.isPending,
     options.data,
     options.isPending,
+    additionalOptions.data,
+    additionalOptions.isPending,
     locale,
   ]);
 
@@ -431,7 +464,7 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
         <PageTitle>
           {template
             ? t('editTitle', {
-                name: template.name[locale] || template.name.en,
+                name: template.name[locale] || template.name.en || t('unnamed'),
               })
             : t('newTitle')}
         </PageTitle>
