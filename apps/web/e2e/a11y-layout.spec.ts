@@ -5,12 +5,15 @@ import { THEME_STORAGE_KEY } from '@/lib/theme/constants';
 import {
   adminIds,
   calculationIds,
+  type DraftV1,
   makeDraftRoom,
   makeFullRoomsDraft,
+  makeInteriorDraft,
   makePricingData,
   makeVersionView,
 } from '@/test/fixtures';
 import { seedDraft } from './draft';
+import { catalogs, type Locale } from './keyboard';
 import { createMockStore, installMockApi, isLive, loginAs } from './mock-api';
 
 const NARROW = { width: 320, height: 640 };
@@ -56,7 +59,7 @@ const extremeDraft = () => {
 async function seed(
   page: Page,
   theme: (typeof themes)[number],
-  draft: ReturnType<typeof extremeDraft>,
+  draft: DraftV1,
 ) {
   await page.addInitScript(
     ([themeKey, mode]) => {
@@ -65,6 +68,47 @@ async function seed(
     [THEME_STORAGE_KEY, theme] as const,
   );
   await seedDraft(page, draft);
+}
+
+function makeHeatedCutDraft() {
+  const draft = makeInteriorDraft();
+  const [first, ...rest] = draft.rooms;
+  return { ...draft, rooms: [{ ...first, heatedFloor: true }, ...rest] };
+}
+
+async function openInteriorWithCut(
+  page: Page,
+  theme: (typeof themes)[number],
+  locale: Locale,
+) {
+  const messages = catalogs[locale];
+  const data = makePricingData();
+  const pricing = {
+    ...data,
+    options: data.options.map((option) =>
+      option.code === 'HEATED_FLOOR'
+        ? { ...option, roomTypeCodes: [...option.roomTypeCodes, 'LIVING_ROOM'] }
+        : option,
+    ),
+  };
+  await installMockApi(page.context());
+  await page.route('**/api/v1/public/pricing-data', (route) =>
+    route.fulfill({ json: pricing }),
+  );
+  await seed(page, theme, makeHeatedCutDraft());
+  await page.goto(`/${locale}/configurator/interior`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+  await expect(
+    page.getByRole('region', { name: messages.Cut.title }),
+  ).toBeVisible();
+  await expect(page.getByText(messages.HeatedFloorNote.text)).toBeVisible();
+  await expect(
+    page
+      .getByRole('list', { name: messages.CutRemarks.label })
+      .getByTestId('cut-remark'),
+  ).toBeVisible();
+  await page.waitForLoadState('networkidle');
 }
 
 async function overflowOf(page: Page) {
@@ -153,6 +197,58 @@ for (const theme of themes) {
     }
   }
 }
+
+for (const theme of themes) {
+  for (const mode of modes) {
+    test(`interior with cut and note in ${theme} theme has no horizontal overflow at ${mode.name}`, async ({
+      page,
+    }) => {
+      test.skip(isLive(), 'relies on mocked pricing data');
+      await page.setViewportSize(NARROW);
+      await openInteriorWithCut(
+        page,
+        theme,
+        test.info().project.name as Locale,
+      );
+      await page.addStyleTag({
+        content: `html { font-size: ${mode.textScale}; }`,
+      });
+      await expect(page.locator('html')).toHaveCSS('font-size', mode.fontPx);
+
+      const { scrollWidth, clientWidth, offenders, clipped } =
+        await overflowOf(page);
+      expect(
+        scrollWidth,
+        `overflowing elements: ${offenders.join('; ')}`,
+      ).toBeLessThanOrEqual(clientWidth);
+      expect(clipped, 'content clipped by overflow').toEqual([]);
+    });
+  }
+}
+
+test.describe('construction cut accessibility', () => {
+  for (const theme of themes) {
+    test(`interior with cut and note in ${theme} theme has no axe violations`, async ({
+      page,
+    }) => {
+      test.skip(isLive(), 'relies on mocked pricing data');
+      await openInteriorWithCut(
+        page,
+        theme,
+        test.info().project.name as Locale,
+      );
+
+      await expect(page).toHaveTitle(/.+/);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(
+        violations.map(({ id, nodes }) => ({
+          id,
+          targets: nodes.map(({ target }) => target.join(' ')),
+        })),
+      ).toEqual([]);
+    });
+  }
+});
 
 const adminPages = [
   { name: 'admin home', path: '/admin' },

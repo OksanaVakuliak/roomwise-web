@@ -62,6 +62,9 @@ test('keyboard-only main flow', async ({ page, browser }) => {
   await press(page, templateToRegExp(messages.StyleStep.chooseLabel));
   await press(page, messages.Configurator.next);
   await expect(page).toHaveURL(/\/configurator\/interior$/);
+  await expect(
+    page.getByRole('region', { name: messages.Cut.title }),
+  ).toBeVisible();
   const chosenRows = page
     .getByRole('region')
     .filter({ hasNot: page.getByRole('heading', { name: messages.Cut.title }) })
@@ -116,6 +119,14 @@ test('keyboard-only main flow', async ({ page, browser }) => {
     }),
   ).toBeVisible();
   await expect(snapshotPage.getByText(productName).first()).toBeVisible();
+  const [cutBefore, cutAfter] = messages.CalculationPage.cutTitle
+    .split('{room}')
+    .map(escapeRegExp);
+  await expect(
+    snapshotPage
+      .getByRole('heading', { name: new RegExp(`^${cutBefore}.+${cutAfter}$`) })
+      .first(),
+  ).toBeVisible();
   await fresh.close();
 
   const lead = messages.Lead;
