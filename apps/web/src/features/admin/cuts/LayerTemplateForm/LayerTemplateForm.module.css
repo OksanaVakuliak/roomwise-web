@@ -36,7 +36,10 @@
 .scope,
 .fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--layout-picker-min-width)), 1fr)
+    );
   gap: var(--space-12);
 }
 
@@ -87,7 +90,10 @@
 
 .stages {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, var(--layout-option-min-width)), 1fr)
+    );
   gap: var(--space-4) var(--space-8);
 }
 

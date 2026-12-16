@@ -14,7 +14,7 @@
 }
 
 .filter {
-  max-width: 20rem;
+  max-width: var(--layout-form-column-min-width);
 }
 
 .group {
