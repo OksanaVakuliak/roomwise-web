@@ -42,3 +42,12 @@
   color: var(--line-2);
   overflow-wrap: anywhere;
 }
+
+.key {
+  color: var(--line-2);
+  font-family: var(--text-body-s-family);
+  font-weight: var(--text-body-s-weight);
+  font-size: var(--text-body-s-size);
+  line-height: var(--text-body-s-line);
+  overflow-wrap: anywhere;
+}

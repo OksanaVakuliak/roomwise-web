@@ -584,6 +584,7 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
               moveDownLabel={moveDownLabel}
               announcements={announcements}
               screenReaderInstructions={t('instructions')}
+              align="start"
             />
           ) : (
             <p className={styles.meta}>{t('layersEmpty')}</p>

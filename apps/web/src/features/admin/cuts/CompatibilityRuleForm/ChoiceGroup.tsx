@@ -5,7 +5,7 @@ import { type ChangeEvent, useCallback, useMemo } from 'react';
 import { Checkbox } from '@/components/ui';
 import styles from './CompatibilityRuleForm.module.css';
 
-export type Choice = { value: string; label: string };
+export type Choice = { value: string; label: string; hint?: string };
 
 type ChoiceGroupProps = {
   legend: string;
@@ -26,7 +26,7 @@ export function ChoiceGroup({
 }: ChoiceGroupProps) {
   const t = useTranslations('AdminCuts.compatibility.form');
 
-  const shown = useMemo(() => {
+  const shown = useMemo<Choice[]>(() => {
     const known = new Set(choices.map((choice) => choice.value));
     const extra = loading
       ? []
@@ -62,6 +62,7 @@ export function ChoiceGroup({
             <Checkbox
               key={choice.value}
               label={choice.label}
+              hint={choice.hint}
               value={choice.value}
               checked={selected.includes(choice.value)}
               onChange={onToggle}

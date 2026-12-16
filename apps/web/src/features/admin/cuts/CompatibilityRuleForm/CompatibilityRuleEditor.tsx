@@ -301,12 +301,18 @@ export function CompatibilityRuleEditor({
     [options.data, locale],
   );
   const layerChoices = useMemo<Choice[]>(() => {
-    const keys = new Set<string>();
+    const names = new Map<string, string>();
     for (const template of templates.data ?? []) {
-      for (const layer of template.layers) keys.add(layer.key);
+      for (const layer of template.layers) {
+        if (!names.has(layer.key)) names.set(layer.key, layer.name[locale]);
+      }
     }
-    return [...keys].map((key) => ({ value: key, label: key }));
-  }, [templates.data]);
+    return [...names].map(([key, name]) =>
+      name && name !== key
+        ? { value: key, label: name, hint: key }
+        : { value: key, label: key },
+    );
+  }, [templates.data, locale]);
 
   const languageLabels = {
     en: tFields('languages.en'),

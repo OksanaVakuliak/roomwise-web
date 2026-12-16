@@ -299,6 +299,13 @@ describe.each(forEachLocale)('CompatibilityRuleForm (%s)', (locale: Locale) => {
     );
   };
 
+  const layerNames = {
+    heating_cable: { en: 'Heating cable', uk: 'Гріючий кабель' },
+    screed: { en: 'Screed', uk: 'Стяжка' },
+    finish: { en: 'Wall covering', uk: 'Покриття стін' },
+    wall: { en: 'Brick wall', uk: 'Цегляна стіна' },
+  };
+  const layerName = (key: keyof typeof layerNames) => layerNames[key][lang];
   const group = (name: string) => screen.getByRole('group', { name });
 
   const fillTexts = () => {
@@ -330,10 +337,12 @@ describe.each(forEachLocale)('CompatibilityRuleForm (%s)', (locale: Locale) => {
       within(group(t.roomTypes)).getByLabelText(cuts.roomTypes.BATHROOM),
     ).not.toBeChecked();
     expect(
-      await within(group(t.layerKeys)).findByLabelText('heating_cable'),
+      await within(group(t.layerKeys)).findByLabelText(
+        layerName('heating_cable'),
+      ),
     ).toBeChecked();
     expect(
-      within(group(t.layerKeys)).getByLabelText('screed'),
+      within(group(t.layerKeys)).getByLabelText(layerName('screed')),
     ).not.toBeChecked();
     expect(screen.getByLabelText(t.attribute)).toHaveValue(
       'heatedFloorCompatible',
@@ -387,8 +396,10 @@ describe.each(forEachLocale)('CompatibilityRuleForm (%s)', (locale: Locale) => {
     const choices = within(group(t.options));
     fireEvent.click(await choices.findByLabelText(engineering[0].name[lang]));
     const layers = within(group(t.layerKeys));
-    fireEvent.click(await layers.findByLabelText('wall'));
-    fireEvent.click(within(group(t.surfaceLayerKeys)).getByLabelText('finish'));
+    fireEvent.click(await layers.findByLabelText(layerName('wall')));
+    fireEvent.click(
+      within(group(t.surfaceLayerKeys)).getByLabelText(layerName('finish')),
+    );
 
     fireEvent.change(screen.getByLabelText(t.attribute), {
       target: { value: 'maxWeightKgSqm' },
@@ -468,14 +479,18 @@ describe.each(forEachLocale)('CompatibilityRuleForm (%s)', (locale: Locale) => {
       }),
     ).not.toBeInTheDocument();
     const layers = within(group(t.layerKeys));
-    expect(await layers.findByLabelText('heating_cable')).toBeInTheDocument();
-    expect(layers.queryByLabelText('wall')).not.toBeInTheDocument();
+    expect(
+      await layers.findByLabelText(layerName('heating_cable')),
+    ).toBeInTheDocument();
+    expect(layers.queryByLabelText(layerName('wall'))).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(t.surface), {
       target: { value: 'WALLS' },
     });
-    expect(await layers.findByLabelText('wall')).toBeInTheDocument();
-    expect(layers.queryByLabelText('heating_cable')).not.toBeInTheDocument();
+    expect(await layers.findByLabelText(layerName('wall'))).toBeInTheDocument();
+    expect(
+      layers.queryByLabelText(layerName('heating_cable')),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps a saved layer key the templates no longer have', async () => {

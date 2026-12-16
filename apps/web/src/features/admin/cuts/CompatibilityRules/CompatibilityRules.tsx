@@ -175,9 +175,10 @@ export function CompatibilityRules() {
           >
             {nameOf(rule)}
           </Link>
+          <span className={styles.key}>{rule.key}</span>
           <span className={styles.meta}>
-            <span>{rule.key}</span>
             <span>{cuts(`severities.${rule.severity}`)}</span>
+            <span aria-hidden="true">·</span>
             <span>{cuts(`surfaces.${rule.subject.surface}`)}</span>
             {rule.enabled ? null : (
               <StatusBadge status="ARCHIVED" label={t('disabled')} />

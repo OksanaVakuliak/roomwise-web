@@ -244,18 +244,16 @@ export function LayerRow({
       />
       <div className={styles.fields}>
         <div className={styles.hatch}>
+          <Select label={t('hatch')} value={layer.hatch} onChange={onHatch}>
+            {HATCHES.map((hatch) => (
+              <option key={hatch} value={hatch}>
+                {cuts(`hatches.${hatch}`)}
+              </option>
+            ))}
+          </Select>
           <span className={styles.swatch}>
             <Hatch material={layer.hatch} />
           </span>
-          <div className={styles.hatchSelect}>
-            <Select label={t('hatch')} value={layer.hatch} onChange={onHatch}>
-              {HATCHES.map((hatch) => (
-                <option key={hatch} value={hatch}>
-                  {cuts(`hatches.${hatch}`)}
-                </option>
-              ))}
-            </Select>
-          </div>
         </div>
         {finish ? null : (
           <NumberField
@@ -285,15 +283,17 @@ export function LayerRow({
           <fieldset className={styles.existing}>
             <legend className={styles.legend}>{t('existingFrom')}</legend>
             <p className={styles.hint}>{t('existingFromHint')}</p>
-            {EXISTING_FROM.map((stage) => (
-              <Checkbox
-                key={stage}
-                label={cuts(`existing.${stage}`)}
-                value={stage}
-                checked={layer.existingFrom.includes(stage)}
-                onChange={onExisting}
-              />
-            ))}
+            <div className={styles.stages}>
+              {EXISTING_FROM.map((stage) => (
+                <Checkbox
+                  key={stage}
+                  label={cuts(`existing.${stage}`)}
+                  value={stage}
+                  checked={layer.existingFrom.includes(stage)}
+                  onChange={onExisting}
+                />
+              ))}
+            </div>
             {errors[`${path}.existingFrom`] ? (
               <p className={styles.error}>{errors[`${path}.existingFrom`]}</p>
             ) : null}
