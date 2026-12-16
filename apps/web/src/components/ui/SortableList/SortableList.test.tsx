@@ -57,6 +57,18 @@ describe('SortableList', () => {
     expect(items[2]).toHaveTextContent('Gamma');
   });
 
+  it('centers rows by default and aligns them to the top with align start', () => {
+    const { unmount } = setup();
+    for (const item of screen.getAllByRole('listitem')) {
+      expect(item.className).not.toMatch(/alignStart/);
+    }
+    unmount();
+    setup({ align: 'start' });
+    for (const item of screen.getAllByRole('listitem')) {
+      expect(item.className).toMatch(/alignStart/);
+    }
+  });
+
   it('moves an item down with the Down button', () => {
     const { onReorder } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Down Alpha' }));

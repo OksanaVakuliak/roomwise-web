@@ -40,6 +40,7 @@ import {
   type AdminError,
   adminErrorMessage,
   toAdminError,
+  withFieldPaths,
 } from '@/lib/admin-api/errors';
 import { useUpdateImage } from '@/lib/admin-api/images';
 import {
@@ -67,6 +68,7 @@ import {
   type ProductValues,
   toBody,
   toPatchBody,
+  toValuePath,
   toValues,
   UNITS,
 } from './product-values';
@@ -335,8 +337,11 @@ export function ProductEditor({ product }: ProductEditorProps) {
       }
       const cost = affectsCost(values, initial);
       if (action === 'save') {
-        const ok = await submit((current, revision) =>
-          persist(current, revision, confirmedZero),
+        const ok = await submit(
+          withFieldPaths(
+            (current, revision) => persist(current, revision, confirmedZero),
+            toValuePath,
+          ),
         );
         if (!ok) return;
         applied.current = null;
@@ -345,33 +350,35 @@ export function ProductEditor({ product }: ProductEditorProps) {
         return;
       }
       if (!id) return;
-      const ok = await submit(async (current, revision) => {
-        if (dirty || action === 'PUBLISHED') {
-          assertValid(current, {
-            hasSurface,
-            publish: action === 'PUBLISHED',
-            priceValid,
-            colorValid,
-          });
-        }
-        let next = { revision, values: current };
-        if (dirty || applied.current) {
-          next = await persist(current, revision, confirmedZero);
-        }
-        const changed = await withReauth(() =>
-          statusAsync({
-            id,
-            body: { status: action, revision: next.revision ?? '' },
-          }),
-        );
-        setWarnings(
-          (changed.warnings ?? []).map((warning) => ({
-            ...warning,
-            key: crypto.randomUUID(),
-          })),
-        );
-        return { revision: changed.revision, values: toValues(changed) };
-      });
+      const ok = await submit(
+        withFieldPaths(async (current, revision: string | null) => {
+          if (dirty || action === 'PUBLISHED') {
+            assertValid(current, {
+              hasSurface,
+              publish: action === 'PUBLISHED',
+              priceValid,
+              colorValid,
+            });
+          }
+          let next = { revision, values: current };
+          if (dirty || applied.current) {
+            next = await persist(current, revision, confirmedZero);
+          }
+          const changed = await withReauth(() =>
+            statusAsync({
+              id,
+              body: { status: action, revision: next.revision ?? '' },
+            }),
+          );
+          setWarnings(
+            (changed.warnings ?? []).map((warning) => ({
+              ...warning,
+              key: crypto.randomUUID(),
+            })),
+          );
+          return { revision: changed.revision, values: toValues(changed) };
+        }, toValuePath),
+      );
       if (!ok) return;
       applied.current = null;
       notify({ affectsCost: cost });
@@ -536,6 +543,11 @@ export function ProductEditor({ product }: ProductEditorProps) {
   const onWaste = useCallback(
     (event: ChangeEvent<HTMLInputElement>) =>
       setField('wastePercentOverride', event.target.value),
+    [setField],
+  );
+  const onThickness = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) =>
+      setField('thickness', event.target.value),
     [setField],
   );
   const onHeated = useCallback(
@@ -703,6 +715,17 @@ export function ProductEditor({ product }: ProductEditorProps) {
             onChange={onSize}
             errors={errorsFor('size')}
             {...localizedProps}
+          />
+          <NumberField
+            label={t('thickness')}
+            unit={t('thicknessUnit')}
+            hint={t('thicknessHint')}
+            error={form.errors.thickness}
+            min={0.1}
+            max={200}
+            step="any"
+            value={values.thickness}
+            onChange={onThickness}
           />
         </section>
         <section className={styles.section} aria-labelledby={pricingId}>

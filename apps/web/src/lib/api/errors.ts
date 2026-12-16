@@ -55,6 +55,8 @@ export const BACKEND_ERROR_CODES = [
   'UNKNOWN_COEFFICIENT',
   'FORMULA_INVALID',
   'OPTION_CODE_PROTECTED',
+  'TEMPLATE_TARGET_TAKEN',
+  'TEMPLATE_PUBLISHED',
 ] as const;
 
 export type BackendErrorCode = (typeof BACKEND_ERROR_CODES)[number];

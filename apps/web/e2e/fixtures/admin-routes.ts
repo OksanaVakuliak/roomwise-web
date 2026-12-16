@@ -2,8 +2,10 @@ import {
   type Actor,
   type AdminCategory,
   type AdminCoefficient,
+  type AdminCompatibilityRule,
   type AdminExchangeRate,
   type AdminFailure,
+  type AdminLayerTemplate,
   type AdminLead,
   type AdminLeadNote,
   type AdminMaterialType,
@@ -23,7 +25,11 @@ import {
   makeAdminCategory,
   makeAdminCoefficient,
   makeAdminCoefficients,
+  makeAdminCompatibilityRule,
+  makeAdminCompatibilityRules,
   makeAdminImageRef,
+  makeAdminLayerTemplate,
+  makeAdminLayerTemplates,
   makeAdminLead,
   makeAdminLeadDetails,
   makeAdminLeadRow,
@@ -101,6 +107,8 @@ export type AdminState = {
   packageItems: AdminPackageItem[];
   options: AdminOption[];
   rules: AdminRule[];
+  layerTemplates: AdminLayerTemplate[];
+  compatibilityRules: AdminCompatibilityRule[];
   coefficients: AdminCoefficient[];
   exchangeRate: AdminExchangeRate;
   settings: AdminSettings;
@@ -182,6 +190,8 @@ export function createAdminState(): AdminState {
     packageItems: makeAdminPackageItems().items,
     options: makeAdminOptions().items,
     rules: makeAdminRules().items,
+    layerTemplates: makeAdminLayerTemplates().items,
+    compatibilityRules: makeAdminCompatibilityRules().items,
     coefficients: makeAdminCoefficients().items,
     exchangeRate: makeNbuExchangeRate(),
     settings: makeAdminSettings(),
@@ -999,6 +1009,264 @@ const engineeringRoutes = (): Route[] => [
   }),
 ];
 
+const templateTargetOf = (item: AdminLayerTemplate) =>
+  `${item.surface}:${item.categoryId ?? ''}:${item.materialTypeId ?? ''}`;
+
+const cutsRoutes = (): Route[] => {
+  const templates = '/admin/cuts/layer-templates';
+  const rules = '/admin/cuts/compatibility-rules';
+  const templateOne = new RegExp(`^${templates}/([^/]+)$`);
+  const ruleOne = new RegExp(`^${rules}/([^/]+)$`);
+  const patchFields = (input: Body) =>
+    withoutKeys(input, ['id', 'revision', 'surface', 'categoryId']);
+
+  return [
+    {
+      method: 'GET',
+      pattern: new RegExp(`^${templates}$`),
+      reply: secured((_match, { store, url }) => {
+        const surface = url.searchParams.get('surface');
+        return {
+          body: {
+            items: store.admin.layerTemplates.filter(
+              (item) => !surface || item.surface === surface,
+            ),
+          },
+        };
+      }),
+    },
+    {
+      method: 'GET',
+      pattern: templateOne,
+      reply: secured(([, id], { store }) => {
+        const found = store.admin.layerTemplates.find((item) => item.id === id);
+        return found ? { body: found } : notFound();
+      }),
+    },
+    {
+      method: 'POST',
+      pattern: new RegExp(`^${templates}$`),
+      reply: secured((_match, { store, body, session }) => {
+        const input = asBody(body);
+        if (!englishName(input)) {
+          return failure(adminErrors.validation());
+        }
+        const { admin } = store;
+        const created = stamped(
+          makeAdminLayerTemplate({
+            ...(input as Partial<AdminLayerTemplate>),
+            id: adminUuid(++admin.seed),
+            categoryId: (input.categoryId as string | undefined) ?? null,
+            materialTypeId:
+              (input.materialTypeId as string | undefined) ?? null,
+            status: 'DRAFT',
+          }),
+          admin,
+          session,
+        );
+        admin.layerTemplates.push(created);
+        return { status: 201, body: created };
+      }),
+    },
+    {
+      method: 'PATCH',
+      pattern: templateOne,
+      reply: secured(([, id], { store, body, session }) => {
+        const input = asBody(body);
+        const { admin } = store;
+        const index = admin.layerTemplates.findIndex((item) => item.id === id);
+        if (index === -1) {
+          return notFound();
+        }
+        const current = admin.layerTemplates[index];
+        if (isStale(current, input)) {
+          return failure(adminErrors.staleRevision());
+        }
+        if (blankName(input)) {
+          return failure(adminErrors.validation());
+        }
+        const updated = stamped(
+          { ...current, ...patchFields(input) },
+          admin,
+          session,
+        );
+        admin.layerTemplates[index] = updated;
+        return { body: updated };
+      }),
+    },
+    {
+      method: 'POST',
+      pattern: new RegExp(`^${templates}/([^/]+)/status$`),
+      reply: secured(([, id], { store, body, session }) => {
+        const input = asBody(body);
+        const { admin } = store;
+        const index = admin.layerTemplates.findIndex((item) => item.id === id);
+        if (index === -1) {
+          return notFound();
+        }
+        const current = admin.layerTemplates[index];
+        if (isStale(current, input)) {
+          return failure(adminErrors.staleRevision());
+        }
+        const taken = admin.layerTemplates.some(
+          (item) =>
+            item.id !== id &&
+            item.status === 'PUBLISHED' &&
+            templateTargetOf(item) === templateTargetOf(current),
+        );
+        if (input.status === 'PUBLISHED' && taken) {
+          return {
+            status: 422,
+            body: { error: { code: 'TEMPLATE_TARGET_TAKEN' } },
+          };
+        }
+        const updated = stamped(
+          { ...current, status: input.status as AdminLayerTemplate['status'] },
+          admin,
+          session,
+        );
+        admin.layerTemplates[index] = updated;
+        return { body: updated };
+      }),
+    },
+    {
+      method: 'DELETE',
+      pattern: templateOne,
+      reply: secured(([, id], { store }) => {
+        const items = store.admin.layerTemplates;
+        const index = items.findIndex((item) => item.id === id);
+        if (index === -1) {
+          return notFound();
+        }
+        if (items[index].status === 'PUBLISHED') {
+          return {
+            status: 409,
+            body: { error: { code: 'TEMPLATE_PUBLISHED' } },
+          };
+        }
+        items.splice(index, 1);
+        return { status: 204 };
+      }),
+    },
+    {
+      method: 'GET',
+      pattern: new RegExp(`^${rules}$`),
+      reply: secured((_match, { store }) => ({
+        body: {
+          items: [...store.admin.compatibilityRules].sort(
+            (a, b) => a.sortOrder - b.sortOrder,
+          ),
+        },
+      })),
+    },
+    {
+      method: 'GET',
+      pattern: ruleOne,
+      reply: secured(([, id], { store }) => {
+        const found = store.admin.compatibilityRules.find(
+          (item) => item.id === id,
+        );
+        return found ? { body: found } : notFound();
+      }),
+    },
+    {
+      method: 'POST',
+      pattern: new RegExp(`^${rules}$`),
+      reply: secured((_match, { store, body, session }) => {
+        const input = asBody(body);
+        const { admin } = store;
+        if (!input.key) {
+          return failure(adminErrors.validation());
+        }
+        if (admin.compatibilityRules.some((item) => item.key === input.key)) {
+          return { status: 409, body: { error: { code: 'KEY_TAKEN' } } };
+        }
+        const created = stamped(
+          makeAdminCompatibilityRule({
+            ...(input as Partial<AdminCompatibilityRule>),
+            id: adminUuid(++admin.seed),
+            sortOrder:
+              Math.max(
+                -1,
+                ...admin.compatibilityRules.map((r) => r.sortOrder),
+              ) + 1,
+          }),
+          admin,
+          session,
+        );
+        admin.compatibilityRules.push(created);
+        return { status: 201, body: created };
+      }),
+    },
+    {
+      method: 'PATCH',
+      pattern: ruleOne,
+      reply: secured(([, id], { store, body, session }) => {
+        const input = asBody(body);
+        const { admin } = store;
+        const index = admin.compatibilityRules.findIndex(
+          (item) => item.id === id,
+        );
+        if (index === -1) {
+          return notFound();
+        }
+        const current = admin.compatibilityRules[index];
+        if (isStale(current, input)) {
+          return failure(adminErrors.staleRevision());
+        }
+        if (
+          input.key !== undefined &&
+          admin.compatibilityRules.some(
+            (item) => item.id !== id && item.key === input.key,
+          )
+        ) {
+          return { status: 409, body: { error: { code: 'KEY_TAKEN' } } };
+        }
+        const updated = stamped(
+          { ...current, ...withoutKeys(input, ['id', 'revision']) },
+          admin,
+          session,
+        );
+        admin.compatibilityRules[index] = updated;
+        return { body: updated };
+      }),
+    },
+    {
+      method: 'PUT',
+      pattern: new RegExp(`^${rules}/order$`),
+      reply: secured((_match, { store, body }) => {
+        const ids = (asBody(body).ids as string[] | undefined) ?? [];
+        const items = store.admin.compatibilityRules;
+        if (
+          new Set(ids).size !== ids.length ||
+          ids.length !== items.length ||
+          !ids.every((id) => items.some((item) => item.id === id))
+        ) {
+          return failure(adminErrors.validation());
+        }
+        store.admin.compatibilityRules = ids.map((id, index) => ({
+          ...(items.find((item) => item.id === id) as AdminCompatibilityRule),
+          sortOrder: index,
+        }));
+        return { status: 204 };
+      }),
+    },
+    {
+      method: 'DELETE',
+      pattern: ruleOne,
+      reply: secured(([, id], { store }) => {
+        const items = store.admin.compatibilityRules;
+        const index = items.findIndex((item) => item.id === id);
+        if (index === -1) {
+          return notFound();
+        }
+        items.splice(index, 1);
+        return { status: 204 };
+      }),
+    },
+  ];
+};
+
 const pricingRoutes = (): Route[] => [
   ...crud<AdminRule>({
     path: 'pricing/rules',
@@ -1451,6 +1719,7 @@ export const adminRoutes: Route[] = [
   productsList,
   ...styleRoutes(),
   ...engineeringRoutes(),
+  ...cutsRoutes(),
   ...pricingRoutes(),
   ...settingsRoutes(),
   ...leadRoutes(),

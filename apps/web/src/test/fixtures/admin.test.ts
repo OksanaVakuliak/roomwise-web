@@ -4,6 +4,8 @@ import {
   adminErrors,
   makeAdminCategories,
   makeAdminCoefficients,
+  makeAdminCompatibilityRules,
+  makeAdminLayerTemplates,
   makeAdminLeads,
   makeAdminMaterialTypes,
   makeAdminMe,
@@ -89,6 +91,30 @@ describe('admin fixtures', () => {
       for (const usage of coefficient.usedBy) {
         expect(ruleIds).toContain(usage.ruleId);
       }
+    }
+  });
+
+  it('keeps cuts fixtures consistent with the catalog', () => {
+    const templates = makeAdminLayerTemplates().items;
+    const rules = makeAdminCompatibilityRules().items;
+    const categoryIds = makeAdminCategories().items.map((item) => item.id);
+    const materialTypeIds = makeAdminMaterialTypes().items.map(
+      (item) => item.id,
+    );
+    expect(new Set(templates.map((item) => item.id)).size).toBe(
+      templates.length,
+    );
+    expect(templates.some((item) => item.status === 'DRAFT')).toBe(true);
+    expect(rules.some((rule) => !rule.enabled)).toBe(true);
+    expect(rules.map((rule) => rule.sortOrder)).toEqual([0, 1, 2]);
+    for (const { categoryId, materialTypeId } of [
+      ...templates,
+      ...rules.map((rule) => rule.subject),
+    ]) {
+      expect(categoryId == null || categoryIds.includes(categoryId)).toBe(true);
+      expect(
+        materialTypeId == null || materialTypeIds.includes(materialTypeId),
+      ).toBe(true);
     }
   });
 

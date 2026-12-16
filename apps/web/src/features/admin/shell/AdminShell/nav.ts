@@ -9,6 +9,9 @@ export type NavKey =
   | 'engineering'
   | 'package'
   | 'engineeringOptions'
+  | 'cuts'
+  | 'layerTemplates'
+  | 'compatibilityRules'
   | 'options'
   | 'pricing'
   | 'rules'
@@ -46,6 +49,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { key: 'package', href: '/admin/engineering/package' },
       { key: 'engineeringOptions', href: '/admin/engineering/options' },
+    ],
+  },
+  {
+    key: 'cuts',
+    items: [
+      { key: 'layerTemplates', href: '/admin/cuts/layer-templates' },
+      { key: 'compatibilityRules', href: '/admin/cuts/compatibility-rules' },
     ],
   },
   { key: 'options', items: [{ key: 'options', href: '/admin/options' }] },
