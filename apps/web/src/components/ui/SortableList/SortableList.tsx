@@ -36,6 +36,7 @@ export type SortableListProps<T> = {
   announcements: Announcements;
   screenReaderInstructions: string;
   isDisabled?: (item: T) => boolean;
+  align?: 'center' | 'start';
   className?: string;
 };
 
@@ -45,6 +46,7 @@ type RowProps = {
   upTo: number | null;
   downTo: number | null;
   disabled: boolean;
+  align: 'center' | 'start';
   content: ReactNode;
   dragLabel: string;
   moveUpLabel: string;
@@ -58,6 +60,7 @@ function SortableRow({
   upTo,
   downTo,
   disabled,
+  align,
   content,
   dragLabel,
   moveUpLabel,
@@ -89,7 +92,11 @@ function SortableRow({
   return (
     <li
       ref={setNodeRef}
-      className={cx(styles.item, isDragging && styles.dragging)}
+      className={cx(
+        styles.item,
+        align === 'start' && styles.alignStart,
+        isDragging && styles.dragging,
+      )}
       style={vars as CSSProperties}
     >
       <button
@@ -134,6 +141,7 @@ export function SortableList<T>({
   announcements,
   screenReaderInstructions,
   isDisabled,
+  align = 'center',
   className,
 }: SortableListProps<T>) {
   const sensors = useSensors(
@@ -185,6 +193,7 @@ export function SortableList<T>({
                 upTo={position < 0 ? null : (enabled[position - 1] ?? null)}
                 downTo={position < 0 ? null : (enabled[position + 1] ?? null)}
                 disabled={blocked[index]}
+                align={align}
                 content={renderItem(item, { index })}
                 dragLabel={dragLabel(item)}
                 moveUpLabel={moveUpLabel(item)}
