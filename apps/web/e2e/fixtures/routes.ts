@@ -196,7 +196,9 @@ export const routes: Route[] = [
     pattern: /^\/public\/calculations$/,
     reply: (_match, { store }) => {
       const publicId = makeVersionView().publicId;
-      const saved = makeSaveCalculationResponse();
+      const saved = makeSaveCalculationResponse({
+        version: { ...makeVersionView(), cuts: makeCutsVersionView().cuts },
+      });
       store.calculations.set(publicId, saved.version);
       return { status: 201, body: saved };
     },
