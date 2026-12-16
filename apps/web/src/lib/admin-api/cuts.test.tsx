@@ -547,4 +547,63 @@ describe('cuts mutations', () => {
 
     await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
   });
+  describe.each([
+    {
+      name: 'template',
+      itemKey: (id: string) => adminKeys.area('cuts', 'templates', 'item', id),
+      useItem: useLayerTemplate,
+      useList: () => useLayerTemplates('FLOOR'),
+      useDelete: useDeleteLayerTemplate,
+      record: makeAdminLayerTemplate(),
+      list: makeAdminLayerTemplates(),
+    },
+    {
+      name: 'rule',
+      itemKey: (id: string) => adminKeys.area('cuts', 'rules', 'item', id),
+      useItem: useCompatibilityRule,
+      useList: useCompatibilityRules,
+      useDelete: useDeleteCompatibilityRule,
+      record: makeAdminCompatibilityRule(),
+      list: makeAdminCompatibilityRules(),
+    },
+  ])('deleting a $name', (scenario) => {
+    it('drops the item query without refetching it and refreshes the list', async () => {
+      const { queryClient, wrapper } = setup();
+      get.mockImplementation(async (path: string) => ({
+        data: path.endsWith('/{id}') ? scenario.record : scenario.list,
+        response: { status: 200 },
+      }));
+      del.mockResolvedValue({ response: { status: 204 } });
+      const observers = renderHook(
+        () => ({
+          item: scenario.useItem(scenario.record.id),
+          list: scenario.useList() as { data?: unknown },
+        }),
+        { wrapper },
+      );
+      const hook = renderHook(() => scenario.useDelete(), { wrapper });
+      await waitFor(() => {
+        expect(observers.result.current.item.data).toBeDefined();
+        expect(observers.result.current.list.data).toBeDefined();
+      });
+      const itemCalls = () =>
+        get.mock.calls.filter(([path]) => String(path).endsWith('/{id}'))
+          .length;
+      const listCalls = () => get.mock.calls.length - itemCalls();
+      expect(itemCalls()).toBe(1);
+      expect(listCalls()).toBe(1);
+
+      await act(async () => {
+        await hook.result.current.mutateAsync(scenario.record.id);
+      });
+
+      await waitFor(() => expect(listCalls()).toBe(2));
+      expect(itemCalls()).toBe(1);
+      expect(
+        queryClient.getQueryCache().find({
+          queryKey: scenario.itemKey(scenario.record.id),
+        }),
+      ).toBeUndefined();
+    });
+  });
 });

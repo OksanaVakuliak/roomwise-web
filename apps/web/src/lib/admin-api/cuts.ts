@@ -246,8 +246,28 @@ export function useChangeLayerTemplateStatus() {
   );
 }
 
+function useCutsDelete(
+  kind: 'templates' | 'rules',
+  remove: (gate: WriteGate, id: string) => Promise<void>,
+) {
+  const queryClient = useQueryClient();
+  const [gate] = useState(createWriteGate);
+  return useMutation({
+    mutationFn: (id: string) => remove(gate, id),
+    onSuccess: (_result, id) => {
+      queryClient.removeQueries({
+        queryKey: adminKeys.area('cuts', kind, 'item', id),
+      });
+      return queryClient.invalidateQueries({
+        queryKey: cutsArea(),
+        predicate: (query) => query.queryKey[4] !== id,
+      });
+    },
+  });
+}
+
 export function useDeleteLayerTemplate() {
-  return useCutsMutation((gate, id: string) => deleteLayerTemplate(gate, id));
+  return useCutsDelete('templates', deleteLayerTemplate);
 }
 
 export function useCreateCompatibilityRule() {
@@ -264,9 +284,7 @@ export function useUpdateCompatibilityRule() {
 }
 
 export function useDeleteCompatibilityRule() {
-  return useCutsMutation((gate, id: string) =>
-    deleteCompatibilityRule(gate, id),
-  );
+  return useCutsDelete('rules', deleteCompatibilityRule);
 }
 
 export function useReorderCompatibilityRules() {
