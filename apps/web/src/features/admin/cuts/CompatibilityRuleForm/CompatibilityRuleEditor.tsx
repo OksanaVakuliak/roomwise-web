@@ -307,11 +307,19 @@ export function CompatibilityRuleEditor({
         if (!names.has(layer.key)) names.set(layer.key, layer.name[locale]);
       }
     }
-    return [...names].map(([key, name]) =>
-      name && name !== key
-        ? { value: key, label: name, hint: key }
-        : { value: key, label: key },
-    );
+    const counts = new Map<string, number>();
+    for (const name of names.values()) {
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return [...names].map(([key, name]) => ({
+      value: key,
+      label:
+        !name || name === key
+          ? key
+          : (counts.get(name) ?? 0) > 1
+            ? `${name} (${key})`
+            : name,
+    }));
   }, [templates.data, locale]);
 
   const languageLabels = {
