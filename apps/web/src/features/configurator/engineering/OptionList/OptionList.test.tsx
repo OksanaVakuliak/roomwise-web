@@ -4,9 +4,14 @@ import { clearCardCostCache } from '@/lib/engine/card-cost';
 import { clearEstimateCache } from '@/lib/engine/run-estimate';
 import { installMemoryStorage } from '@/lib/theme/test-utils';
 import { useDraft } from '@/stores/draft';
+import { makeEngineering } from '@/test/fixtures/catalog';
 import { makeInteriorDraft } from '@/test/fixtures/draft';
 import { makePricingData } from '@/test/fixtures/pricing-data';
-import { renderWithProviders } from '@/test/render-with-providers';
+import {
+  createTestQueryClient,
+  renderWithProviders,
+} from '@/test/render-with-providers';
+import en from '../../../../../messages/en.json';
 import { useRoomPricing } from '../../shell/use-room-pricing';
 import { OptionList } from './OptionList';
 
@@ -112,6 +117,45 @@ describe('OptionList', () => {
 
     expect(useDraft.getState().options['opt-ac']).toEqual({ quantity: 1 });
     expect(screen.getByRole('spinbutton')).toHaveValue(1);
+  });
+
+  it('lets an engineering piece option name its rooms', async () => {
+    await renderList();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('switch', { name: 'Air conditioner' }));
+    });
+
+    expect(
+      screen.getByRole('group', { name: en.PieceRooms.title }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps an additional piece option apartment-wide', async () => {
+    const queryClient = createTestQueryClient();
+    const engineering = makeEngineering();
+    queryClient.setQueryData(['engineering', 'en'], {
+      ...engineering,
+      options: engineering.options.map((option) =>
+        option.id === 'opt-ac' ? { ...option, kind: 'ADDITIONAL' } : option,
+      ),
+    });
+    await act(async () => {
+      renderWithProviders(<Harness kind="ADDITIONAL" />, {
+        pricing: makePricingData(),
+        queryClient,
+        catalog: false,
+      });
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('switch', { name: 'Air conditioner' }));
+    });
+
+    expect(screen.getByRole('spinbutton')).toHaveValue(1);
+    expect(
+      screen.queryByRole('group', { name: en.PieceRooms.title }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the allowed range when the quantity is out of bounds', async () => {

@@ -18,6 +18,10 @@
   transition: var(--sortable-transition);
 }
 
+.alignStart {
+  align-items: flex-start;
+}
+
 .dragging {
   position: relative;
   z-index: 1;
@@ -67,6 +71,10 @@
       ". moves";
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
+  }
+
+  .alignStart {
+    align-items: start;
   }
 
   .handle {

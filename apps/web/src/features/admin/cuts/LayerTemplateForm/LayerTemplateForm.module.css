@@ -1,0 +1,123 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.meta {
+  margin: 0;
+  color: var(--line-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.scope,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--layout-picker-min-width)), 1fr)
+    );
+  gap: var(--space-12);
+}
+
+.scope > *,
+.fields > * {
+  min-width: 0;
+}
+
+.add {
+  display: flex;
+}
+
+.layer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.layerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.layerTitle {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hatch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--size-target);
+  column-gap: var(--space-8);
+  align-items: end;
+}
+
+.swatch {
+  box-sizing: border-box;
+  width: var(--size-target);
+  height: var(--size-target);
+  margin-bottom: calc(var(--text-body-s-line) + var(--space-6));
+  overflow: hidden;
+  border: var(--stroke-1-5) solid var(--line);
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, var(--layout-option-min-width)), 1fr)
+    );
+  gap: var(--space-4) var(--space-8);
+}
+
+.existing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: var(--line-2);
+}
+
+.error {
+  margin: 0;
+  color: var(--heat);
+}

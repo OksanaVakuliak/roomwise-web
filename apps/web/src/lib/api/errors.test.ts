@@ -84,6 +84,8 @@ describe('errorMessageKey', () => {
     'RULE_EXISTS',
     'UNKNOWN_COEFFICIENT',
     'FORMULA_INVALID',
+    'TEMPLATE_TARGET_TAKEN',
+    'TEMPLATE_PUBLISHED',
   ])('recognises the %s code', (code) => {
     expect(BACKEND_ERROR_CODES).toContain(code);
     expect(parseApiError({ error: { code } })).toEqual({ code });

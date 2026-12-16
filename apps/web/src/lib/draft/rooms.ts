@@ -137,6 +137,17 @@ export function needsDeleteConfirm(draft: DraftV1, clientId: string): boolean {
   return hasMaterial || room.heatedFloor || inOption;
 }
 
+export function withRoomClientIds(
+  option: DraftOption,
+  roomClientIds: string[],
+): DraftOption | undefined {
+  const { roomClientIds: _, ...rest } = option;
+  if (roomClientIds.length > 0) {
+    return { ...rest, roomClientIds };
+  }
+  return rest.quantity === undefined ? undefined : rest;
+}
+
 export function removeRoom(draft: DraftV1, clientId: string): DraftV1 {
   const options: Record<string, DraftOption> = {};
   for (const [optionId, option] of Object.entries(draft.options)) {
@@ -144,9 +155,12 @@ export function removeRoom(draft: DraftV1, clientId: string): DraftV1 {
       options[optionId] = option;
       continue;
     }
-    const roomClientIds = option.roomClientIds.filter((id) => id !== clientId);
-    if (roomClientIds.length > 0) {
-      options[optionId] = { ...option, roomClientIds };
+    const next = withRoomClientIds(
+      option,
+      option.roomClientIds.filter((id) => id !== clientId),
+    );
+    if (next) {
+      options[optionId] = next;
     }
   }
   return {

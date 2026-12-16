@@ -69,6 +69,7 @@ describe('HomePage', () => {
 
       expect(metadata.title).toMatch(/^Roomwise: /);
       expect(metadata.description).toEqual(expect.any(String));
+      expect(metadata.description).not.toMatch(/NBU|НБУ/);
       expect(metadata.openGraph).toMatchObject({
         type: 'website',
         title: metadata.title,

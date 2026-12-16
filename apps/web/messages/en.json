@@ -85,7 +85,7 @@
     },
     "meta": {
       "title": "Roomwise: renovation cost calculator",
-      "description": "Pick rooms and materials and watch the renovation estimate grow on the drawing: floor section by layers, catalogue prices, the NBU rate. Free, no sign-up."
+      "description": "Pick rooms and materials and watch the renovation estimate grow on the drawing: floor section by layers, catalogue prices. Free, no sign-up."
     }
   },
   "NotFound": {
@@ -741,6 +741,8 @@
     "UNKNOWN_COEFFICIENT": "Formula uses an unknown coefficient",
     "FORMULA_INVALID": "The formula contains errors",
     "OPTION_CODE_PROTECTED": "This built-in option cannot be changed this way",
+    "TEMPLATE_TARGET_TAKEN": "A published template already exists for this surface, category and material type",
+    "TEMPLATE_PUBLISHED": "A published template cannot be deleted. Unpublish it first",
     "unknown": "Something went wrong",
     "network": "Cannot reach the server"
   },
@@ -795,7 +797,7 @@
     "skipLink": "Skip to content",
     "brandName": "Roomwise",
     "brandCaption": "renovation blueprint with prices",
-    "brandLink": "Roomwise, home page",
+    "brandLink": "Roomwise renovation blueprint with prices, home page",
     "prefs": "Preferences",
     "language": "Switch language to {language}. Current: {code}, {name}",
     "currency": "Switch currency to {currency}",
@@ -1037,6 +1039,8 @@
     "priceIncluded": "in base",
     "priceUnknown": "not priced",
     "revisionLabel": "Revision {number}",
+    "insertIn": "in the “{host}” layer:",
+    "insertNote": "insert in the layer below",
     "loading": "Loading the section",
     "empty": "Choose a floor covering in the specification to see the layers.",
     "status": {
@@ -1451,6 +1455,10 @@
       "ROOM": "{price} per room",
       "ROOM_SQM": "{price} per m²"
     }
+  },
+  "PieceRooms": {
+    "title": "Where installed",
+    "roomFallback": "Room"
   },
   "OptionList": {
     "priced": "{description} · {cost}",
@@ -1900,6 +1908,9 @@
     "engineering": "Engineering",
     "package": "Base package",
     "engineeringOptions": "Engineering options",
+    "cuts": "Cuts",
+    "layerTemplates": "Layer templates",
+    "compatibilityRules": "Compatibility rules",
     "options": "Extra options",
     "pricing": "Pricing",
     "rules": "Rules",
@@ -2069,6 +2080,9 @@
         "materialTypePlaceholder": "Choose a material type",
         "color": "Color",
         "size": "Size",
+        "thickness": "Thickness",
+        "thicknessUnit": "mm",
+        "thicknessHint": "Optional, from 0.1 to 200. Used in the construction cut.",
         "price": "Price",
         "unit": "Unit",
         "units": {
@@ -2683,6 +2697,246 @@
       "retry": "Retry",
       "close": "Close",
       "truncated": "Showing {shown} of {total}. Refine the search to find the rest."
+    }
+  },
+  "AdminCuts": {
+    "surfaces": {
+      "FLOOR": "Floor",
+      "WALLS": "Walls",
+      "CEILING": "Ceiling"
+    },
+    "hatches": {
+      "wood": "wood",
+      "glue": "adhesive",
+      "cable": "cable",
+      "screed": "screed",
+      "concrete": "concrete",
+      "plaster": "plaster",
+      "putty": "putty",
+      "paint": "paint",
+      "tile": "tile",
+      "gypsum": "drywall",
+      "insulation": "insulation",
+      "pipe": "pipe",
+      "air": "air gap",
+      "membrane": "membrane",
+      "brick": "brick"
+    },
+    "bindings": {
+      "FINISH": "Finish from product",
+      "ACCESSORY": "Accessory material",
+      "PREP": "Surface preparation",
+      "BASE": "Base component",
+      "OPTION": "Engineering option",
+      "NONE": "Not linked"
+    },
+    "existing": {
+      "ROUGH": "Rough",
+      "PRE_FINISH": "Pre-finish",
+      "LIVED_IN": "Lived-in (renovated)"
+    },
+    "roles": {
+      "LAYER": "Layer",
+      "INSERT": "Insert"
+    },
+    "severities": {
+      "PROBLEM": "Problem",
+      "HINT": "Hint"
+    },
+    "roomTypes": {
+      "LIVING_ROOM": "Living room",
+      "BEDROOM": "Bedroom",
+      "KITCHEN": "Kitchen",
+      "KITCHEN_LIVING": "Kitchen-living room",
+      "BATHROOM": "Bathroom",
+      "HALLWAY": "Hallway",
+      "STORAGE": "Storage room"
+    },
+    "templates": {
+      "list": {
+        "title": "Layer templates",
+        "new": "New template",
+        "filterSurface": "Surface",
+        "allSurfaces": "All surfaces",
+        "loading": "Loading the templates",
+        "loadFailed": "Could not load the templates",
+        "retry": "Retry",
+        "emptyTitle": "No templates yet",
+        "emptyText": "Create the first layer template for a cut.",
+        "layersCount": "{count, plural, one {# layer} other {# layers}}",
+        "unnamed": "untitled",
+        "scopeAll": "Whole surface",
+        "scopeCategory": "{category}"
+      },
+      "form": {
+        "title": "Layer template",
+        "newTitle": "New layer template",
+        "editTitle": "Template: {name}",
+        "back": "Back to the list",
+        "loading": "Loading the template",
+        "loadFailed": "Could not load the template",
+        "retry": "Retry",
+        "notFoundTitle": "Template not found",
+        "notFoundText": "It may have been deleted already.",
+        "deletedElsewhereTitle": "Template was deleted elsewhere",
+        "deletedElsewhereText": "It was deleted in another session. You can keep your edits, but saving will fail.",
+        "lastChanged": "Last changed {time} by {user}",
+        "lastChangedAnon": "Last changed {time}",
+        "loadingOptions": "Loading",
+        "sections": {
+          "details": "Details",
+          "layers": "Layers"
+        },
+        "name": "Name",
+        "surface": "Surface",
+        "category": "Category",
+        "categoryPlaceholder": "Any category",
+        "materialType": "Material type",
+        "materialTypePlaceholder": "Any type",
+        "scopeLocked": "Surface, category and material type cannot be changed after creation.",
+        "scopeExclusive": "Pick either a category or a material type: choosing one clears the other.",
+        "layersNote": "The top layer is the one closest to the room. The order sets the cut from top to bottom.",
+        "layersEmpty": "No layers yet. Add the first one.",
+        "layersRequired": "Add at least one layer",
+        "layersLimit": "Up to 12 layers",
+        "addLayer": "Add layer",
+        "layerGroup": "Layer {n}",
+        "layerKey": "Key",
+        "layerKeyHint": "Unique within the template, Latin letters",
+        "layerKeyFormat": "Lowercase Latin letters, digits and _, starting with a letter",
+        "layerName": "Layer name",
+        "hatch": "Hatch",
+        "thickness": "Thickness",
+        "thicknessUnit": "mm",
+        "role": "Kind",
+        "binding": "Linked to the estimate",
+        "coefficient": "Coefficient",
+        "coefficientPlaceholder": "Choose a coefficient",
+        "rule": "Rule",
+        "rulePlaceholder": "Choose a rule",
+        "rulePrepPlaceholder": "No rule",
+        "option": "Option",
+        "optionPlaceholder": "Choose an option",
+        "existingFrom": "Shown as existing",
+        "existingFromHint": "Renovation stages at which this layer is already in the room",
+        "heatedFloor": "Heated floor",
+        "heatedFloorOptions": {
+          "any": "No condition",
+          "only": "Only with heated floor",
+          "without": "Only without heated floor"
+        },
+        "remove": "Remove layer {name}",
+        "unnamedLayer": "unnamed",
+        "unnamed": "untitled",
+        "whenOption": "Only with option",
+        "whenOptionNone": "No condition",
+        "missingChoice": "{value} (not in the list)",
+        "drag": "Drag layer {name}",
+        "moveUp": "Move layer {name} up",
+        "moveDown": "Move layer {name} down",
+        "pickedUp": "Picked up layer {name}, position {position} of {total}.",
+        "movedOver": "Layer {name} is at position {position} of {total}.",
+        "dropped": "Dropped layer {name}, position {position} of {total}.",
+        "cancelled": "Moving layer {name} cancelled.",
+        "instructions": "Press space to pick up a layer, arrow keys to move it, space to drop, escape to cancel.",
+        "delete": {
+          "title": "Delete the template?",
+          "description": "The template will be gone for good. A published template has to be unpublished first.",
+          "confirm": "Delete",
+          "cancel": "Cancel",
+          "close": "Close"
+        }
+      }
+    },
+    "compatibility": {
+      "list": {
+        "title": "Compatibility rules",
+        "new": "New rule",
+        "loading": "Loading rules",
+        "loadFailed": "Could not load the rules",
+        "retry": "Retry",
+        "emptyTitle": "No rules yet",
+        "emptyText": "Create the first compatibility rule for the cut.",
+        "disabled": "Disabled",
+        "toggle": "Rule {name} enabled",
+        "reorderFailed": "Could not save the order",
+        "toggleFailed": "Could not change the rule state",
+        "drag": "Drag rule {name}",
+        "moveUp": "Move rule {name} up",
+        "moveDown": "Move rule {name} down",
+        "pickedUp": "Rule {name} picked up, position {position} of {total}.",
+        "movedOver": "Rule {name} at position {position} of {total}.",
+        "dropped": "Rule {name} dropped, position {position} of {total}.",
+        "cancelled": "Move of rule {name} cancelled.",
+        "instructions": "Press space to pick up a rule, use the arrow keys to move it, space to drop it, Escape to cancel."
+      },
+      "form": {
+        "title": "Compatibility rule",
+        "newTitle": "New compatibility rule",
+        "editTitle": "Rule: {name}",
+        "unnamed": "untitled",
+        "back": "Back to the list",
+        "loading": "Loading the rule",
+        "loadFailed": "Could not load the rule",
+        "retry": "Retry",
+        "notFoundTitle": "Rule not found",
+        "notFoundText": "It may have been deleted already.",
+        "deletedElsewhereTitle": "Rule deleted elsewhere",
+        "deletedElsewhereText": "It was deleted in another session. Your edits stay, but they cannot be saved.",
+        "lastChanged": "Last changed {time} by {user}",
+        "lastChangedAnon": "Last changed {time}",
+        "loadingOptions": "Loading",
+        "sections": {
+          "details": "General",
+          "condition": "When it applies",
+          "requires": "What is checked",
+          "texts": "Texts"
+        },
+        "key": "Key",
+        "keyHint": "Unique, in Latin letters",
+        "severity": "Type",
+        "surface": "Surface",
+        "category": "Category",
+        "categoryPlaceholder": "Any category",
+        "materialType": "Material type",
+        "materialTypePlaceholder": "Any type",
+        "conditionNote": "The rule fires when every condition you set is met. An empty group does not restrict.",
+        "heatedFloor": "Only with a heated floor",
+        "roomTypes": "Room types",
+        "options": "Engineering options",
+        "optionsHint": "One of the chosen is enough",
+        "layerKeys": "Layer in the cut",
+        "layerKeysHint": "The cut has at least one of the chosen layers",
+        "surfaceLayerKeys": "Layer of the existing surface",
+        "surfaceLayerKeysHint": "The existing surface has at least one of the chosen layers",
+        "noChoices": "No choices",
+        "missingChoice": "{value} (not in the list)",
+        "attribute": "Product attribute",
+        "attributes": {
+          "heatedFloorCompatible": "Compatible with heated floor",
+          "moistureResistant": "Moisture resistant",
+          "maxWeightKgSqm": "Weight per square meter"
+        },
+        "equals": "Must be",
+        "equalsYes": "Yes",
+        "equalsNo": "No",
+        "maxWeight": "Maximum weight",
+        "maxWeightUnit": "kg/m²",
+        "messageTitle": "Title",
+        "messageText": "Explanation",
+        "messageSuggestion": "Suggestion",
+        "tagOk": "Label when it fits",
+        "tagBad": "Label when it does not fit",
+        "enabled": "Rule enabled",
+        "enabledHint": "A disabled rule is left out of the calculation.",
+        "delete": {
+          "title": "Delete the rule?",
+          "description": "The rule will be gone for good. To only pause it, disable the rule.",
+          "confirm": "Delete",
+          "cancel": "Cancel",
+          "close": "Close"
+        }
+      }
     }
   },
   "AdminEngineering": {

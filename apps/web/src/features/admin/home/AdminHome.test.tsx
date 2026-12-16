@@ -96,7 +96,7 @@ describe.each(forEachLocale)('AdminHome (%s)', (locale) => {
     const cards = screen.getByRole('region', {
       name: locale === 'en' ? 'Sections' : 'Розділи',
     });
-    expect(within(cards).getAllByRole('link')).toHaveLength(14);
+    expect(within(cards).getAllByRole('link')).toHaveLength(16);
   });
 
   it('has no axe violations', async () => {

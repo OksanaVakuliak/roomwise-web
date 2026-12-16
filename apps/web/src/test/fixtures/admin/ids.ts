@@ -91,6 +91,16 @@ export const adminIds = {
     rejected: adminUuid(1003),
     spam: adminUuid(1004),
   },
+  layerTemplates: {
+    floor: adminUuid(1200),
+    walls: adminUuid(1201),
+    draftCeiling: adminUuid(1202),
+  },
+  compatibilityRules: {
+    heatedFloor: adminUuid(1300),
+    tileOnDrywall: adminUuid(1301),
+    wetRoom: adminUuid(1302),
+  },
   images: {
     laminate: adminUuid(1100),
     style: adminUuid(1101),
