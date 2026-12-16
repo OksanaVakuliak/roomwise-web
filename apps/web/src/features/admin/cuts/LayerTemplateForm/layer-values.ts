@@ -51,6 +51,7 @@ export type HeatedFloor = 'any' | 'only' | 'without';
 export const HEATED_FLOOR: readonly HeatedFloor[] = ['any', 'only', 'without'];
 
 export const KEY_PATTERN = /^[a-z][a-z0-9_]{1,40}$/;
+export const MAX_LAYERS = 12;
 const THICKNESS_MIN_MM = 0.1;
 const THICKNESS_MAX_MM = 200;
 
@@ -240,6 +241,15 @@ const invalid = (fields: FieldFailure[]) =>
 export function assertValid(values: TemplateValues, publish: boolean) {
   const fields: FieldFailure[] = [];
   const seen = new Set<string>();
+  if (values.layers.length === 0) {
+    fields.push({ path: 'layers', code: 'TOO_FEW', params: { min: 1 } });
+  } else if (values.layers.length > MAX_LAYERS) {
+    fields.push({
+      path: 'layers',
+      code: 'TOO_MANY',
+      params: { max: MAX_LAYERS },
+    });
+  }
   values.layers.forEach((layer, index) => {
     const key = layer.key.trim();
     if (key === '') {

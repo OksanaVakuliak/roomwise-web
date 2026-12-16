@@ -909,6 +909,11 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     expect(material).toHaveValue('');
 
     fireEvent.change(material, { target: { value: materialId } });
+    fireEvent.click(screen.getByRole('button', { name: t.addLayer }));
+    fillLayer(1);
+    fireEvent.change(within(row(1)).getByLabelText(t.thickness), {
+      target: { value: '5' },
+    });
     fireEvent.change(screen.getByLabelText(names(t.name)), {
       target: { value: 'Floor' },
     });
@@ -1098,6 +1103,49 @@ describe.each(forEachLocale)('LayerTemplateForm (%s)', (locale: Locale) => {
     );
 
     expect(await screen.findByText(t.notFoundTitle)).toBeInTheDocument();
+  });
+
+  it('refuses to save a new template without layers', async () => {
+    renderNew();
+    fireEvent.change(await screen.findByLabelText(names(t.name)), {
+      target: { value: 'Floor' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: saveName }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      t.layersRequired,
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('disables adding a layer at the limit', async () => {
+    renderEdit(draftFloor());
+    await screen.findByLabelText(names(t.name));
+    const add = screen.getByRole('button', { name: t.addLayer });
+    expect(screen.queryByText(t.layersLimit)).not.toBeInTheDocument();
+
+    for (let count = 5; count < 12; count += 1) {
+      expect(add).toBeEnabled();
+      fireEvent.click(add);
+    }
+
+    expect(add).toBeDisabled();
+    expect(screen.getByText(t.layersLimit)).toBeInTheDocument();
+  });
+
+  it('shows a server error on the layer count', async () => {
+    patch.mockResolvedValue(
+      failure(
+        makeAdminFailure(400, 'VALIDATION_FAILED', {
+          fields: [{ path: 'layers', code: 'TOO_MANY', params: { max: 12 } }],
+        }),
+      ),
+    );
+    await saveChanged(draftFloor());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      message(catalog.AdminErrors.field.TOO_MANY, { max: 12 }),
+    );
   });
 
   it('has no a11y violations on the new form with a layer', async () => {

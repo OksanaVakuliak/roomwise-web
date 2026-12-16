@@ -2797,6 +2797,8 @@
         "scopeExclusive": "Pick either a category or a material type: choosing one clears the other.",
         "layersNote": "The top layer is the one closest to the room. The order sets the cut from top to bottom.",
         "layersEmpty": "No layers yet. Add the first one.",
+        "layersRequired": "Add at least one layer",
+        "layersLimit": "Up to 12 layers",
         "addLayer": "Add layer",
         "layerGroup": "Layer {n}",
         "layerKey": "Key",

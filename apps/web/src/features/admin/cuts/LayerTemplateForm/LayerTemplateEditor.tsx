@@ -58,6 +58,7 @@ import {
   comparable,
   emptyValues,
   type LayerValue,
+  MAX_LAYERS,
   newLayer,
   type Status,
   SURFACES,
@@ -74,7 +75,10 @@ const LAYER_FIELD =
   /^layers\.\d+\.(key|name\.(en|uk)|thickness|targetId|existingFrom|heatedFloor|whenOptionId)$/;
 
 const isRendered = (path: string) =>
-  path === 'name.en' || path === 'name.uk' || LAYER_FIELD.test(path);
+  path === 'layers' ||
+  path === 'name.en' ||
+  path === 'name.uk' ||
+  LAYER_FIELD.test(path);
 
 type Applied = {
   source: TemplateValues;
@@ -450,6 +454,13 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
       ? form.error
       : deleteError;
   const message = failure ? adminErrorMessage(failure) : null;
+  const layersError = form.errors.layers
+    ? values.layers.length === 0
+      ? t('layersRequired')
+      : values.layers.length > MAX_LAYERS
+        ? t('layersLimit')
+        : form.errors.layers
+    : null;
   const time = template
     ? format.dateTime(new Date(template.updatedAt), {
         dateStyle: 'medium',
@@ -589,11 +600,23 @@ export function LayerTemplateEditor({ template }: LayerTemplateEditorProps) {
           ) : (
             <p className={styles.meta}>{t('layersEmpty')}</p>
           )}
+          {layersError ? (
+            <p className={styles.error} role="alert">
+              {layersError}
+            </p>
+          ) : null}
           <div className={styles.add}>
-            <Button kind="outline" onClick={onAddLayer}>
+            <Button
+              kind="outline"
+              disabled={values.layers.length >= MAX_LAYERS}
+              onClick={onAddLayer}
+            >
               {t('addLayer')}
             </Button>
           </div>
+          {values.layers.length >= MAX_LAYERS ? (
+            <p className={styles.hint}>{t('layersLimit')}</p>
+          ) : null}
         </section>
       </div>
       <SaveBar
