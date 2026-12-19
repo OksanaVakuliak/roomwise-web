@@ -1229,6 +1229,53 @@ describe.each(forEachLocale)('Options (%s)', (locale: Locale) => {
     );
   });
 
+  it('reports the saved cost change when the patch conflicts, then reports only its own steps', async () => {
+    const archived = {
+      ...airConditioner,
+      status: 'ARCHIVED',
+      revision: 'rev-2',
+    };
+    post.mockResolvedValueOnce({ data: archived, response: { status: 200 } });
+    patch.mockResolvedValueOnce(failure(adminErrors.staleRevision()));
+    await setup();
+    const dialog = await openEdit(airConditioner);
+    const latest = { ...archived, revision: 'rev-9' };
+    const base = get.getMockImplementation() as (
+      path: string,
+      init?: unknown,
+    ) => Promise<unknown>;
+    get.mockImplementation(async (path: string, init?: unknown) =>
+      path === '/api/v1/admin/options/{id}'
+        ? { data: latest, response: { status: 200 } }
+        : base(path, init),
+    );
+    setPrice(dialog, '900');
+    fireEvent.change(statusSelect(dialog), { target: { value: 'ARCHIVED' } });
+    save(dialog);
+    fireEvent.click(
+      await within(dialog).findByRole('button', {
+        name: labels.form.conflict.accept,
+      }),
+    );
+    expect(
+      toastMessages().filter((text) => text === labels.form.savedPartial),
+    ).toHaveLength(1);
+
+    for (const { id } of useToasts.getState().items) toast.dismiss(id);
+    patch.mockResolvedValue({
+      data: { ...latest, revision: 'rev-10' },
+      response: { status: 200 },
+    });
+    fireEvent.change(fieldDescription(dialog, 'en'), {
+      target: { value: 'Quiet cooling' },
+    });
+    save(dialog);
+
+    await waitFor(() => expect(toastMessages()).toContain(labels.form.saved));
+    expect(toastMessages()).not.toContain(labels.form.savedCost);
+    expect(toastMessages()).not.toContain(labels.form.savedPartial);
+  });
+
   it('keeps the plain toast when a retry saves only non-cost fields after a failed status change', async () => {
     patch.mockResolvedValue({
       data: { ...airConditioner, revision: 'rev-2' },

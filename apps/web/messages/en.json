@@ -1601,6 +1601,7 @@
       "delete": "Delete",
       "saved": "Saved",
       "savedCost": "Saved. Applies to new calculations; saved ones do not change.",
+      "savedPartial": "Some changes are already saved and affect new estimates; saved estimates don't change.",
       "leave": {
         "title": "Leave without saving?",
         "description": "You have unsaved changes. If you leave this page, they will be lost.",
