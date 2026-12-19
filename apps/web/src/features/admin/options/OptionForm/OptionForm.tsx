@@ -119,11 +119,13 @@ export function OptionForm({
   const zeroConfirmed = useRef(false);
   const applied = useRef<Applied | null>(null);
   const costSaved = useRef(false);
+  const costSavedBeforeConflict = useRef(false);
   const optionId = option?.id;
   const protectedOption = option?.code != null;
 
   const fetchLatest = useCallback(async () => {
     applied.current = null;
+    costSavedBeforeConflict.current = costSaved.current;
     costSaved.current = false;
     const latest = await fetchOption(optionId as string);
     return {
@@ -240,8 +242,13 @@ export function OptionForm({
   const run = useCallback(
     (confirmed: boolean) => {
       zeroConfirmed.current = confirmed;
+      costSavedBeforeConflict.current = false;
       void submit(save).then((ok) => {
-        if (!ok) return;
+        if (!ok) {
+          if (costSavedBeforeConflict.current) notify.partial();
+          costSavedBeforeConflict.current = false;
+          return;
+        }
         notify({ affectsCost: !option || costSaved.current });
         costSaved.current = false;
         onSaved();
