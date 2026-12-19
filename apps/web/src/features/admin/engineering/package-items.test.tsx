@@ -625,6 +625,58 @@ describe.each(forEachLocale)('PackageItems (%s)', (locale: Locale) => {
     );
   });
 
+  it('reports the saved cost change when a later step conflicts, then reports only its own steps', async () => {
+    const saved = { ...ventilation, priceCents: 9900, revision: 'rev-2' };
+    patch.mockResolvedValueOnce({ data: saved, response: { status: 200 } });
+    post.mockResolvedValueOnce(failure(adminErrors.staleRevision()));
+    await setup();
+    const dialog = await openEdit(ventilation);
+    const latest = { ...saved, revision: 'rev-9' };
+    get.mockImplementation(async (path: string) =>
+      path.includes('package-items')
+        ? {
+            data: { items: [wiring, plumbing, latest] },
+            response: { status: 200 },
+          }
+        : { data: makeAdminMe(), response: { status: 200 } },
+    );
+    fireEvent.change(within(dialog).getByLabelText(new RegExp(t.price)), {
+      target: { value: '99' },
+    });
+    fireEvent.change(descriptionField(dialog, 'uk'), {
+      target: { value: 'Примусова вентиляція.' },
+    });
+    fireEvent.change(within(dialog).getByLabelText(t.status), {
+      target: { value: 'PUBLISHED' },
+    });
+    save(dialog);
+    fireEvent.click(
+      await within(dialog).findByRole('button', {
+        name: labels.form.conflict.accept,
+      }),
+    );
+    expect(
+      toastMessages().filter((text) => text === labels.form.savedPartial),
+    ).toHaveLength(1);
+
+    for (const { id } of useToasts.getState().items) toast.dismiss(id);
+    patch.mockResolvedValue({
+      data: { ...latest, revision: 'rev-10' },
+      response: { status: 200 },
+    });
+    fireEvent.change(
+      within(dialog).getByLabelText(
+        `${t.name} (${labels.fields.languages.en})`,
+      ),
+      { target: { value: 'Ventilation 2' } },
+    );
+    save(dialog);
+
+    await waitFor(() => expect(toastMessages()).toContain(labels.form.saved));
+    expect(toastMessages()).not.toContain(labels.form.savedCost);
+    expect(toastMessages()).not.toContain(labels.form.savedPartial);
+  });
+
   it('sends the status change after accepting a newer version with a different status', async () => {
     patch.mockResolvedValueOnce(failure(adminErrors.staleRevision()));
     await setup();

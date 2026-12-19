@@ -128,10 +128,12 @@ export function PackageItemForm({
   const [priceResetKey, setPriceResetKey] = useState(0);
   const applied = useRef<Applied | null>(null);
   const costSaved = useRef(false);
+  const costSavedBeforeConflict = useRef(false);
   const itemId = item?.id;
 
   const fetchLatest = useCallback(async () => {
     applied.current = null;
+    costSavedBeforeConflict.current = costSaved.current;
     costSaved.current = false;
     const latest = (await fetchPackageItems()).find(
       (candidate) => candidate.id === itemId,
@@ -248,8 +250,13 @@ export function PackageItemForm({
   );
 
   const onSave = useCallback(() => {
+    costSavedBeforeConflict.current = false;
     void submit(save).then((ok) => {
-      if (!ok) return;
+      if (!ok) {
+        if (costSavedBeforeConflict.current) notify.partial();
+        costSavedBeforeConflict.current = false;
+        return;
+      }
       notify({ affectsCost: !item || costSaved.current });
       costSaved.current = false;
       onSaved();
