@@ -1,5 +1,6 @@
 import type { Wall } from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
+import { makeSceneColors } from '@/test/fixtures/scene-colors';
 import { roomPlane, type Vec3 } from './geometry';
 import {
   ARCH_OUTLINE_SEGMENTS,
@@ -307,8 +308,9 @@ describe('wall mapping', () => {
     'measures the offset on wall %s from the previous corner',
     async (wall, lengthMm, previous, next) => {
       const { createRoomMesh } = await import('./engine/room-mesh');
-      const colors = { background: '#fff', neutral: '#ccc', edge: '#222' };
-      const { mesh } = createRoomMesh(room, colors).planes[WALL_PLANES[wall]];
+      const { mesh } = createRoomMesh(room, makeSceneColors()).planes[
+        WALL_PLANES[wall]
+      ];
       mesh.updateMatrixWorld(true);
       const world = ([x, y, z]: Vec3) =>
         mesh.localToWorld(mesh.position.clone().set(x, y, z)).toArray();

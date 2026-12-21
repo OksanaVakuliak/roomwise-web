@@ -12,6 +12,7 @@ import {
   visibleFaces,
 } from '../camera';
 import { type DimensionKey, dimensionSector, type RoomSize } from '../geometry';
+import { sameSceneColors } from '../scene-colors';
 import { pickTextureUrl } from '../texture-source';
 import type {
   CameraView,
@@ -72,6 +73,12 @@ const initialColors: SceneColors = {
   background: '#ffffff',
   neutral: '#cccccc',
   edge: '#333333',
+  elements: {
+    leaf: '#b08d67',
+    frame: '#f4f2ec',
+    glass: '#9fc4d4',
+    skirting: '#ece8de',
+  },
 };
 
 function roomSize({ lengthM, widthM, heightM }: RoomSize): RoomSize {
@@ -458,13 +465,7 @@ export function createRoomSceneController({
       else if (applySurfaces(true)) render();
     },
     setColors(next) {
-      if (
-        next.background === colors.background &&
-        next.neutral === colors.neutral &&
-        next.edge === colors.edge
-      ) {
-        return;
-      }
+      if (sameSceneColors(next, colors)) return;
       colors = next;
       if (!renderer) return;
       renderer.setClearColor(next.background);

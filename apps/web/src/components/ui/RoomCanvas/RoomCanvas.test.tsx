@@ -8,11 +8,8 @@ import {
 import { createRef, type MutableRefObject } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomSceneController } from '@/lib/room-3d/engine/controller';
-import type {
-  RoomSceneInput,
-  SceneColors,
-  SceneStatus,
-} from '@/lib/room-3d/types';
+import type { RoomSceneInput, SceneStatus } from '@/lib/room-3d/types';
+import { makeSceneColors } from '@/test/fixtures/scene-colors';
 import { loadRoomEngine } from './load-engine';
 import { RoomCanvas } from './RoomCanvas';
 
@@ -46,11 +43,7 @@ const input: RoomSceneInput = {
     ceiling: { kind: 'neutral', reason: 'unselected' },
   },
 };
-const colors: SceneColors = {
-  background: '#fff',
-  neutral: '#ccc',
-  edge: '#000',
-};
+const colors = makeSceneColors();
 
 const resizeCallbacks: ResizeObserverCallback[] = [];
 const intersectionCallbacks: IntersectionObserverCallback[] = [];

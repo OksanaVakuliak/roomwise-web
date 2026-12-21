@@ -32,10 +32,13 @@ export type CameraView = {
   distance: number;
 };
 
+export type ElementMaterial = 'leaf' | 'frame' | 'glass' | 'skirting';
+
 export type SceneColors = {
   background: string;
   neutral: string;
   edge: string;
+  elements: Record<ElementMaterial, string>;
 };
 
 export type SceneStatus = 'loading' | 'ready' | 'error' | 'lost';

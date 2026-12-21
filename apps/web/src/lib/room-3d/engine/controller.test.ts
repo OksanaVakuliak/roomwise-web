@@ -11,6 +11,7 @@ import {
   Texture,
 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeSceneColors } from '@/test/fixtures/scene-colors';
 import {
   cameraLimits,
   cameraPosition,
@@ -18,12 +19,7 @@ import {
   defaultView,
 } from '../camera';
 import { type PlaneId, textureRepeat } from '../geometry';
-import type {
-  RoomSceneInput,
-  SceneColors,
-  SceneMaterial,
-  SceneStatus,
-} from '../types';
+import type { RoomSceneInput, SceneMaterial, SceneStatus } from '../types';
 import {
   createRoomSceneController,
   type DimensionLabel,
@@ -75,11 +71,7 @@ vi.mock('three', async (importOriginal) => {
   return { ...actual, WebGLRenderer };
 });
 
-const colors: SceneColors = {
-  background: '#ffffff',
-  neutral: '#cccccc',
-  edge: '#222222',
-};
+const colors = makeSceneColors();
 const input: RoomSceneInput = {
   roomKey: 'a',
   lengthM: 5,
