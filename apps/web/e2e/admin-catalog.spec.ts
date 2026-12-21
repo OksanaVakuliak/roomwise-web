@@ -95,6 +95,19 @@ function announced(
   return expect(page.getByText(text)).toBeAttached();
 }
 
+function clicksDelivered(page: Page) {
+  return page.evaluate(() => {
+    let delivered = false;
+    const listener = () => {
+      delivered = true;
+    };
+    document.body.addEventListener('click', listener);
+    document.body.click();
+    document.body.removeEventListener('click', listener);
+    return delivered;
+  });
+}
+
 async function dragWithMouse(
   page: Page,
   name: string,
@@ -112,6 +125,7 @@ async function dragWithMouse(
   await page.mouse.move(to.x + to.width / 2, to.y + 2, { steps: 15 });
   await announced(page, 'movedOver', name, 2);
   await page.mouse.up();
+  await expect.poll(() => clicksDelivered(page)).toBe(true);
 }
 
 test.describe('room type category order', () => {

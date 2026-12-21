@@ -1,3 +1,4 @@
+import { RoomElementsSchema } from '@roomwise/calc-engine';
 import {
   createDefaultDraft,
   DraftRoomSchema,
@@ -7,7 +8,7 @@ import {
   StepIdSchema,
 } from './schema';
 
-export const DRAFT_VERSION = 3;
+export const DRAFT_VERSION = 4;
 
 export type DraftMigration = {
   draft: DraftV1;
@@ -34,7 +35,20 @@ const transitions: Record<number, (state: unknown) => unknown> = {
       ...(state.styleId != null && { styleAuto: true }),
     };
   },
+  3: (state) =>
+    isRecord(state) && Array.isArray(state.rooms)
+      ? {
+          ...state,
+          rooms: state.rooms.map((room) =>
+            isRecord(room) ? { ...room, elements: null } : room,
+          ),
+        }
+      : state,
 };
+
+const SalvagedRoomSchema = DraftRoomSchema.extend({
+  elements: RoomElementsSchema.nullable().catch(null),
+});
 
 export function salvage(state: unknown): DraftV1 | null {
   if (!isRecord(state)) {
@@ -56,7 +70,7 @@ export function salvage(state: unknown): DraftV1 | null {
   }
   if (Array.isArray(state.rooms)) {
     draft.rooms = state.rooms.slice(0, MAX_ROOMS_STORED).flatMap((room) => {
-      const result = DraftRoomSchema.safeParse(room);
+      const result = SalvagedRoomSchema.safeParse(room);
       return result.success ? [result.data] : [];
     });
     recovered += draft.rooms.length;

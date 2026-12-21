@@ -879,6 +879,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/elements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PublicElementsController_getElements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/elements/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ElementTypesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/elements/types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ElementTypesController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ElementTypesController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/elements/default-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DefaultSetsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/elements/default-sets/{roomTypeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["DefaultSetsController_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/elements/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ElementSettingsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["ElementSettingsController_update"];
+        trace?: never;
+    };
     "/api/v1/public/calculations": {
         parameters: {
             query?: never;
@@ -1585,6 +1681,8 @@ export interface components {
             unit: "SQM" | "LINEAR_M" | "PIECE";
             wastePercentOverride: number | null;
             heatedFloorCompatible: boolean;
+            moistureResistant: boolean | null;
+            maxWeightKgSqm: number | null;
             images: {
                 /** Format: uuid */
                 id: string;
@@ -1661,6 +1759,8 @@ export interface components {
             unit: "SQM" | "LINEAR_M" | "PIECE";
             wastePercentOverride?: number | null;
             heatedFloorCompatible: boolean;
+            moistureResistant?: boolean | null;
+            maxWeightKgSqm?: number | null;
             images: {
                 /** Format: uuid */
                 imageId: string;
@@ -1712,6 +1812,8 @@ export interface components {
             unit?: "SQM" | "LINEAR_M" | "PIECE";
             wastePercentOverride?: number | null;
             heatedFloorCompatible?: boolean;
+            moistureResistant?: boolean | null;
+            maxWeightKgSqm?: number | null;
             images?: {
                 /** Format: uuid */
                 imageId: string;
@@ -1771,6 +1873,8 @@ export interface components {
             unit: "SQM" | "LINEAR_M" | "PIECE";
             wastePercentOverride: number | null;
             heatedFloorCompatible: boolean;
+            moistureResistant: boolean | null;
+            maxWeightKgSqm: number | null;
             images: {
                 /** Format: uuid */
                 id: string;
@@ -2460,6 +2564,19 @@ export interface components {
                         productId: string | null;
                         areaShare?: number;
                     }[];
+                    elements?: {
+                        clientId: string;
+                        /** Format: uuid */
+                        typeId: string;
+                        /** @enum {string} */
+                        origin: "DEFAULT" | "ADDED";
+                        placement?: {
+                            /** @enum {string} */
+                            wall: "A" | "B" | "C" | "D";
+                            offsetMm: number;
+                            bottomMm: number;
+                        };
+                    }[] | null;
                 }[];
                 options: {
                     optionId: string;
@@ -3327,6 +3444,209 @@ export interface components {
         CompatibilityRuleOrderDto: {
             ids: string[];
         };
+        ElementCatalogResponseDto_Output: {
+            version: string;
+            settings: {
+                wallThicknessMm: number;
+            };
+            types: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH" | "SKIRTING_FLOOR" | "SKIRTING_CEILING" | "CASING" | "WINDOW_SILL";
+                name: {
+                    uk: string;
+                    en: string;
+                };
+                widthMm: {
+                    min: number;
+                    default: number;
+                    max: number;
+                };
+                heightMm: {
+                    min: number;
+                    default: number;
+                    max: number;
+                };
+                depthMm: number;
+                bottomMm: number;
+                constraints: {
+                    minCornerOffsetMm: number;
+                    minGapMm: number;
+                    minTopGapMm: number;
+                } | null;
+            }[];
+            defaultSets: {
+                /** @enum {string} */
+                roomTypeCode: "LIVING_ROOM" | "BEDROOM" | "KITCHEN" | "KITCHEN_LIVING" | "BATHROOM" | "HALLWAY" | "STORAGE";
+                items: {
+                    /** Format: uuid */
+                    elementTypeId: string;
+                    quantity: number;
+                }[];
+            }[];
+        };
+        ElementTypeAdminListResponseDto_Output: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH" | "SKIRTING_FLOOR" | "SKIRTING_CEILING" | "CASING" | "WINDOW_SILL";
+                name: {
+                    uk: string;
+                    en: string;
+                };
+                enabled: boolean;
+                widthMm: {
+                    min: number;
+                    default: number;
+                    max: number;
+                };
+                heightMm: {
+                    min: number;
+                    default: number;
+                    max: number;
+                };
+                depthMm: number;
+                bottomMm: number;
+                constraints: {
+                    minCornerOffsetMm: number;
+                    minGapMm: number;
+                    minTopGapMm: number;
+                } | null;
+                sortOrder: number;
+                /** Format: uuid */
+                revision: string;
+                /** Format: date-time */
+                updatedAt: string;
+                updatedBy: {
+                    /** Format: uuid */
+                    id: string;
+                    login: string;
+                } | null;
+            }[];
+        };
+        ElementTypeAdminDto_Output: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH" | "SKIRTING_FLOOR" | "SKIRTING_CEILING" | "CASING" | "WINDOW_SILL";
+            name: {
+                uk: string;
+                en: string;
+            };
+            enabled: boolean;
+            widthMm: {
+                min: number;
+                default: number;
+                max: number;
+            };
+            heightMm: {
+                min: number;
+                default: number;
+                max: number;
+            };
+            depthMm: number;
+            bottomMm: number;
+            constraints: {
+                minCornerOffsetMm: number;
+                minGapMm: number;
+                minTopGapMm: number;
+            } | null;
+            sortOrder: number;
+            /** Format: uuid */
+            revision: string;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy: {
+                /** Format: uuid */
+                id: string;
+                login: string;
+            } | null;
+        };
+        PatchElementTypeDto: {
+            /** Format: uuid */
+            revision: string;
+            name?: {
+                uk: string;
+                en: string;
+            };
+            enabled?: boolean;
+            widthMm?: {
+                min: number;
+                default: number;
+                max: number;
+            };
+            heightMm?: {
+                min: number;
+                default: number;
+                max: number;
+            };
+            depthMm?: number;
+            bottomMm?: number;
+            constraints?: {
+                minCornerOffsetMm: number;
+                minGapMm: number;
+                minTopGapMm: number;
+            };
+        };
+        DefaultSetAdminListResponseDto_Output: {
+            items: {
+                /** Format: uuid */
+                roomTypeId: string;
+                roomTypeCode: string;
+                roomTypeName: {
+                    en: string;
+                    uk: string;
+                };
+                items: {
+                    /** Format: uuid */
+                    elementTypeId: string;
+                    quantity: number;
+                }[];
+                revision: string | null;
+            }[];
+        };
+        ReplaceDefaultSetDto: {
+            revision: string | null;
+            items: {
+                /** Format: uuid */
+                elementTypeId: string;
+                quantity: number;
+            }[];
+        };
+        DefaultSetAdminDto_Output: {
+            /** Format: uuid */
+            roomTypeId: string;
+            roomTypeCode: string;
+            roomTypeName: {
+                en: string;
+                uk: string;
+            };
+            items: {
+                /** Format: uuid */
+                elementTypeId: string;
+                quantity: number;
+            }[];
+            revision: string | null;
+        };
+        ElementSettingsAdminDto_Output: {
+            wallThicknessMm: number;
+            /** Format: uuid */
+            revision: string;
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy: {
+                /** Format: uuid */
+                id: string;
+                login: string;
+            } | null;
+        };
+        PatchElementSettingsDto: {
+            /** Format: uuid */
+            revision: string;
+            wallThicknessMm: number;
+        };
         SaveCalculationRequestDto: {
             configuration: {
                 /**
@@ -3353,6 +3673,19 @@ export interface components {
                         productId: string | null;
                         areaShare?: number;
                     }[];
+                    elements?: {
+                        clientId: string;
+                        /** Format: uuid */
+                        typeId: string;
+                        /** @enum {string} */
+                        origin: "DEFAULT" | "ADDED";
+                        placement?: {
+                            /** @enum {string} */
+                            wall: "A" | "B" | "C" | "D";
+                            offsetMm: number;
+                            bottomMm: number;
+                        };
+                    }[] | null;
                 }[];
                 options: {
                     optionId: string;
@@ -3406,6 +3739,19 @@ export interface components {
                             productId: string | null;
                             areaShare?: number;
                         }[];
+                        elements?: {
+                            clientId: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            /** @enum {string} */
+                            origin: "DEFAULT" | "ADDED";
+                            placement?: {
+                                /** @enum {string} */
+                                wall: "A" | "B" | "C" | "D";
+                                offsetMm: number;
+                                bottomMm: number;
+                            };
+                        }[] | null;
                     }[];
                     options: {
                         optionId: string;
@@ -3414,6 +3760,97 @@ export interface components {
                     }[];
                     /** @enum {string} */
                     currency: "USD" | "UAH";
+                };
+                elements?: {
+                    wallThicknessMm: number;
+                    types: {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH" | "SKIRTING_FLOOR" | "SKIRTING_CEILING" | "CASING" | "WINDOW_SILL";
+                        name: {
+                            uk: string;
+                            en: string;
+                        };
+                    }[];
+                    rooms: {
+                        roomClientId: string;
+                        layout: {
+                            wallThicknessMm: number;
+                            walls: {
+                                A: {
+                                    lengthMm: number;
+                                };
+                                B: {
+                                    lengthMm: number;
+                                };
+                                C: {
+                                    lengthMm: number;
+                                };
+                                D: {
+                                    lengthMm: number;
+                                };
+                            };
+                            openings: {
+                                clientId: string;
+                                /** Format: uuid */
+                                typeId: string;
+                                /** @enum {string} */
+                                kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH";
+                                /** @enum {string} */
+                                wall: "A" | "B" | "C" | "D";
+                                offsetMm: number;
+                                bottomMm: number;
+                                widthMm: number;
+                                heightMm: number;
+                                depthMm: number;
+                                reduced: boolean;
+                                casing: {
+                                    widthMm: number;
+                                    depthMm: number;
+                                } | null;
+                                sill: {
+                                    depthMm: number;
+                                    thicknessMm: number;
+                                } | null;
+                            }[];
+                            skirting: {
+                                floor: {
+                                    /** Format: uuid */
+                                    typeId: string;
+                                    heightMm: number;
+                                    depthMm: number;
+                                    runs: {
+                                        /** @enum {string} */
+                                        wall: "A" | "B" | "C" | "D";
+                                        fromMm: number;
+                                        toMm: number;
+                                    }[];
+                                } | null;
+                                ceiling: {
+                                    /** Format: uuid */
+                                    typeId: string;
+                                    heightMm: number;
+                                    depthMm: number;
+                                    runs: {
+                                        /** @enum {string} */
+                                        wall: "A" | "B" | "C" | "D";
+                                        fromMm: number;
+                                        toMm: number;
+                                    }[];
+                                } | null;
+                            };
+                            skipped: {
+                                clientId: string;
+                                /** Format: uuid */
+                                typeId: string;
+                                /** @enum {string} */
+                                kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH" | "SKIRTING_FLOOR" | "SKIRTING_CEILING" | "CASING" | "WINDOW_SILL";
+                                /** @enum {string} */
+                                reason: "NO_SPACE" | "TOO_LOW";
+                            }[];
+                        };
+                    }[];
                 };
                 rooms: {
                     clientId: string;
@@ -3669,6 +4106,19 @@ export interface components {
                         productId: string | null;
                         areaShare?: number;
                     }[];
+                    elements?: {
+                        clientId: string;
+                        /** Format: uuid */
+                        typeId: string;
+                        /** @enum {string} */
+                        origin: "DEFAULT" | "ADDED";
+                        placement?: {
+                            /** @enum {string} */
+                            wall: "A" | "B" | "C" | "D";
+                            offsetMm: number;
+                            bottomMm: number;
+                        };
+                    }[] | null;
                 }[];
                 options: {
                     optionId: string;
@@ -3677,6 +4127,97 @@ export interface components {
                 }[];
                 /** @enum {string} */
                 currency: "USD" | "UAH";
+            };
+            elements?: {
+                wallThicknessMm: number;
+                types: {
+                    /** Format: uuid */
+                    id: string;
+                    /** @enum {string} */
+                    kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH" | "SKIRTING_FLOOR" | "SKIRTING_CEILING" | "CASING" | "WINDOW_SILL";
+                    name: {
+                        uk: string;
+                        en: string;
+                    };
+                }[];
+                rooms: {
+                    roomClientId: string;
+                    layout: {
+                        wallThicknessMm: number;
+                        walls: {
+                            A: {
+                                lengthMm: number;
+                            };
+                            B: {
+                                lengthMm: number;
+                            };
+                            C: {
+                                lengthMm: number;
+                            };
+                            D: {
+                                lengthMm: number;
+                            };
+                        };
+                        openings: {
+                            clientId: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            /** @enum {string} */
+                            kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH";
+                            /** @enum {string} */
+                            wall: "A" | "B" | "C" | "D";
+                            offsetMm: number;
+                            bottomMm: number;
+                            widthMm: number;
+                            heightMm: number;
+                            depthMm: number;
+                            reduced: boolean;
+                            casing: {
+                                widthMm: number;
+                                depthMm: number;
+                            } | null;
+                            sill: {
+                                depthMm: number;
+                                thicknessMm: number;
+                            } | null;
+                        }[];
+                        skirting: {
+                            floor: {
+                                /** Format: uuid */
+                                typeId: string;
+                                heightMm: number;
+                                depthMm: number;
+                                runs: {
+                                    /** @enum {string} */
+                                    wall: "A" | "B" | "C" | "D";
+                                    fromMm: number;
+                                    toMm: number;
+                                }[];
+                            } | null;
+                            ceiling: {
+                                /** Format: uuid */
+                                typeId: string;
+                                heightMm: number;
+                                depthMm: number;
+                                runs: {
+                                    /** @enum {string} */
+                                    wall: "A" | "B" | "C" | "D";
+                                    fromMm: number;
+                                    toMm: number;
+                                }[];
+                            } | null;
+                        };
+                        skipped: {
+                            clientId: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            /** @enum {string} */
+                            kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH" | "SKIRTING_FLOOR" | "SKIRTING_CEILING" | "CASING" | "WINDOW_SILL";
+                            /** @enum {string} */
+                            reason: "NO_SPACE" | "TOO_LOW";
+                        }[];
+                    };
+                }[];
             };
             rooms: {
                 clientId: string;
@@ -3915,6 +4456,19 @@ export interface components {
                             productId: string | null;
                             areaShare?: number;
                         }[];
+                        elements?: {
+                            clientId: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            /** @enum {string} */
+                            origin: "DEFAULT" | "ADDED";
+                            placement?: {
+                                /** @enum {string} */
+                                wall: "A" | "B" | "C" | "D";
+                                offsetMm: number;
+                                bottomMm: number;
+                            };
+                        }[] | null;
                     }[];
                     options: {
                         optionId: string;
@@ -4091,6 +4645,19 @@ export interface components {
                             productId: string | null;
                             areaShare?: number;
                         }[];
+                        elements?: {
+                            clientId: string;
+                            /** Format: uuid */
+                            typeId: string;
+                            /** @enum {string} */
+                            origin: "DEFAULT" | "ADDED";
+                            placement?: {
+                                /** @enum {string} */
+                                wall: "A" | "B" | "C" | "D";
+                                offsetMm: number;
+                                bottomMm: number;
+                            };
+                        }[] | null;
                     }[];
                     options: {
                         optionId: string;
@@ -4099,6 +4666,97 @@ export interface components {
                     }[];
                     /** @enum {string} */
                     currency: "USD" | "UAH";
+                };
+                elements?: {
+                    wallThicknessMm: number;
+                    types: {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH" | "SKIRTING_FLOOR" | "SKIRTING_CEILING" | "CASING" | "WINDOW_SILL";
+                        name: {
+                            uk: string;
+                            en: string;
+                        };
+                    }[];
+                    rooms: {
+                        roomClientId: string;
+                        layout: {
+                            wallThicknessMm: number;
+                            walls: {
+                                A: {
+                                    lengthMm: number;
+                                };
+                                B: {
+                                    lengthMm: number;
+                                };
+                                C: {
+                                    lengthMm: number;
+                                };
+                                D: {
+                                    lengthMm: number;
+                                };
+                            };
+                            openings: {
+                                clientId: string;
+                                /** Format: uuid */
+                                typeId: string;
+                                /** @enum {string} */
+                                kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH";
+                                /** @enum {string} */
+                                wall: "A" | "B" | "C" | "D";
+                                offsetMm: number;
+                                bottomMm: number;
+                                widthMm: number;
+                                heightMm: number;
+                                depthMm: number;
+                                reduced: boolean;
+                                casing: {
+                                    widthMm: number;
+                                    depthMm: number;
+                                } | null;
+                                sill: {
+                                    depthMm: number;
+                                    thicknessMm: number;
+                                } | null;
+                            }[];
+                            skirting: {
+                                floor: {
+                                    /** Format: uuid */
+                                    typeId: string;
+                                    heightMm: number;
+                                    depthMm: number;
+                                    runs: {
+                                        /** @enum {string} */
+                                        wall: "A" | "B" | "C" | "D";
+                                        fromMm: number;
+                                        toMm: number;
+                                    }[];
+                                } | null;
+                                ceiling: {
+                                    /** Format: uuid */
+                                    typeId: string;
+                                    heightMm: number;
+                                    depthMm: number;
+                                    runs: {
+                                        /** @enum {string} */
+                                        wall: "A" | "B" | "C" | "D";
+                                        fromMm: number;
+                                        toMm: number;
+                                    }[];
+                                } | null;
+                            };
+                            skipped: {
+                                clientId: string;
+                                /** Format: uuid */
+                                typeId: string;
+                                /** @enum {string} */
+                                kind: "DOOR_INTERIOR" | "DOOR_ENTRANCE" | "DOOR_SLIDING" | "WINDOW" | "BALCONY_BLOCK" | "ARCH" | "SKIRTING_FLOOR" | "SKIRTING_CEILING" | "CASING" | "WINDOW_SILL";
+                                /** @enum {string} */
+                                reason: "NO_SPACE" | "TOO_LOW";
+                            }[];
+                        };
+                    }[];
                 };
                 rooms: {
                     clientId: string;
@@ -7859,6 +8517,365 @@ export interface operations {
                 };
             };
             /** @description CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    PublicElementsController_getElements: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag value from a previous response, quotes included. */
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description Elements catalog version in quotes. */
+                    ETag?: string;
+                    /** @description Shared caching policy for the elements catalog. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElementCatalogResponseDto_Output"];
+                };
+            };
+            /** @description If-None-Match matches the current ETag. */
+            304: {
+                headers: {
+                    /** @description Elements catalog version in quotes. */
+                    ETag?: string;
+                    /** @description Shared caching policy for the elements catalog. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ElementTypesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElementTypeAdminListResponseDto_Output"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ElementTypesController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElementTypeAdminDto_Output"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ElementTypesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchElementTypeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElementTypeAdminDto_Output"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description DEMO_FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description STALE_REVISION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    DefaultSetsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefaultSetAdminListResponseDto_Output"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    DefaultSetsController_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roomTypeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceDefaultSetDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefaultSetAdminDto_Output"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description DEMO_FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description STALE_REVISION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ElementSettingsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElementSettingsAdminDto_Output"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ElementSettingsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchElementSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElementSettingsAdminDto_Output"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description DEMO_FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description STALE_REVISION */
             409: {
                 headers: {
                     [name: string]: unknown;

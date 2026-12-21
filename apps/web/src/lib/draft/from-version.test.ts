@@ -22,6 +22,14 @@ function versionWith(
   };
 }
 
+const elements = [
+  {
+    clientId: 'element-1',
+    typeId: '00000000-0000-4000-8000-000000000901',
+    origin: 'DEFAULT' as const,
+  },
+];
+
 const savedOptions = [
   { optionId: 'opt-ac', quantity: 3 },
   { optionId: 'opt-design' },
@@ -99,6 +107,7 @@ describe('fromVersion', () => {
           source: 'manual',
         },
       },
+      elements: null,
     });
     expect(bath?.heatedFloor).toBe(true);
     expect(Object.keys(bath?.selections ?? {})).toEqual([
@@ -274,5 +283,44 @@ describe('fromVersion', () => {
     expect(draft.lastSaved?.configurationHash).toBe(
       buildSaveRequest(draft, pricing)?.hash,
     );
+  });
+
+  it.each([
+    ['a list', elements],
+    ['an empty list', []],
+  ])('restores elements as %s and matches the save request hash', (_, list) => {
+    const pricing = makePricingData();
+    const base = makeVersionView();
+    const version = versionWith({
+      balconyAreaSqm: 0,
+      balconyTiles: false,
+      options: [{ optionId: heatedFloorId, roomClientIds: ['bath'] }],
+      rooms: base.configuration.rooms.map((room) => ({
+        ...room,
+        elements: list,
+      })),
+    });
+    const draft = fromVersion(version, heatedFloorId);
+
+    expect(draft.rooms.map((room) => room.elements)).toEqual([list, list]);
+    expect(DraftV1Schema.safeParse(draft).success).toBe(true);
+    expect(draft.lastSaved?.configurationHash).toBe(
+      buildSaveRequest(draft, pricing)?.hash,
+    );
+    expect(draft.lastSaved?.configurationHash).not.toBe(
+      fromVersion(base, heatedFloorId).lastSaved?.configurationHash,
+    );
+  });
+
+  it('treats null elements as absent', () => {
+    const base = makeVersionView();
+    const version = versionWith({
+      rooms: base.configuration.rooms.map((room) => ({
+        ...room,
+        elements: null,
+      })),
+    });
+
+    expect(fromVersion(version, null)).toEqual(fromVersion(base, null));
   });
 });

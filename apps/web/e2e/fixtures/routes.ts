@@ -25,6 +25,7 @@ import {
   createAdminState,
   type Session,
 } from './admin-routes';
+import { elementsReply } from './elements';
 
 export type Json = unknown;
 
@@ -39,6 +40,7 @@ export type MockStore = {
   calculations: Map<string, VersionView>;
   idempotent: Map<string, MockReply>;
   admin: AdminState;
+  elements: 'ok' | 'error';
 };
 
 export const cutsCalculationId = 'cuts0001';
@@ -50,6 +52,7 @@ export function createMockStore(): MockStore {
     ]),
     idempotent: new Map(),
     admin: createAdminState(),
+    elements: 'ok',
   };
 }
 
@@ -131,6 +134,11 @@ export const routes: Route[] = [
     method: 'GET',
     pattern: /^\/public\/pricing-data$/,
     reply: () => ok(makePricingData()),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/public\/elements$/,
+    reply: (_match, { store }) => elementsReply(store.elements),
   },
   {
     method: 'GET',

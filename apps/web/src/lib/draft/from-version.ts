@@ -27,6 +27,7 @@ function toDraftRoom(room: VersionConfiguration['rooms'][number]): DraftRoom {
         },
       ]),
     ),
+    elements: room.elements ?? null,
   };
 }
 
@@ -73,6 +74,7 @@ function toSavedConfiguration(source: VersionConfiguration): Configuration {
             ...(areaShare !== undefined && { areaShare }),
           }),
         ),
+        ...(Array.isArray(room.elements) && { elements: room.elements }),
       };
     }),
     options: source.options.map((option) => ({

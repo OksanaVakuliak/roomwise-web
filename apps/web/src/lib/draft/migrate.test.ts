@@ -6,7 +6,11 @@ import {
   makeInteriorDraft,
 } from '@/test/fixtures/draft';
 import { DRAFT_VERSION, migrate, salvage } from './migrate';
-import { createDefaultDraft, DraftV1Schema } from './schema';
+import { createDefaultDraft, type DraftRoom, DraftV1Schema } from './schema';
+
+function withoutElements({ elements: _, ...room }: DraftRoom) {
+  return room;
+}
 
 describe('DraftV1Schema', () => {
   it('accepts the fixture drafts', () => {
@@ -67,22 +71,80 @@ describe('migrate', () => {
     expect(migrate(draft, 1)).toEqual({ draft });
   });
 
-  it('migrates a v1 draft to v3 as a full renovation keeping its state', () => {
+  it('migrates a v1 draft to v4 as a full renovation keeping its state', () => {
     const draft = makeInteriorDraft();
     const { scope: _scope, ...object } = draft.object;
-    const { styleAuto: _auto, ...v1 } = { ...draft, object };
+    const { styleAuto: _auto, ...v1 } = {
+      ...draft,
+      object,
+      rooms: draft.rooms.map(withoutElements),
+    };
     const result = migrate(v1, 1);
     expect(result.notice).toBeUndefined();
     expect(result.draft).toEqual({ ...draft, styleAuto: true });
     expect(result.draft.object.scope).toBe('FULL');
   });
 
-  it('migrates a v2 draft to v3 as a full renovation keeping its state', () => {
+  it('migrates a v2 draft to v4 as a full renovation keeping its state', () => {
     const draft = makeFullRoomsDraft();
     const { scope: _scope, ...object } = draft.object;
-    const result = migrate({ ...draft, object }, 2);
+    const rooms = draft.rooms.map(withoutElements);
+    const result = migrate({ ...draft, object, rooms }, 2);
     expect(result.notice).toBeUndefined();
     expect(result.draft).toEqual({ ...draft, styleAuto: true });
+  });
+
+  it('adds null elements to every room of a v3 draft and keeps the rest', () => {
+    const draft = makeInteriorDraft();
+    const result = migrate(
+      { ...draft, rooms: draft.rooms.map(withoutElements) },
+      3,
+    );
+    expect(result).toEqual({ draft });
+    expect(result.draft.rooms.map((room) => room.elements)).toEqual([
+      null,
+      null,
+    ]);
+  });
+
+  it('keeps a v3 room that only lacks elements while salvaging', () => {
+    const valid = makeDraftRoom();
+    const result = migrate(
+      {
+        ...makeInteriorDraft(),
+        step: 'nowhere',
+        rooms: [withoutElements(valid), { clientId: 5 }],
+      },
+      3,
+    );
+    expect(result.draft.rooms).toEqual([valid]);
+  });
+
+  it('drops invalid elements but keeps the room and its neighbours', () => {
+    const elements = [
+      {
+        clientId: 'element-1',
+        typeId: '00000000-0000-4000-8000-000000000901',
+        origin: 'ADDED' as const,
+      },
+    ];
+    const broken = makeDraftRoom({ clientId: 'broken' });
+    const fine = makeDraftRoom({ clientId: 'fine', elements });
+    const result = migrate(
+      makeEmptyDraft({
+        rooms: [{ ...broken, elements: [{ clientId: 'x' }] as never }, fine],
+      }),
+      DRAFT_VERSION,
+    );
+    expect(result.notice).toBeUndefined();
+    expect(result.draft.rooms).toEqual([broken, fine]);
+  });
+
+  it('leaves unexpected v3 states and rooms to salvage', () => {
+    expect(migrate(null, 3).notice).toBe('draftReset');
+    const result = migrate({ styleId: 'modern', rooms: [7, null] }, 3);
+    expect(result.draft.rooms).toEqual([]);
+    expect(result.draft.styleId).toBe('modern');
   });
 
   it('marks the style as automatic only when one was chosen', () => {
@@ -125,7 +187,10 @@ describe('migrate', () => {
   });
 
   it('salvages a newer-version draft when some fields still fit', () => {
-    const result = migrate({ styleId: 'modern', extra: true }, 3);
+    const result = migrate(
+      { styleId: 'modern', extra: true },
+      DRAFT_VERSION + 1,
+    );
     expect(result.notice).toBeUndefined();
     expect(result.draft.styleId).toBe('modern');
   });

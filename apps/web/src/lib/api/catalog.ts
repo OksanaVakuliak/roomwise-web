@@ -21,6 +21,7 @@ export const catalogRoots = {
   products: 'products',
   product: 'product',
   defaultMaterials: 'default-materials',
+  elements: 'elements',
 } as const;
 
 export const catalogKeys = {
@@ -33,6 +34,7 @@ export const catalogKeys = {
     [catalogRoots.product, productId, lang] as const,
   defaultMaterials: (styleId: string) =>
     [catalogRoots.defaultMaterials, styleId] as const,
+  elements: () => [catalogRoots.elements] as const,
 };
 
 export async function unwrap<T>(request: Promise<Result<T>>): Promise<T> {
