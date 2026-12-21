@@ -5,6 +5,7 @@ import {
   type Part,
   type Rect,
   recessed,
+  threshold,
 } from './box';
 
 const FRAME_WIDTH_M = 0.05;
@@ -18,7 +19,6 @@ const LEVER_THICKNESS_M = 0.025;
 const PULL_LENGTH_M = 0.4;
 const PULL_WIDTH_M = 0.03;
 const PULL_REACH_M = 0.02;
-const SLIDING_GAP_M = 0.012;
 const RAIL_HEIGHT_M = 0.06;
 const RAIL_PROUD_M = 0.01;
 
@@ -64,6 +64,7 @@ function hingedDoor(
     recessed(frame, 'frame', { x0: inner.x1, x1, y0, y1, ...jamb }),
     recessed(frame, 'frame', { ...inner, y0: top, y1, ...jamb }),
     recessed(frame, 'frame', { ...inner, y0, y1: sill, ...jamb }),
+    threshold(frame, 'frame', jamb.z1),
     recessed(frame, 'leaf', { ...inner, y0: sill, y1: top, z0, z1 }),
     recessed(frame, 'frame', {
       ...handle(frame),
@@ -93,8 +94,8 @@ export function slidingDoor(
 ): Part[] {
   const { x0, x1, y0, y1, thicknessM } = frame;
   const depth = Math.min(opening.depthMm / 1000, thicknessM);
-  const z0 = SLIDING_GAP_M;
-  const z1 = z0 + depth;
+  const z0 = 0;
+  const z1 = depth;
   const rail = y1 - RAIL_HEIGHT_M;
   return [
     hanging(frame, 'leaf', { x0, x1, y0, y1: rail, z0, z1 }),

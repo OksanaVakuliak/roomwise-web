@@ -103,6 +103,18 @@ export function box(
   return geometry;
 }
 
+const THRESHOLD_HEIGHT_M = 0.005;
+
+export function threshold(
+  frame: OpeningFrame,
+  material: ElementMaterial,
+  z0: number,
+): Part[] {
+  const { x0, x1, y0 } = frame;
+  const y1 = y0 + THRESHOLD_HEIGHT_M;
+  return recessed(frame, material, { x0, x1, y0, y1, z0, z1: 0 });
+}
+
 function clip(rect: Rect, frame: Rect): Rect | null {
   const x0 = Math.max(rect.x0, frame.x0);
   const x1 = Math.min(rect.x1, frame.x1);

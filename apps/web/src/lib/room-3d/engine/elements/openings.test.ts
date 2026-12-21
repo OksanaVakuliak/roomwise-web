@@ -148,17 +148,18 @@ describe('opening elements', () => {
   it.each(['WINDOW', 'BALCONY_BLOCK'] as const)(
     '%s sits at the outer side of the wall',
     (kind) => {
-      const box = wallBounds(build(opening(kind, 'C')), 'C');
+      const elements = build(opening(kind, 'C'));
 
-      expect(box.min.z).toBeCloseTo(-THICKNESS, 3);
-      expect(box.max.z).toBeLessThan(0);
+      expect(wallBounds(elements, 'C').min.z).toBeCloseTo(-THICKNESS, 3);
+      expect(wallBounds(elements, 'C', 'glass').max.z).toBeLessThan(0);
+      expect(wallBounds(elements, 'C').max.z).toBeLessThanOrEqual(0);
     },
   );
 
   it('hangs the sliding leaf on the room side', () => {
     const box = wallBounds(build(opening('DOOR_SLIDING', 'D')), 'D');
 
-    expect(box.min.z).toBeCloseTo(0.012, 3);
+    expect(box.min.z).toBeCloseTo(0, 3);
   });
 
   it('winds every triangle along its normal', () => {
@@ -271,9 +272,24 @@ describe('opening elements', () => {
     expect(elements.group.children).toHaveLength(0);
   });
 
-  it('builds nothing for an empty layout or an arch', () => {
+  it('builds nothing for an empty layout', () => {
     expect(build().meshes).toEqual([]);
-    expect(build(opening('ARCH', 'A')).meshes).toEqual([]);
+  });
+
+  it.each(['ARCH', 'DOOR_INTERIOR', 'BALCONY_BLOCK'] as const)(
+    '%s gets a threshold up to the floor',
+    (kind) => {
+      const box = wallBounds(build(opening(kind, 'B')), 'B');
+
+      expect(box.min.y).toBeCloseTo(0, 3);
+      expect(box.max.z).toBeGreaterThanOrEqual(0);
+    },
+  );
+
+  it('leaves the arch open above the threshold', () => {
+    const box = wallBounds(build(opening('ARCH', 'B')), 'B');
+
+    expect(box.max.y - box.min.y).toBeLessThan(0.01);
   });
 
   it('builds a narrow window without a mullion', () => {

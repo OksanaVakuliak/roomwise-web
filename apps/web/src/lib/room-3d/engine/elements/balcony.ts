@@ -1,11 +1,11 @@
 import type { PlacedOpening } from '@roomwise/calc-engine';
-import { type OpeningFrame, type Part, pane, recessed } from './box';
+import { type OpeningFrame, type Part, pane, recessed, threshold } from './box';
 import { insideBars, outerDepth, perimeter, SASH_BAR_M } from './window';
 
 const DOOR_WIDTH_M = 0.7;
 const DOOR_PANEL_TOP_M = 0.8;
 const PARAPET_TOP_M = 0.85;
-const PANEL_RECESS_M = 0.01;
+const PANEL_RECESS_M = 0.03;
 const FANLIGHT_HEIGHT_M = 0.35;
 const HANDLE_HEIGHT_ABOVE_M = 1;
 const HANDLE_WIDTH_M = 0.03;
@@ -32,6 +32,7 @@ export function balconyBlock(
   const handleY = frame.y0 + HANDLE_HEIGHT_ABOVE_M;
   return [
     perimeter(frame, depth),
+    threshold(frame, 'frame', depth.z1),
     recessed(frame, 'frame', {
       x0: postX,
       x1: side.x0,
