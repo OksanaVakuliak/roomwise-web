@@ -1,4 +1,8 @@
-import { RoomTypeCodeSchema } from '@roomwise/calc-engine';
+import {
+  RoomElementSchema,
+  RoomElementsSchema,
+  RoomTypeCodeSchema,
+} from '@roomwise/calc-engine';
 import { z } from 'zod';
 
 export const MAX_ROOMS_STORED = 50;
@@ -23,6 +27,8 @@ export const DraftSelectionSchema = z.object({
   areaShare: z.number().int().min(1).max(100).optional(),
 });
 
+export const DraftElementSchema = RoomElementSchema;
+
 export const DraftRoomSchema = z.object({
   clientId: id,
   roomTypeCode: RoomTypeCodeSchema.nullable(),
@@ -32,6 +38,7 @@ export const DraftRoomSchema = z.object({
   heightM: nullableAmount,
   heatedFloor: z.boolean(),
   selections: z.record(id, DraftSelectionSchema),
+  elements: RoomElementsSchema.nullable(),
 });
 
 export const DraftOptionSchema = z.object({
@@ -69,6 +76,7 @@ export const DraftV1Schema = z.object({
 
 export type StepId = z.infer<typeof StepIdSchema>;
 export type DraftSelection = z.infer<typeof DraftSelectionSchema>;
+export type DraftElement = z.infer<typeof DraftElementSchema>;
 export type DraftRoom = z.infer<typeof DraftRoomSchema>;
 export type DraftOption = z.infer<typeof DraftOptionSchema>;
 export type DraftV1 = z.infer<typeof DraftV1Schema>;

@@ -64,7 +64,7 @@ describe('useDraft', () => {
 
     expect(stored()).toEqual({
       state: { ...createDefaultDraft(), step: 'style', furthestStep: 'style' },
-      version: 3,
+      version: 4,
     });
   });
 
@@ -218,7 +218,7 @@ describe('useDraft', () => {
     expect(notice).toBeNull();
     expect(step).toBe('style');
     expect(styleId).toBe('modern');
-    expect(rooms).toEqual([room]);
+    expect(rooms).toEqual([{ ...room, elements: null }]);
     expect(object).toEqual({
       ...legacy.object,
       finishLevel: 'ROUGH',
@@ -648,6 +648,58 @@ describe('useDraft one finish per surface', () => {
     useDraft.getState().setHeatedFloor(second, true);
 
     expect([heated(first), heated(second)]).toEqual([false, true]);
+  });
+
+  describe('room elements', () => {
+    const elements = [
+      {
+        clientId: 'element-1',
+        typeId: '00000000-0000-4000-8000-000000000901',
+        origin: 'ADDED' as const,
+      },
+    ];
+    const elementsOf = (id: string) =>
+      useDraft.getState().rooms.find((room) => room.clientId === id)?.elements;
+
+    it('sets and resets the elements of one room, bumping the revision', () => {
+      const first = useDraft.getState().addRoom() as string;
+      const second = useDraft.getState().addRoom() as string;
+      const revision = useDraft.getState().revision;
+
+      useDraft.getState().setRoomElements(first, elements);
+
+      expect(elementsOf(first)).toEqual(elements);
+      expect(elementsOf(second)).toBeNull();
+      expect(useDraft.getState().revision).toBe(revision + 1);
+      expect(stored().state.rooms).toContainEqual(
+        expect.objectContaining({ clientId: first, elements }),
+      );
+
+      useDraft.getState().setRoomElements(second, []);
+      useDraft.getState().resetRoomElements(first);
+
+      expect(elementsOf(first)).toBeNull();
+      expect(elementsOf(second)).toEqual([]);
+      expect(useDraft.getState().revision).toBe(revision + 3);
+    });
+
+    it('keeps the elements when the room changes, its type included', () => {
+      const id = useDraft.getState().addRoom() as string;
+      useDraft.getState().setRoomElements(id, elements);
+
+      useDraft.getState().updateRoom(id, { lengthM: 4 });
+      useDraft.getState().updateRoom(
+        id,
+        { roomTypeCode: 'BATHROOM' },
+        {
+          defaultMaterials: makeDefaultMaterials(),
+          roomTypes: makeRoomTypes(),
+        },
+        makePricingData().options,
+      );
+
+      expect(elementsOf(id)).toEqual(elements);
+    });
   });
 
   describe('toggleRoomOption', () => {

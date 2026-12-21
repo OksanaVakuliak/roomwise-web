@@ -61,6 +61,7 @@ describe('createRoom and addRoom', () => {
       heightM: null,
       heatedFloor: false,
       selections: {},
+      elements: null,
     });
   });
 

@@ -21,6 +21,7 @@ import {
 } from '@/lib/draft/rooms';
 import {
   createDefaultDraft,
+  type DraftElement,
   type DraftRoom,
   type DraftV1,
   DraftV1Schema,
@@ -109,6 +110,8 @@ type DraftState = DraftV1 & {
     pricingOptions?: readonly PricingData['options'][number][],
   ) => void;
   setHeatedFloor: (clientId: string, on: boolean) => void;
+  setRoomElements: (clientId: string, elements: DraftElement[]) => void;
+  resetRoomElements: (clientId: string) => void;
   toggleRoomOption: (
     optionId: string,
     clientId: string,
@@ -315,6 +318,20 @@ export const useDraft = create<DraftState>()(
             room.clientId === clientId ? { ...room, heatedFloor: on } : room,
           ),
           heatedFloorReset: on ? false : state.heatedFloorReset,
+          revision: state.revision + 1,
+        })),
+      setRoomElements: (clientId, elements) =>
+        set((state) => ({
+          rooms: state.rooms.map((room) =>
+            room.clientId === clientId ? { ...room, elements } : room,
+          ),
+          revision: state.revision + 1,
+        })),
+      resetRoomElements: (clientId) =>
+        set((state) => ({
+          rooms: state.rooms.map((room) =>
+            room.clientId === clientId ? { ...room, elements: null } : room,
+          ),
           revision: state.revision + 1,
         })),
       toggleRoomOption: (optionId, clientId, quantity) =>
