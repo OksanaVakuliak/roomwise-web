@@ -1,5 +1,6 @@
 import type { PlacedOpening } from '@roomwise/calc-engine';
 import {
+  elementDepth,
   hanging,
   type OpeningFrame,
   type Part,
@@ -52,7 +53,7 @@ function hingedDoor(
   handle: Handle,
 ): Part[] {
   const { x0, x1, y0, y1, thicknessM } = frame;
-  const depth = Math.min(opening.depthMm / 1000, thicknessM);
+  const depth = elementDepth(opening, frame);
   const z1 = -(thicknessM - depth) / 2;
   const z0 = z1 - depth;
   const jamb = { z0, z1: Math.min(z1 + FRAME_PROUD_M, 0) };
@@ -92,8 +93,8 @@ export function slidingDoor(
   opening: PlacedOpening,
   frame: OpeningFrame,
 ): Part[] {
-  const { x0, x1, y0, y1, thicknessM } = frame;
-  const depth = Math.min(opening.depthMm / 1000, thicknessM);
+  const { x0, x1, y0, y1 } = frame;
+  const depth = elementDepth(opening, frame);
   const z0 = 0;
   const z1 = depth;
   const rail = y1 - RAIL_HEIGHT_M;

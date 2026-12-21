@@ -5,7 +5,7 @@ import { insideBars, outerDepth, perimeter, SASH_BAR_M } from './window';
 const DOOR_WIDTH_M = 0.7;
 const DOOR_PANEL_TOP_M = 0.8;
 const PARAPET_TOP_M = 0.85;
-const PANEL_RECESS_M = 0.03;
+const MAX_PANEL_RECESS_M = 0.03;
 const FANLIGHT_HEIGHT_M = 0.35;
 const HANDLE_HEIGHT_ABOVE_M = 1;
 const HANDLE_WIDTH_M = 0.03;
@@ -18,7 +18,8 @@ export function balconyBlock(
   frame: OpeningFrame,
 ): Part[] {
   const depth = outerDepth(opening, frame);
-  const panel = { z0: depth.z0, z1: depth.z1 - PANEL_RECESS_M };
+  const recess = Math.min(MAX_PANEL_RECESS_M, (depth.z1 - depth.z0) / 2);
+  const panel = { z0: depth.z0, z1: depth.z1 - recess };
   const glassZ = (depth.z0 + depth.z1) / 2;
   const inner = insideBars(frame);
   const postX = frame.x0 + Math.min(DOOR_WIDTH_M, (frame.x1 - frame.x0) / 2);

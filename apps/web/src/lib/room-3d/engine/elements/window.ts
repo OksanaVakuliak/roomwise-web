@@ -1,5 +1,13 @@
 import type { PlacedOpening } from '@roomwise/calc-engine';
-import { type OpeningFrame, type Part, pane, type Rect, recessed } from './box';
+import {
+  elementDepth,
+  type OpeningFrame,
+  type Part,
+  pane,
+  type Rect,
+  recessed,
+  threshold,
+} from './box';
 
 export const SASH_BAR_M = 0.06;
 
@@ -10,10 +18,10 @@ export type SashDepth = { z0: number; z1: number };
 
 export function outerDepth(
   opening: PlacedOpening,
-  { thicknessM }: OpeningFrame,
+  frame: OpeningFrame,
 ): SashDepth {
-  const depth = Math.min(opening.depthMm / 1000, thicknessM);
-  return { z0: -thicknessM, z1: -thicknessM + depth };
+  const z0 = -frame.thicknessM;
+  return { z0, z1: z0 + elementDepth(opening, frame) };
 }
 
 export function perimeter(frame: OpeningFrame, depth: SashDepth): Part[] {
@@ -57,6 +65,7 @@ export function casementWindow(
   });
   return [
     perimeter(frame, depth),
+    opening.bottomMm === 0 ? threshold(frame, 'frame', depth.z1) : [],
     ...panes.map((rect) => pane(frame, rect, glassZ)),
     ...panes.slice(1).map(({ x0 }) =>
       recessed(frame, 'frame', {

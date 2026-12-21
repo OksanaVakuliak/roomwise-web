@@ -286,6 +286,24 @@ describe('opening elements', () => {
     },
   );
 
+  it.each(KINDS)('%s stays solid with a zero catalogue depth', (kind) => {
+    const triangles = (depthMm: number) =>
+      build(opening(kind, 'B', { depthMm })).meshes.map(
+        ({ material, mesh }) => [material, mesh.geometry.getIndex()?.count],
+      );
+
+    expect(triangles(0)).toEqual(triangles(SIZES[kind].depthMm));
+  });
+
+  it('closes the floor in front of a floor-to-ceiling window', () => {
+    const low = build(opening('WINDOW', 'B', { bottomMm: 0 }));
+
+    expect(wallBounds(low, 'B').max.z).toBeCloseTo(0, 3);
+    expect(wallBounds(build(opening('WINDOW', 'B')), 'B').max.z).toBeLessThan(
+      0,
+    );
+  });
+
   it('leaves the arch open above the threshold', () => {
     const box = wallBounds(build(opening('ARCH', 'B')), 'B');
 

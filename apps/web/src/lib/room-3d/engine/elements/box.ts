@@ -1,3 +1,4 @@
+import type { PlacedOpening } from '@roomwise/calc-engine';
 import { BufferAttribute, BufferGeometry } from 'three';
 import type { Vec3 } from '../../geometry';
 import type { ElementMaterial } from '../../types';
@@ -104,6 +105,14 @@ export function box(
 }
 
 const THRESHOLD_HEIGHT_M = 0.005;
+const MIN_DEPTH_M = 0.03;
+
+export function elementDepth(
+  { depthMm }: PlacedOpening,
+  { thicknessM }: OpeningFrame,
+): number {
+  return Math.min(Math.max(depthMm / 1000, MIN_DEPTH_M), thicknessM);
+}
 
 export function threshold(
   frame: OpeningFrame,
