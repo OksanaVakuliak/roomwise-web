@@ -156,11 +156,11 @@ export function recessed(
 }
 
 export function hanging(
-  frame: OpeningFrame,
+  area: Rect,
   material: ElementMaterial,
   bounds: Bounds,
 ): Part[] {
-  const rect = clip(bounds, frame);
+  const rect = clip(bounds, area);
   if (!rect || bounds.z1 <= bounds.z0) return [];
   return [{ material, geometry: box({ ...bounds, ...rect }, ['back']) }];
 }

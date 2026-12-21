@@ -13,20 +13,25 @@ const HANDLE_LENGTH_M = 0.12;
 const HANDLE_INSET_M = 0.015;
 const HANDLE_PROUD_M = 0.02;
 
+export function balconySide(opening: PlacedOpening, frame: OpeningFrame) {
+  const depth = outerDepth(opening, frame);
+  const recess = Math.min(MAX_PANEL_RECESS_M, (depth.z1 - depth.z0) / 2);
+  const panel = { z0: depth.z0, z1: depth.z1 - recess };
+  const postX = frame.x0 + Math.min(DOOR_WIDTH_M, (frame.x1 - frame.x0) / 2);
+  const side = { x0: postX + SASH_BAR_M, x1: insideBars(frame).x1 };
+  const parapetTop = frame.y0 + PARAPET_TOP_M;
+  return { depth, panel, postX, side, parapetTop };
+}
+
 export function balconyBlock(
   opening: PlacedOpening,
   frame: OpeningFrame,
 ): Part[] {
-  const depth = outerDepth(opening, frame);
-  const recess = Math.min(MAX_PANEL_RECESS_M, (depth.z1 - depth.z0) / 2);
-  const panel = { z0: depth.z0, z1: depth.z1 - recess };
+  const { depth, panel, postX, side, parapetTop } = balconySide(opening, frame);
   const glassZ = (depth.z0 + depth.z1) / 2;
   const inner = insideBars(frame);
-  const postX = frame.x0 + Math.min(DOOR_WIDTH_M, (frame.x1 - frame.x0) / 2);
   const door = { x0: inner.x0, x1: postX };
-  const side = { x0: postX + SASH_BAR_M, x1: inner.x1 };
   const doorPanelTop = frame.y0 + DOOR_PANEL_TOP_M;
-  const parapetTop = frame.y0 + PARAPET_TOP_M;
   const transomTop = inner.y1 - FANLIGHT_HEIGHT_M;
   const transomBottom = transomTop - SASH_BAR_M;
   const handleRight = postX - HANDLE_INSET_M;
