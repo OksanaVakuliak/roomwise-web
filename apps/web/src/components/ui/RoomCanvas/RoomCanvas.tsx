@@ -1,5 +1,6 @@
 'use client';
 
+import type { RoomLayout } from '@roomwise/calc-engine';
 import {
   type KeyboardEvent,
   type MutableRefObject,
@@ -23,6 +24,7 @@ import styles from './RoomCanvas.module.css';
 
 export type RoomCanvasProps = {
   input: RoomSceneInput;
+  layout?: RoomLayout | null;
   colors: SceneColors;
   reducedMotion: boolean;
   onStatus: (status: SceneStatus) => void;
@@ -37,6 +39,7 @@ const DIMENSION_KEYS: DimensionKey[] = ['length', 'width', 'height'];
 
 export function RoomCanvas({
   input,
+  layout = null,
   colors,
   reducedMotion,
   onStatus,
@@ -48,16 +51,17 @@ export function RoomCanvas({
 }: RoomCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<RoomSceneController | null>(null);
-  const latest = useRef({ input, colors, reducedMotion, onStatus });
+  const latest = useRef({ input, layout, colors, reducedMotion, onStatus });
 
   useLayoutEffect(() => {
-    latest.current = { input, colors, reducedMotion, onStatus };
+    latest.current = { input, layout, colors, reducedMotion, onStatus };
     const controller = instanceRef.current;
     if (!controller) return;
+    controller.setLayout(layout);
     controller.setInput(input);
     controller.setColors(colors);
     controller.setReducedMotion(reducedMotion);
-  }, [input, colors, reducedMotion, onStatus]);
+  }, [input, layout, colors, reducedMotion, onStatus]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -103,6 +107,7 @@ export function RoomCanvas({
           if (controllerRef) controllerRef.current = controller;
           controller.mount(container);
           controller.setColors(latest.current.colors);
+          controller.setLayout(latest.current.layout);
           controller.setInput(latest.current.input);
 
           if (typeof ResizeObserver !== 'undefined') {
@@ -159,6 +164,7 @@ export function RoomCanvas({
       aria-describedby={describedBy}
       tabIndex={0}
       onKeyDown={handleKeyDown}
+      data-openings={layout?.openings.length ?? 0}
     >
       {dimensionLabels
         ? DIMENSION_KEYS.map((key) => (

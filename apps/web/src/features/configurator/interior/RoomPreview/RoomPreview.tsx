@@ -22,6 +22,7 @@ import {
 } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import type { DraftRoom } from '@/lib/draft/schema';
+import { useRoomLayout } from '@/lib/elements/room-layout';
 import { dimension } from '@/lib/format';
 import { usePrefersReducedMotion } from '@/lib/media';
 import type { RoomSceneController } from '@/lib/room-3d/engine/controller';
@@ -59,6 +60,7 @@ export function RoomPreview({ room, name }: RoomPreviewProps) {
   const descriptionId = useId();
   const reducedMotion = usePrefersReducedMotion();
   const surfaces = useRoomSurfaces(room);
+  const layout = useRoomLayout(room);
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -231,6 +233,7 @@ export function RoomPreview({ room, name }: RoomPreviewProps) {
             {colors && preferencesReady ? (
               <RoomCanvas
                 input={input}
+                layout={layout}
                 colors={colors}
                 reducedMotion={reducedMotion}
                 onStatus={handleStatus}
