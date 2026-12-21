@@ -30,6 +30,8 @@ export function makeAdminProduct(
     unit: 'SQM',
     wastePercentOverride: null,
     heatedFloorCompatible: true,
+    moistureResistant: null,
+    maxWeightKgSqm: null,
     images: [
       {
         ...makeAdminImageRef(imageId),
