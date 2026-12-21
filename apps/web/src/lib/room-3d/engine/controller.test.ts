@@ -11,6 +11,8 @@ import {
   Texture,
 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeBedroomLayout } from '@/test/fixtures/elements';
+import { makeSceneColors } from '@/test/fixtures/scene-colors';
 import {
   cameraLimits,
   cameraPosition,
@@ -18,12 +20,7 @@ import {
   defaultView,
 } from '../camera';
 import { type PlaneId, textureRepeat } from '../geometry';
-import type {
-  RoomSceneInput,
-  SceneColors,
-  SceneMaterial,
-  SceneStatus,
-} from '../types';
+import type { RoomSceneInput, SceneMaterial, SceneStatus } from '../types';
 import {
   createRoomSceneController,
   type DimensionLabel,
@@ -75,11 +72,7 @@ vi.mock('three', async (importOriginal) => {
   return { ...actual, WebGLRenderer };
 });
 
-const colors: SceneColors = {
-  background: '#ffffff',
-  neutral: '#cccccc',
-  edge: '#222222',
-};
+const colors = makeSceneColors();
 const input: RoomSceneInput = {
   roomKey: 'a',
   lengthM: 5,
@@ -886,6 +879,132 @@ describe('room scene controller', () => {
       expect(() => deliver(1)).not.toThrow();
       expect(mocks.render.mock.calls.length).toBe(renders);
     });
+  });
+});
+
+describe('room layout', () => {
+  const bedroom: RoomSceneInput = { ...input, lengthM: 4, widthM: 3.5 };
+  const wallVertices = (scene: Scene) =>
+    (find(scene, 'wallLeft') as Mesh<BufferGeometry>).geometry.getAttribute(
+      'position',
+    ).count;
+
+  function elementMeshes(scene: Scene) {
+    return scene.children.flatMap((child) =>
+      child.children.filter(
+        (object) => 'material' in object && Array.isArray(object.material),
+      ),
+    ) as Mesh<BufferGeometry, MeshBasicMaterial[]>[];
+  }
+
+  it('cuts the walls and adds the elements of a layout', () => {
+    create();
+    controller.setInput(bedroom);
+    const plain = wallVertices(lastFrame().scene);
+    expect(elementMeshes(lastFrame().scene)).toHaveLength(0);
+
+    controller.setLayout(makeBedroomLayout());
+
+    const { scene } = lastFrame();
+    expect(wallVertices(scene)).toBeGreaterThan(plain);
+    expect(elementMeshes(scene).length).toBeGreaterThan(0);
+    expect(elementMeshes(scene).length).toBeLessThanOrEqual(4);
+  });
+
+  it('returns to plain walls without a layout', () => {
+    create();
+    controller.setInput(bedroom);
+    const plain = wallVertices(lastFrame().scene);
+    controller.setLayout(makeBedroomLayout());
+    controller.setLayout(null);
+
+    expect(wallVertices(lastFrame().scene)).toBe(plain);
+    expect(elementMeshes(lastFrame().scene)).toHaveLength(0);
+  });
+
+  it('rebuilds nothing for an equal layout or a new material', () => {
+    create();
+    controller.setLayout(makeBedroomLayout());
+    controller.setInput(bedroom);
+    const { scene } = lastFrame();
+    const wall = (find(scene, 'wallLeft') as Mesh).geometry;
+    const [element] = elementMeshes(scene);
+    const renders = mocks.render.mock.calls.length;
+
+    controller.setLayout(makeBedroomLayout());
+    expect(mocks.render).toHaveBeenCalledTimes(renders);
+    controller.setInput(
+      withFloor(
+        { kind: 'color', productId: 'c', name: 'C', color: '#112233' },
+        bedroom,
+      ),
+    );
+
+    expect((find(scene, 'wallLeft') as Mesh).geometry).toBe(wall);
+    expect(elementMeshes(scene)[0]).toBe(element);
+  });
+
+  it('waits for the room size that the layout belongs to', () => {
+    create();
+    controller.setInput(input);
+    const renders = mocks.render.mock.calls.length;
+
+    controller.setLayout(makeBedroomLayout());
+    expect(mocks.render).toHaveBeenCalledTimes(renders);
+    expect(elementMeshes(lastFrame().scene)).toHaveLength(0);
+
+    controller.setInput(bedroom);
+    expect(elementMeshes(lastFrame().scene).length).toBeGreaterThan(0);
+  });
+
+  it('keeps the camera when the layout arrives', () => {
+    create();
+    controller.setInput(bedroom);
+    press('ArrowLeft', 2);
+    const before = lastFrame().camera.position.toArray();
+
+    controller.setLayout(makeBedroomLayout());
+
+    expect(lastFrame().camera.position.toArray()).toEqual(before);
+  });
+
+  it('hides the elements of a wall seen from behind', () => {
+    create();
+    controller.setInput(bedroom);
+    controller.setLayout(makeBedroomLayout());
+    const { scene } = lastFrame();
+    const drawn = () =>
+      elementMeshes(scene)
+        .filter((mesh) => mesh.visible)
+        .flatMap((mesh) => mesh.geometry.groups)
+        .reduce((sum, group) => sum + group.count, 0);
+    const all = drawn();
+    expect(find(scene, 'wallLeft').visible).toBe(true);
+
+    press('ArrowLeft', 6);
+
+    expect(find(scene, 'wallLeft').visible).toBe(false);
+    expect(drawn()).toBeLessThan(all);
+  });
+
+  it('recolours the elements and disposes them with the controller', () => {
+    create();
+    controller.setInput(bedroom);
+    controller.setLayout(makeBedroomLayout());
+    const meshes = elementMeshes(lastFrame().scene);
+    controller.setColors({
+      ...colors,
+      elements: { ...colors.elements, leaf: '#123456' },
+    });
+    expect(
+      meshes.map((mesh) => mesh.material[0].color.getHexString()),
+    ).toContain('123456');
+
+    const disposed = vi.fn();
+    for (const mesh of meshes)
+      mesh.geometry.addEventListener('dispose', disposed);
+    controller.dispose();
+    expect(disposed).toHaveBeenCalledTimes(meshes.length);
   });
 });
 

@@ -122,21 +122,42 @@ export type PlaneShading = {
   factors: number[];
 };
 
-function bandStops(length: number): number[] {
-  const band = Math.min(EDGE_BAND_M, length / 4);
+function bandWidth(length: number): number {
+  return Math.min(EDGE_BAND_M, length / 4);
+}
+
+export function bandStops(length: number): number[] {
+  const band = bandWidth(length);
   const half = length / 2;
   return [-half, -half + band, half - band, half];
+}
+
+function bandFactor(length: number, value: number): number {
+  const fromEdge = Math.max(0, length / 2 - Math.abs(value));
+  const progress = Math.min(1, fromEdge / bandWidth(length));
+  return EDGE_SHADE + (1 - EDGE_SHADE) * progress;
+}
+
+export function planeShadeAt(spec: PlaneSpec, x: number, y: number): number {
+  return (
+    planeShade(spec.id) *
+    bandFactor(spec.widthM, x) *
+    bandFactor(spec.heightM, y)
+  );
+}
+
+export function normalShade([x, y, z]: Vec3): number {
+  return (
+    x * x * PLANE_SHADE.wallLeft +
+    y * y * (y > 0 ? PLANE_SHADE.floor : PLANE_SHADE.ceiling) +
+    z * z * PLANE_SHADE.wallBack
+  );
 }
 
 export function planeShading(spec: PlaneSpec): PlaneShading {
   const xs = bandStops(spec.widthM);
   const ys = bandStops(spec.heightM);
-  const shade = planeShade(spec.id);
-  const edgeFactor = (index: number) =>
-    index === 0 || index === 3 ? EDGE_SHADE : 1;
-  const factors = ys.flatMap((_, row) =>
-    xs.map((_, column) => shade * edgeFactor(column) * edgeFactor(row)),
-  );
+  const factors = ys.flatMap((y) => xs.map((x) => planeShadeAt(spec, x, y)));
   return { xs, ys, factors };
 }
 

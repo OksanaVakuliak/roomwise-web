@@ -6,6 +6,10 @@ const DEFAULT_TOKENS: Record<string, string> = {
   '--paper': ' #111111 ',
   '--paint': '#222222',
   '--line': '#333333',
+  '--element-leaf': '#444444',
+  '--element-frame': '#555555',
+  '--element-glass': '#666666',
+  '--element-skirting': '#777777',
 };
 
 const tokens: Record<string, string> = { ...DEFAULT_TOKENS };
@@ -30,6 +34,12 @@ describe('readSceneColors', () => {
       background: '#111111',
       neutral: '#222222',
       edge: '#333333',
+      elements: {
+        leaf: '#444444',
+        frame: '#555555',
+        glass: '#666666',
+        skirting: '#777777',
+      },
     });
   });
 });
@@ -89,5 +99,16 @@ describe('useSceneColors', () => {
     act(() => document.documentElement.setAttribute('data-theme', 'dark'));
 
     await waitFor(() => expect(result.current?.background).toBe('#999999'));
+  });
+
+  it('re-reads the colours when only an element colour changes', async () => {
+    stubTokens();
+    const element = document.createElement('div');
+    const { result } = renderHook(() => useSceneColors(element));
+    tokens['--element-glass'] = '#888888';
+
+    act(() => document.documentElement.setAttribute('data-theme', 'dark'));
+
+    await waitFor(() => expect(result.current?.elements.glass).toBe('#888888'));
   });
 });
