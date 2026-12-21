@@ -2,24 +2,38 @@ import {
   CompatibilityRuleSchema,
   ConfigurationSchema,
   CutsSchema,
+  ElementCatalogSchema,
   LayerTemplateSchema,
+  layoutRoom,
   PricingDataSchema,
+  RoomLayoutSchema,
+  resolveRoomElements,
 } from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
 import {
+  bathroomLayoutInput,
+  bedroomLayoutInput,
   categoryIds,
+  elementTypeIds,
+  livingRoomLayoutInput,
+  makeBathroomLayout,
+  makeBedroomLayout,
   makeCategoryProducts,
   makeCuts,
   makeCutsVersionView,
   makeDefaultMaterials,
+  makeElementCatalog,
   makeEngineering,
+  makeLivingRoomLayout,
   makePartialDraft,
   makePricingData,
   makeRoomTypes,
+  makeTightRoomLayout,
   makeVersionView,
   productIds,
   roomTypeIds,
   styleIds,
+  tightRoomLayoutInput,
 } from './index';
 
 describe('fixtures', () => {
@@ -164,5 +178,49 @@ describe('fixtures', () => {
     expect(view.totals.usdCents).toBe(
       view.lines.reduce((sum, line) => sum + line.amountCents, 0),
     );
+  });
+});
+
+describe('element fixtures', () => {
+  const catalog = makeElementCatalog();
+  const layouts = [
+    ['bedroom', bedroomLayoutInput, makeBedroomLayout],
+    ['bathroom', bathroomLayoutInput, makeBathroomLayout],
+    ['living room', livingRoomLayoutInput, makeLivingRoomLayout],
+    ['tight room', tightRoomLayoutInput, makeTightRoomLayout],
+  ] as const;
+
+  it('parses the element catalog with the engine schema', () => {
+    expect(ElementCatalogSchema.safeParse(catalog).success).toBe(true);
+    expect(catalog.types.map((type) => type.id)).toEqual(
+      Object.values(elementTypeIds),
+    );
+    expect(makeElementCatalog({ version: 'ff' }).version).toBe('ff');
+  });
+
+  it.each(layouts)('matches the engine for the %s', (_, input, makeLayout) => {
+    const { roomTypeCode, room, elements } = input;
+    const layout = makeLayout();
+
+    expect(RoomLayoutSchema.safeParse(layout).success).toBe(true);
+    expect(layout).toEqual(
+      layoutRoom({
+        room,
+        elements: resolveRoomElements({ roomTypeCode, elements }, catalog),
+        catalog,
+      }),
+    );
+  });
+
+  it('starts every layout input from the default set of its room type', () => {
+    for (const [, { roomTypeCode, elements }] of layouts) {
+      expect(elements.filter((item) => item.origin === 'DEFAULT')).toEqual(
+        resolveRoomElements({ roomTypeCode }, catalog),
+      );
+    }
+  });
+
+  it('leaves an element out of the tight room', () => {
+    expect(makeTightRoomLayout().skipped).toHaveLength(1);
   });
 });
