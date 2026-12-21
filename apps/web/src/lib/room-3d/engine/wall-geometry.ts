@@ -28,6 +28,7 @@ import { planeEuler } from './placement';
 
 const REVEAL_SHADE = 0.9;
 const STOP_EPSILON = 1e-6;
+export const SEAM_OVERLAP_M = 0.002;
 
 type Vertex = { position: Vec3; uv: Point2; shade: number };
 
@@ -94,9 +95,18 @@ function wallUvAt(spec: PlaneSpec, [x, y]: Point2): Point2 {
   ];
 }
 
+function overlapSeam({ widthM, heightM }: PlaneSpec, x: number, y: number) {
+  const onSide = widthM / 2 - Math.abs(x) < STOP_EPSILON;
+  const onFloor = y + heightM / 2 < STOP_EPSILON;
+  return [
+    onSide ? x + Math.sign(x) * SEAM_OVERLAP_M : x,
+    onFloor ? y - SEAM_OVERLAP_M : y,
+  ] as const;
+}
+
 function faceVertex(spec: PlaneSpec, x: number, y: number): Vertex {
   return {
-    position: [x, y, 0],
+    position: [...overlapSeam(spec, x, y), 0],
     uv: wallUvAt(spec, [x, y]),
     shade: planeShadeAt(spec, x, y),
   };
@@ -192,18 +202,26 @@ function extrude(
   return [nearFrom, nearTo, farTo, nearFrom, farTo, farFrom];
 }
 
-function flatVertices(spec: PlaneSpec, reveal: FlatReveal): Vertex[] {
-  const [x, y] = reveal.position;
-  const normal: Point2 = [reveal.normal[0], reveal.normal[1]];
-  const end = (side: -1 | 1): RevealEnd => {
-    const point: Point2 = [
-      x + (side * normal[1] * reveal.lengthM) / 2,
-      y - (side * normal[0] * reveal.lengthM) / 2,
-    ];
+function flatVertices(
+  spec: PlaneSpec,
+  { xs, ys }: Stops,
+  { position, normal: [normalX, normalY], lengthM, depthM }: FlatReveal,
+): Vertex[] {
+  const [x, y] = position;
+  const half = lengthM / 2;
+  const normal: Point2 = [normalX, normalY];
+  const points: Point2[] =
+    normalX === 0
+      ? within(xs, x - half, x + half).map((stop) => [stop, y])
+      : within(ys, y - half, y + half).map((stop) => [x, stop]);
+  if (normalY - normalX < 0) points.reverse();
+  const ends = points.map((point): RevealEnd => {
     const [u, v] = wallUvAt(spec, point);
     return { point, normal, u, v, drift: normal };
-  };
-  return extrude(spec, end(-1), end(1), reveal.depthM);
+  });
+  return ends
+    .slice(1)
+    .flatMap((to, index) => extrude(spec, ends[index], to, depthM));
 }
 
 function arcVertices(spec: PlaneSpec, reveal: ArcReveal): Vertex[] {
@@ -229,10 +247,14 @@ function arcVertices(spec: PlaneSpec, reveal: ArcReveal): Vertex[] {
     .flatMap((to, index) => extrude(spec, ends[index], to, reveal.depthM));
 }
 
-function revealVertices(spec: PlaneSpec, reveal: WallReveal): Vertex[] {
+function revealVertices(
+  spec: PlaneSpec,
+  stops: Stops,
+  reveal: WallReveal,
+): Vertex[] {
   return reveal.side === 'arc'
     ? arcVertices(spec, reveal)
-    : flatVertices(spec, reveal);
+    : flatVertices(spec, stops, reveal);
 }
 
 function toGeometry(vertices: Vertex[]): BufferGeometry {
@@ -263,7 +285,7 @@ export function createWallGeometry(
     ...cells.spandrels.flatMap((spandrel) =>
       spandrelVertices(spec, stops, spandrel),
     ),
-    ...cells.reveals.flatMap((reveal) => revealVertices(spec, reveal)),
+    ...cells.reveals.flatMap((reveal) => revealVertices(spec, stops, reveal)),
   ]);
 }
 

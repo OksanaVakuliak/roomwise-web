@@ -12,7 +12,11 @@ import { makeLivingRoomLayout } from '@/test/fixtures/elements';
 import { normalShade, planeShadeAt, roomPlane } from '../geometry';
 import { WALL_PLANES, wallCells } from '../wall-cells';
 import { planeEuler } from './placement';
-import { createWallEdgesGeometry, createWallGeometry } from './wall-geometry';
+import {
+  createWallEdgesGeometry,
+  createWallGeometry,
+  SEAM_OVERLAP_M,
+} from './wall-geometry';
 
 const room = { lengthM: 5, widthM: 4, heightM: 2.7 };
 const layout = makeLivingRoomLayout();
@@ -105,9 +109,19 @@ describe.each(walls)('wall %s geometry', (wall) => {
       spec.widthM * spec.heightM -
       openings.reduce((sum, opening) => sum + holeArea(opening), 0);
     const hasArch = openings.some(({ kind }) => kind === 'ARCH');
+    const seams = SEAM_OVERLAP_M * (spec.widthM + 2 * spec.heightM);
     expect(Math.abs(covered - expected)).toBeLessThan(
-      hasArch ? expected * 0.01 : 1e-5,
+      (hasArch ? expected * 0.01 : 1e-5) + seams,
     );
+  });
+
+  it('reaches under the floor and the neighbouring walls but not over the top', () => {
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox;
+    expect(box?.min.x).toBeCloseTo(-spec.widthM / 2 - SEAM_OVERLAP_M, 5);
+    expect(box?.max.x).toBeCloseTo(spec.widthM / 2 + SEAM_OVERLAP_M, 5);
+    expect(box?.min.y).toBeCloseTo(-spec.heightM / 2 - SEAM_OVERLAP_M, 5);
+    expect(box?.max.y).toBeCloseTo(spec.heightM / 2, 5);
   });
 
   it('faces the room without degenerate triangles', () => {
