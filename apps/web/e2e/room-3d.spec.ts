@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { categoryIds, categoryNames, makeInteriorDraft } from '@/test/fixtures';
 import { seedDraft } from './draft';
+import { allowSoftwareWebGl } from './fixtures/webgl';
 import {
   catalogs,
   escapeRegExp,
@@ -13,25 +14,6 @@ const THREE_MARKER = 'THREE.WebGLRenderer';
 const FEEDBACK_BUDGET_MS = 100;
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
-
-async function allowSoftwareWebGl(page: Page) {
-  await page.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function getContext(
-      this: HTMLCanvasElement,
-      type: string,
-      options?: unknown,
-    ) {
-      if (type === 'webgl' || type === 'webgl2') {
-        return original.call(this, type, {
-          ...(options as WebGLContextAttributes | undefined),
-          failIfMajorPerformanceCaveat: false,
-        });
-      }
-      return original.call(this, type, options as never);
-    } as typeof original;
-  });
-}
 
 async function disableWebGl(page: Page) {
   await page.addInitScript(() => {
