@@ -168,7 +168,7 @@ describe('RoomCanvas', { timeout: importTimeout + 5_000 }, () => {
     expect(controller.setReducedMotion).toHaveBeenLastCalledWith(true);
   });
 
-  it('passes the layout before the input and counts its openings', async () => {
+  it('passes the layout before the input and describes what it holds', async () => {
     const layout = makeBedroomLayout();
     const { rerender } = renderCanvas({ layout });
     await settle();
@@ -178,6 +178,10 @@ describe('RoomCanvas', { timeout: importTimeout + 5_000 }, () => {
       controller.setInput.mock.invocationCallOrder[0],
     );
     expect(group).toHaveAttribute('data-openings', '2');
+    expect(group).toHaveAttribute(
+      'data-finishes',
+      'SKIRTING_FLOOR SKIRTING_CEILING CASING WINDOW_SILL',
+    );
 
     rerender(
       <RoomCanvas
@@ -191,6 +195,7 @@ describe('RoomCanvas', { timeout: importTimeout + 5_000 }, () => {
     );
     expect(controller.setLayout).toHaveBeenLastCalledWith(null);
     expect(group).toHaveAttribute('data-openings', '0');
+    expect(group).toHaveAttribute('data-finishes', '');
   });
 
   describe('dimension labels', () => {

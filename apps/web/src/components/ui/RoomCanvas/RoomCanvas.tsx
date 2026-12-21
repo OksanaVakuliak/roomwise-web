@@ -13,6 +13,7 @@ import type {
   DimensionLabel,
   RoomSceneController,
 } from '@/lib/room-3d/engine/controller';
+import { layoutFinishes } from '@/lib/room-3d/finishes';
 import type { DimensionKey } from '@/lib/room-3d/geometry';
 import type {
   RoomSceneInput,
@@ -165,6 +166,7 @@ export function RoomCanvas({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       data-openings={layout?.openings.length ?? 0}
+      data-finishes={layoutFinishes(layout)}
     >
       {dimensionLabels
         ? DIMENSION_KEYS.map((key) => (
