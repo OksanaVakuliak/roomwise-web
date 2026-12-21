@@ -1,3 +1,4 @@
+import type { RoomLayout } from '@roomwise/calc-engine';
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
@@ -30,14 +31,21 @@ import {
   updateDimensionLines,
 } from './dimension-lines';
 import {
+  createRoomElements,
+  disposeRoomElements,
+  type RoomElementsMesh,
+  setRoomElementsColors,
+  setRoomElementsVisible,
+} from './elements';
+import {
   createRoomMesh,
   disposeRoomMesh,
   type RoomMesh,
   rebuildRoomMesh,
   setRoomMeshColors,
-  setRoomMeshEdges,
   setRoomMeshSurface,
   setRoomMeshTexture,
+  setRoomMeshVisible,
 } from './room-mesh';
 import { createTextureCache, type TextureCache } from './texture-cache';
 
@@ -54,6 +62,7 @@ export type RoomSceneControllerOptions = {
 export type RoomSceneController = {
   mount(container: HTMLElement): void;
   setInput(input: RoomSceneInput): void;
+  setLayout(layout: RoomLayout | null): void;
   setColors(colors: SceneColors): void;
   resize(width: number, height: number): void;
   resetView(): void;
@@ -89,6 +98,17 @@ function sameSize(a: RoomSize, b: RoomSize): boolean {
   return (
     a.lengthM === b.lengthM && a.widthM === b.widthM && a.heightM === b.heightM
   );
+}
+
+function layoutFits(layout: RoomLayout, room: RoomSize): boolean {
+  return (
+    layout.walls.A.lengthMm === Math.round(room.widthM * 1000) &&
+    layout.walls.B.lengthMm === Math.round(room.lengthM * 1000)
+  );
+}
+
+function sameLayout(a: RoomLayout | null, b: RoomLayout | null): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
 const surfaceKeys: SurfaceKey[] = ['floor', 'walls', 'ceiling'];
@@ -131,12 +151,15 @@ export function createRoomSceneController({
   let renderer: WebGLRenderer | null = null;
   let controls: OrbitControls | null = null;
   let roomMesh: RoomMesh | null = null;
+  let elements: RoomElementsMesh | null = null;
   let dimensions: DimensionLinesState | null = null;
   const scratch = new Vector3();
   let textures: TextureCache | null = null;
   let applied: Record<SurfaceKey, AppliedSurface> | null = null;
   let input: RoomSceneInput | null = null;
   let builtRoom: RoomSize | null = null;
+  let layout: RoomLayout | null = null;
+  let builtLayout: RoomLayout | null = null;
   let colors = initialColors;
   let size = { width: 1, height: 1 };
   let active = true;
@@ -153,7 +176,9 @@ export function createRoomSceneController({
 
   function render() {
     if (!renderer || !roomMesh || !input || !active || contextLost) return;
-    setRoomMeshEdges(roomMesh, visibleFaces(currentView(input), input));
+    const visible = visibleFaces(currentView(input), input);
+    setRoomMeshVisible(roomMesh, visible);
+    if (elements) setRoomElementsVisible(elements, visible);
     if (dimensions) {
       updateDimensionLines(
         dimensions,
@@ -257,16 +282,35 @@ export function createRoomSceneController({
     frame = requestAnimationFrame(step);
   }
 
+  function removeElements() {
+    if (!elements) return;
+    scene.remove(elements.group);
+    disposeRoomElements(elements);
+    elements = null;
+  }
+
   function build(room: RoomSize) {
+    const fitted = layout && layoutFits(layout, room) ? layout : null;
+    const unchanged =
+      builtRoom !== null &&
+      sameSize(builtRoom, room) &&
+      sameLayout(builtLayout, fitted);
+    if (roomMesh && unchanged) return;
     if (!roomMesh) {
-      roomMesh = createRoomMesh(room, colors);
+      roomMesh = createRoomMesh(room, colors, fitted);
       scene.add(roomMesh.group);
       dimensions = createDimensionLines(colors);
       scene.add(dimensions.object);
-    } else if (!builtRoom || !sameSize(builtRoom, room)) {
-      rebuildRoomMesh(roomMesh, room);
+    } else {
+      rebuildRoomMesh(roomMesh, room, fitted);
+    }
+    removeElements();
+    if (fitted) {
+      elements = createRoomElements(fitted, room, colors);
+      scene.add(elements.group);
     }
     builtRoom = room;
+    builtLayout = fitted;
   }
 
   function loadTexture(
@@ -464,12 +508,22 @@ export function createRoomSceneController({
       if (keyChanged || sizeChanged) sync(keyChanged, true);
       else if (applySurfaces(true)) render();
     },
+    setLayout(next) {
+      if (sameLayout(layout, next)) return;
+      layout = next;
+      if (!renderer || !input) return;
+      const room = roomSize(input);
+      if (next && !layoutFits(next, room)) return;
+      build(room);
+      render();
+    },
     setColors(next) {
       if (sameSceneColors(next, colors)) return;
       colors = next;
       if (!renderer) return;
       renderer.setClearColor(next.background);
       if (roomMesh) setRoomMeshColors(roomMesh, next);
+      if (elements) setRoomElementsColors(elements, next);
       if (dimensions) setDimensionLinesColor(dimensions, next);
       render();
     },
@@ -547,6 +601,7 @@ export function createRoomSceneController({
         disposeDimensionLines(dimensions);
         dimensions = null;
       }
+      removeElements();
       if (roomMesh) {
         scene.remove(roomMesh.group);
         disposeRoomMesh(roomMesh);
