@@ -2,121 +2,44 @@ import type {
   OpeningKind,
   PlacedOpening,
   RoomLayout,
-  Wall,
 } from '@roomwise/calc-engine';
-import { Box3, type BufferGeometry, FrontSide, Vector3 } from 'three';
+import { FrontSide } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import {
   makeBathroomLayout,
   makeLivingRoomLayout,
 } from '@/test/fixtures/elements';
-import type { PlaneId, RoomSize } from '../../geometry';
-import type { ElementMaterial, SceneColors } from '../../types';
+import type { PlaneId } from '../../geometry';
 import {
   createRoomElements,
   disposeRoomElements,
-  type RoomElementsMesh,
   setRoomElementsColors,
   setRoomElementsVisible,
 } from './index';
-
-const ROOM: RoomSize = { lengthM: 5, widthM: 4, heightM: 2.7 };
-const THICKNESS = 0.12;
-
-const COLORS: SceneColors = {
-  background: '#000000',
-  neutral: '#888888',
-  edge: '#222222',
-  elements: {
-    leaf: '#aa5500',
-    frame: '#ffffff',
-    glass: '#88ccff',
-    skirting: '#cccccc',
-  },
-};
-
-type Sizes = {
-  widthMm: number;
-  heightMm: number;
-  bottomMm: number;
-  depthMm: number;
-};
-
-const SIZES: Record<OpeningKind, Sizes> = {
-  DOOR_INTERIOR: { widthMm: 800, heightMm: 2000, bottomMm: 0, depthMm: 40 },
-  DOOR_ENTRANCE: { widthMm: 900, heightMm: 2050, bottomMm: 0, depthMm: 70 },
-  DOOR_SLIDING: { widthMm: 800, heightMm: 2000, bottomMm: 0, depthMm: 40 },
-  WINDOW: { widthMm: 1400, heightMm: 1500, bottomMm: 850, depthMm: 70 },
-  BALCONY_BLOCK: { widthMm: 1500, heightMm: 2100, bottomMm: 0, depthMm: 70 },
-  ARCH: { widthMm: 1000, heightMm: 2100, bottomMm: 0, depthMm: 0 },
-};
+import {
+  COLORS,
+  expectWoundAlongNormals,
+  meshOf,
+  OFFSET_MM,
+  opening,
+  ROOM,
+  SIZES,
+  THICKNESS,
+  WALLS,
+  wallBounds,
+} from './testing';
 
 const KINDS = (Object.keys(SIZES) as OpeningKind[]).filter((k) => k !== 'ARCH');
-const WALLS: Wall[] = ['A', 'B', 'C', 'D'];
-const OFFSET_MM = 600;
-
-function opening(
-  kind: OpeningKind,
-  wall: Wall,
-  overrides: Partial<PlacedOpening> = {},
-): PlacedOpening {
-  return {
-    clientId: `added:${kind}:1`,
-    typeId: kind,
-    kind,
-    wall,
-    offsetMm: OFFSET_MM,
-    reduced: false,
-    casing: null,
-    sill: null,
-    ...SIZES[kind],
-    ...overrides,
-  };
-}
-
 function layoutOf(...openings: PlacedOpening[]): RoomLayout {
-  return { ...makeLivingRoomLayout(), openings };
+  return {
+    ...makeLivingRoomLayout(),
+    openings,
+    skirting: { floor: null, ceiling: null },
+  };
 }
 
 function build(...openings: PlacedOpening[]) {
   return createRoomElements(layoutOf(...openings), ROOM, COLORS);
-}
-
-function inWall(wall: Wall, { x, y, z }: Vector3) {
-  const halfL = ROOM.lengthM / 2;
-  const halfW = ROOM.widthM / 2;
-  const frames = {
-    A: { along: halfW - z, inward: x + halfL },
-    B: { along: x + halfL, inward: z + halfW },
-    C: { along: z + halfW, inward: halfL - x },
-    D: { along: halfL - x, inward: halfW - z },
-  };
-  return new Vector3(frames[wall].along, y, frames[wall].inward);
-}
-
-function vertices(geometry: BufferGeometry): Vector3[] {
-  const position = geometry.getAttribute('position');
-  return Array.from({ length: position.count }, (_, index) =>
-    new Vector3().fromBufferAttribute(position, index),
-  );
-}
-
-function wallBounds(
-  elements: RoomElementsMesh,
-  wall: Wall,
-  only?: ElementMaterial,
-) {
-  const points = elements.meshes
-    .filter(({ material }) => !only || material === only)
-    .flatMap(({ mesh }) => vertices(mesh.geometry))
-    .map((point) => inWall(wall, point));
-  return new Box3().setFromPoints(points);
-}
-
-function meshOf(elements: RoomElementsMesh, material: ElementMaterial) {
-  const found = elements.meshes.find((entry) => entry.material === material);
-  if (!found) throw new Error(`no ${material} mesh`);
-  return found.mesh;
 }
 
 describe('opening elements', () => {
@@ -167,21 +90,7 @@ describe('opening elements', () => {
       ...KINDS.map((kind, index) => opening(kind, WALLS[index % WALLS.length])),
     );
 
-    for (const { mesh } of elements.meshes) {
-      const points = vertices(mesh.geometry);
-      const normal = mesh.geometry.getAttribute('normal');
-      const index = Array.from(mesh.geometry.getIndex()?.array ?? []);
-      expect(index.length).toBeGreaterThan(0);
-      for (let start = 0; start < index.length; start += 3) {
-        const [a, b, c] = index.slice(start, start + 3);
-        const face = new Vector3()
-          .subVectors(points[b], points[a])
-          .cross(new Vector3().subVectors(points[c], points[a]))
-          .normalize();
-        const stored = new Vector3().fromBufferAttribute(normal, a);
-        expect(face.dot(stored)).toBeCloseTo(1, 4);
-      }
-    }
+    expectWoundAlongNormals(elements);
   });
 
   it('uses at most one mesh per material', () => {

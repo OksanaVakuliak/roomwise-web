@@ -2,6 +2,7 @@ import type {
   OpeningKind,
   PlacedOpening,
   RoomLayout,
+  Wall,
 } from '@roomwise/calc-engine';
 import {
   type BufferGeometry,
@@ -9,16 +10,24 @@ import {
   Mesh,
   type MeshBasicMaterial,
 } from 'three';
-import { type PlaneId, type RoomSize, roomPlane } from '../../geometry';
+import {
+  type PlaneId,
+  type PlaneSpec,
+  type RoomSize,
+  roomPlane,
+} from '../../geometry';
 import type { ElementMaterial, SceneColors } from '../../types';
 import { WALL_PLANES, type WallPlaneId } from '../../wall-cells';
 import { planeMatrix } from '../placement';
 import { arch } from './arch';
 import { balconyBlock } from './balcony';
-import type { OpeningFrame, Part } from './box';
+import type { OpeningFrame, Part, Rect } from './box';
+import { casing } from './casing';
 import { entranceDoor, interiorDoor, slidingDoor } from './door';
 import { createElementMaterial } from './materials';
 import { mergeParts, type PlacedPart, type WallRange } from './merge';
+import { sill } from './sill';
+import { type SkirtingLevel, skirtingRun } from './skirting';
 import { casementWindow } from './window';
 
 export type ElementMesh = {
@@ -44,15 +53,33 @@ const BUILDERS: Record<OpeningKind, Builder> = {
   ARCH: arch,
 };
 
+function wallRect({ widthM, heightM }: PlaneSpec): Rect {
+  return {
+    x0: -widthM / 2,
+    x1: widthM / 2,
+    y0: -heightM / 2,
+    y1: heightM / 2,
+  };
+}
+
+function onWall(
+  name: Wall,
+  room: RoomSize,
+  build: (area: Rect) => Part[],
+): PlacedPart[] {
+  const wall = WALL_PLANES[name];
+  const spec = roomPlane(wall, room);
+  const matrix = planeMatrix(spec);
+  return build(wallRect(spec)).map((part) => ({ wall, part, matrix }));
+}
+
 function openingParts(
   opening: PlacedOpening,
-  room: RoomSize,
+  area: Rect,
   thicknessM: number,
-): PlacedPart[] {
-  const wall = WALL_PLANES[opening.wall];
-  const spec = roomPlane(wall, room);
-  const x0 = opening.offsetMm / 1000 - spec.widthM / 2;
-  const y0 = opening.bottomMm / 1000 - spec.heightM / 2;
+): Part[] {
+  const x0 = area.x0 + opening.offsetMm / 1000;
+  const y0 = area.y0 + opening.bottomMm / 1000;
   const frame = {
     x0,
     x1: x0 + opening.widthMm / 1000,
@@ -60,12 +87,27 @@ function openingParts(
     y1: y0 + opening.heightMm / 1000,
     thicknessM,
   };
-  const matrix = planeMatrix(spec);
-  return BUILDERS[opening.kind](opening, frame).map((part) => ({
-    wall,
-    part,
-    matrix,
-  }));
+  return [
+    BUILDERS[opening.kind](opening, frame),
+    casing(opening, frame, area),
+    sill(opening, frame, area),
+  ].flat();
+}
+
+function skirtingParts(
+  { openings, skirting }: RoomLayout,
+  room: RoomSize,
+): PlacedPart[] {
+  const levels: SkirtingLevel[] = ['floor', 'ceiling'];
+  return levels.flatMap((level) => {
+    const trim = skirting[level];
+    if (!trim) return [];
+    return trim.runs.flatMap((run) =>
+      onWall(run.wall, room, (area) =>
+        skirtingRun(run, trim, level, openings, area),
+      ),
+    );
+  });
 }
 
 function wallsKey(walls: readonly PlaneId[]): string {
@@ -98,9 +140,14 @@ export function createRoomElements(
   colors: SceneColors,
 ): RoomElementsMesh {
   const thicknessM = layout.wallThicknessMm / 1000;
-  const placed = layout.openings.flatMap((opening) =>
-    openingParts(opening, room, thicknessM),
-  );
+  const placed = [
+    ...layout.openings.flatMap((opening) =>
+      onWall(opening.wall, room, (area) =>
+        openingParts(opening, area, thicknessM),
+      ),
+    ),
+    ...skirtingParts(layout, room),
+  ];
   const group = new Group();
   const meshes = mergeParts(placed).map(({ material, geometry, ranges }) => {
     const mesh = new Mesh(geometry, [createElementMaterial(material, colors)]);
