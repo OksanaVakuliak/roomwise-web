@@ -70,6 +70,7 @@ export type RoomSceneController = {
   handleKey(key: string): boolean;
   setActive(active: boolean): void;
   setReducedMotion(reduced: boolean): void;
+  setPageScroll(pageScroll: boolean): void;
   dispose(): void;
 };
 
@@ -164,6 +165,7 @@ export function createRoomSceneController({
   let size = { width: 1, height: 1 };
   let active = true;
   let reducedMotion = initialReducedMotion;
+  let pageScroll = false;
   let silent = false;
   let applying = false;
   let frame: number | null = null;
@@ -492,6 +494,8 @@ export function createRoomSceneController({
       controls = new OrbitControls(camera, renderer.domElement);
       controls.enablePan = false;
       controls.enableDamping = false;
+      controls.enableZoom = !pageScroll;
+      renderer.domElement.style.touchAction = '';
       controls.enabled = active;
       controls.addEventListener('start', cancelTransition);
       controls.addEventListener('change', () => {
@@ -587,6 +591,10 @@ export function createRoomSceneController({
     },
     setReducedMotion(reduced) {
       reducedMotion = reduced;
+    },
+    setPageScroll(next) {
+      pageScroll = next;
+      if (controls) controls.enableZoom = !next;
     },
     dispose() {
       cancelTransition();

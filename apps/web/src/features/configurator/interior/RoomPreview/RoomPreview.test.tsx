@@ -853,6 +853,27 @@ describe('RoomPreview', () => {
       header.remove();
     });
 
+    it('covers the page on a desktop without a step layout', async () => {
+      setViewport(1280);
+      await renderReady();
+      const header = document.createElement('header');
+      document.body.prepend(header);
+
+      fireEvent.click(
+        screen.getByRole('button', { name: en.RoomPreview.expand }),
+      );
+
+      expect(header).toHaveAttribute('inert');
+      expect(document.body.style.overflow).toBe('hidden');
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.transitionEnd(previewRoot());
+
+      expect(header).not.toHaveAttribute('inert');
+      expect(document.body.style.overflow).toBe('');
+      header.remove();
+    });
+
     it('has an expand button from tablet width', async () => {
       setViewport(1024);
       await renderReady();

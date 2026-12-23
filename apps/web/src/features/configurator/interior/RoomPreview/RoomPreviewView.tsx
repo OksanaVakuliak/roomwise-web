@@ -55,6 +55,7 @@ export type RoomPreviewViewProps = {
   surfaces: SurfaceMaterials;
   layout: RoomLayout | null;
   elementTypes: ElementNames;
+  pageScroll?: boolean;
 };
 
 type FallbackReason = 'unsupported' | 'lost' | 'manual';
@@ -65,6 +66,7 @@ export function RoomPreviewView({
   surfaces,
   layout,
   elementTypes,
+  pageScroll = false,
 }: RoomPreviewViewProps) {
   const t = useTranslations('RoomPreview');
   const locale = useLocale();
@@ -230,7 +232,11 @@ export function RoomPreviewView({
     >
       <div
         ref={rootRef}
-        className={cx(styles.root, expand.mode !== 'idle' && styles.floating)}
+        className={cx(
+          styles.root,
+          expand.mode !== 'idle' && styles.floating,
+          expand.mode !== 'idle' && expand.geometry.overPage && styles.overPage,
+        )}
         data-mode={expand.mode}
         data-expanded={expand.expanded}
         data-scene-expanded={expand.mode === 'idle' ? undefined : ''}
@@ -245,6 +251,7 @@ export function RoomPreviewView({
                 layout={layout}
                 colors={colors}
                 reducedMotion={reducedMotion}
+                pageScroll={pageScroll && !expand.expanded}
                 onStatus={handleStatus}
                 label={t('label', { name })}
                 describedBy={descriptionId}

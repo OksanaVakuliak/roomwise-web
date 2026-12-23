@@ -19,7 +19,8 @@ import { useIsDesktop, usePrefersReducedMotion } from '@/lib/media';
 export type SceneExpandMode = 'idle' | 'enter' | 'open' | 'leave';
 
 type Frame = { left: number; top: number; width: number; height: number };
-type Geometry = { origin: Frame; target: Frame };
+type Target = { target: Frame; overPage: boolean };
+type Geometry = Target & { origin: Frame };
 
 const EMPTY_FRAME: Frame = { left: 0, top: 0, width: 0, height: 0 };
 const BODY_SELECTOR = '[data-layout-body]';
@@ -34,23 +35,32 @@ function readFrame(rect: DOMRect): Frame {
   };
 }
 
-function readTarget(slot: HTMLElement, desktop: boolean): Frame {
-  if (!desktop) {
+function layoutBody(slot: HTMLElement, desktop: boolean): Element | null {
+  return desktop ? slot.closest(BODY_SELECTOR) : null;
+}
+
+function readTarget(slot: HTMLElement, desktop: boolean): Target {
+  const rect = layoutBody(slot, desktop)?.getBoundingClientRect();
+  if (!rect) {
     return {
-      left: 0,
-      top: 0,
-      width: window.innerWidth,
-      height: window.innerHeight,
+      target: {
+        left: 0,
+        top: 0,
+        width: window.innerWidth,
+        height: window.innerHeight,
+      },
+      overPage: true,
     };
   }
-  const body = slot.closest(BODY_SELECTOR);
-  const rect = body?.getBoundingClientRect();
-  const top = Math.max(rect?.top ?? 0, 0);
+  const top = Math.max(rect.top, 0);
   return {
-    left: rect?.left ?? 0,
-    top,
-    width: rect?.width ?? window.innerWidth,
-    height: Math.max(window.innerHeight - top, 0),
+    target: {
+      left: rect.left,
+      top,
+      width: rect.width,
+      height: Math.max(window.innerHeight - top, 0),
+    },
+    overPage: false,
   };
 }
 
@@ -95,6 +105,7 @@ export function useSceneExpand(
   const [geometry, setGeometry] = useState<Geometry>({
     origin: EMPTY_FRAME,
     target: EMPTY_FRAME,
+    overPage: false,
   });
   const modeRef = useRef(mode);
 
@@ -107,9 +118,9 @@ export function useSceneExpand(
       const slot = slotRef.current;
       if (slot) {
         const origin = readFrame(slot.getBoundingClientRect());
-        const target = readTarget(slot, desktop);
-        setGeometry({ origin, target });
-        if (sameFrame(origin, target)) {
+        const next = readTarget(slot, desktop);
+        setGeometry({ origin, ...next });
+        if (sameFrame(origin, next.target)) {
           setMode('idle');
           return;
         }
@@ -124,7 +135,7 @@ export function useSceneExpand(
     if (!slot) return;
     setGeometry({
       origin: readFrame(slot.getBoundingClientRect()),
-      target: readTarget(slot, desktop),
+      ...readTarget(slot, desktop),
     });
     setMode(reducedMotion ? 'open' : 'enter');
   }, [slotRef, reducedMotion, desktop]);
@@ -154,7 +165,7 @@ export function useSceneExpand(
     const onResize = () => {
       const slot = slotRef.current;
       if (slot) {
-        const target = readTarget(slot, desktop);
+        const { target } = readTarget(slot, desktop);
         setGeometry((current) =>
           sameFrame(current.target, target) ? current : { ...current, target },
         );
@@ -191,12 +202,12 @@ export function useSceneExpand(
 
   const expanded = mode === 'enter' || mode === 'open';
   const covering = mode !== 'idle';
+  const { overPage } = geometry;
 
   useEffect(() => {
     const slot = slotRef.current;
     if (!covering || !slot) return;
-    const body = desktop ? slot.closest(BODY_SELECTOR) : document.body;
-    if (!body) return;
+    const body = layoutBody(slot, desktop) ?? document.body;
     const siblings: Element[] = [];
     let node: HTMLElement = slot;
     while (node !== body && node.parentElement) {
@@ -216,10 +227,10 @@ export function useSceneExpand(
   }, [covering, slotRef, desktop]);
 
   useEffect(() => {
-    if (!covering || desktop) return;
+    if (!covering || !overPage) return;
     lockScroll();
     return unlockScroll;
-  }, [covering, desktop]);
+  }, [covering, overPage]);
 
   const onTransitionEnd = useCallback((event: TransitionEvent) => {
     if (event.target === event.currentTarget && modeRef.current === 'leave') {

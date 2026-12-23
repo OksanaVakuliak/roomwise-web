@@ -25,6 +25,7 @@ const controller = vi.hoisted(() => ({
   handleKey: vi.fn(() => true),
   setActive: vi.fn(),
   setReducedMotion: vi.fn(),
+  setPageScroll: vi.fn(),
   dispose: vi.fn(),
 }));
 const create = vi.hoisted(() => vi.fn());

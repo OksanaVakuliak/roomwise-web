@@ -1088,3 +1088,26 @@ describe('dimension labels', () => {
     ).toBeUndefined();
   });
 });
+
+describe('page scroll', () => {
+  function wheel() {
+    const event = new WheelEvent('wheel', { deltaY: 100, cancelable: true });
+    container.querySelector('canvas')?.dispatchEvent(event);
+    return event;
+  }
+
+  it('leaves the wheel to the page only while asked to', () => {
+    create();
+    controller.setInput(input);
+    controller.setPageScroll(true);
+    expect(wheel().defaultPrevented).toBe(false);
+
+    controller.setPageScroll(false);
+    expect(wheel().defaultPrevented).toBe(true);
+  });
+
+  it('leaves the touch action to the stylesheet', () => {
+    create();
+    expect(container.querySelector('canvas')?.style.touchAction).toBe('');
+  });
+});

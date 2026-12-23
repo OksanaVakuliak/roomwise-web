@@ -28,6 +28,7 @@ export type RoomCanvasProps = {
   layout?: RoomLayout | null;
   colors: SceneColors;
   reducedMotion: boolean;
+  pageScroll?: boolean;
   onStatus: (status: SceneStatus) => void;
   label: string;
   roleDescription: string;
@@ -43,6 +44,7 @@ export function RoomCanvas({
   layout = null,
   colors,
   reducedMotion,
+  pageScroll = false,
   onStatus,
   label,
   roleDescription,
@@ -52,17 +54,32 @@ export function RoomCanvas({
 }: RoomCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<RoomSceneController | null>(null);
-  const latest = useRef({ input, layout, colors, reducedMotion, onStatus });
+  const latest = useRef({
+    input,
+    layout,
+    colors,
+    reducedMotion,
+    pageScroll,
+    onStatus,
+  });
 
   useLayoutEffect(() => {
-    latest.current = { input, layout, colors, reducedMotion, onStatus };
+    latest.current = {
+      input,
+      layout,
+      colors,
+      reducedMotion,
+      pageScroll,
+      onStatus,
+    };
     const controller = instanceRef.current;
     if (!controller) return;
     controller.setLayout(layout);
     controller.setInput(input);
     controller.setColors(colors);
     controller.setReducedMotion(reducedMotion);
-  }, [input, layout, colors, reducedMotion, onStatus]);
+    controller.setPageScroll(pageScroll);
+  }, [input, layout, colors, reducedMotion, pageScroll, onStatus]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -110,6 +127,7 @@ export function RoomCanvas({
           controller.setColors(latest.current.colors);
           controller.setLayout(latest.current.layout);
           controller.setInput(latest.current.input);
+          controller.setPageScroll(latest.current.pageScroll);
 
           if (typeof ResizeObserver !== 'undefined') {
             resizeObserver = new ResizeObserver(([entry]) => {
@@ -165,6 +183,7 @@ export function RoomCanvas({
       aria-describedby={describedBy}
       tabIndex={0}
       onKeyDown={handleKeyDown}
+      data-page-scroll={pageScroll}
       data-openings={layout?.openings.length ?? 0}
       data-finishes={layoutFinishes(layout)}
     >
