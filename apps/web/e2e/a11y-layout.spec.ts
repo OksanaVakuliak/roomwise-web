@@ -189,7 +189,12 @@ for (const theme of themes) {
         });
         await expect(page.locator('html')).toHaveCSS('font-size', mode.fontPx);
         if (target.name === 'snapshot') {
-          await page.locator('[data-openings]').scrollIntoViewIfNeeded();
+          await page
+            .getByRole('region', {
+              name: catalogs[locale as Locale].CalculationPage.roomsTitle,
+              exact: true,
+            })
+            .scrollIntoViewIfNeeded();
           await expect
             .poll(async () => (await overflowOf(page)).clipped)
             .toEqual([]);

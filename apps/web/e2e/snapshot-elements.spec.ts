@@ -63,6 +63,47 @@ test('shows the saved elements of every room without the element catalog', async
   expect(violations).toEqual([]);
 });
 
+test('lets the page scroll over the scene until it is expanded', async ({
+  page,
+}) => {
+  const locale = test.info().project.name as Locale;
+  const messages = catalogs[locale];
+  const store = createMockStore();
+  store.calculations.set(calculationIds.publicId, makeElementsVersionView());
+  await installMockApi(page.context(), store);
+  await allowSoftwareWebGl(page);
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto(`/${locale}/${path}`);
+  await expect(
+    page.getByRole('button', { name: messages.RoomPreview.reset }),
+  ).toBeEnabled();
+  const canvas = page.locator('[data-openings] canvas');
+  const scrollTop = () => page.evaluate(() => window.scrollY);
+
+  await canvas.scrollIntoViewIfNeeded();
+  await canvas.hover();
+  await expect(canvas).toHaveCSS('touch-action', 'pan-y');
+  const before = await scrollTop();
+  await page.mouse.wheel(0, 200);
+  await expect.poll(scrollTop).toBeGreaterThan(before);
+
+  await page.getByRole('button', { name: messages.RoomPreview.expand }).click();
+  await expect(canvas).toHaveCSS('touch-action', 'none');
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
+  const edit = page.getByRole('button', {
+    name: messages.CalculationPage.edit.action,
+  });
+  const takesFocus = () =>
+    edit.evaluate((button: HTMLElement) => {
+      button.focus();
+      return document.activeElement === button;
+    });
+  expect(await takesFocus()).toBe(false);
+
+  await page.keyboard.press('Escape');
+  await expect.poll(takesFocus).toBe(true);
+});
+
 test('opens a snapshot saved before elements without the rooms section', async ({
   page,
 }) => {
