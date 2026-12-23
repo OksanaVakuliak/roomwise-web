@@ -6,12 +6,17 @@ type RoomPlanDrawingProps = PlanSize & {
   openings: readonly PlacedOpening[];
 };
 
-type OpeningSymbolProps = PlanSize & { opening: PlacedOpening };
+type OpeningSymbolProps = RoomPlanDrawingProps & { opening: PlacedOpening };
 
-function OpeningSymbol({ length, width, opening }: OpeningSymbolProps) {
+function OpeningSymbol({
+  length,
+  width,
+  opening,
+  openings,
+}: OpeningSymbolProps) {
   return (
     <g data-opening={opening.kind} data-wall={opening.wall}>
-      {openingParts({ length, width }, opening).map(({ part, d }) => {
+      {openingParts({ length, width }, opening, openings).map(({ part, d }) => {
         const path = (
           <path key={part} className={styles[part]} data-part={part} d={d} />
         );
@@ -51,6 +56,7 @@ export function RoomPlanDrawing({
           length={length}
           width={width}
           opening={opening}
+          openings={openings}
         />
       ))}
     </svg>

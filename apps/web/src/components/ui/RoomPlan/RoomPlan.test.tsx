@@ -171,6 +171,29 @@ describe('RoomPlan', () => {
     expect(paths('DOOR_SLIDING', 'swing')).toEqual([]);
   });
 
+  it('keeps a sliding leaf off the opening before it', () => {
+    const layout = makeBedroomLayout();
+    const [door] = layout.openings;
+    const { paths } = drawing(
+      <RoomPlan
+        {...bedroom}
+        layout={{
+          ...layout,
+          openings: [
+            door,
+            {
+              ...door,
+              clientId: 'sliding',
+              kind: 'DOOR_SLIDING',
+              offsetMm: 1200,
+            },
+          ],
+        }}
+      />,
+    );
+    expect(paths('DOOR_SLIDING', 'leaf')).toEqual(['M0.25 2.45L0.25 1.65']);
+  });
+
   it('draws an arch as a dashed line without covering the fill', () => {
     const { paths } = drawing(
       <RoomPlan {...living} layout={makeLivingRoomLayout()} />,

@@ -88,6 +88,16 @@
   stroke: var(--sheet);
 }
 
+@media (forced-colors: active) {
+  .root .drawing path {
+    stroke: CanvasText;
+  }
+
+  .root .drawing .gap {
+    stroke: Canvas;
+  }
+}
+
 .name {
   color: var(--line);
   font-size: var(--text-label-size);

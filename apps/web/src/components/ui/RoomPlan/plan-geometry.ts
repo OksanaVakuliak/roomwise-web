@@ -115,8 +115,13 @@ function windowLines(frame: WallFrame, from: number, to: number): PlanPart {
   };
 }
 
-function slidingLeaf(frame: WallFrame, from: number, width: number): PlanPart {
-  const start = Math.max(0, from - width / 2);
+function slidingLeaf(
+  frame: WallFrame,
+  from: number,
+  width: number,
+  freeBefore: number,
+): PlanPart {
+  const start = from - Math.min(width, freeBefore) / 2;
   return {
     part: 'leaf',
     d: line(
@@ -126,10 +131,22 @@ function slidingLeaf(frame: WallFrame, from: number, width: number): PlanPart {
   };
 }
 
+function freeSpaceBefore(
+  { wall, offsetMm }: PlacedOpening,
+  openings: readonly PlacedOpening[],
+): number {
+  const ends = openings
+    .filter((other) => other.wall === wall && other.offsetMm < offsetMm)
+    .map((other) => other.offsetMm + other.widthMm);
+  return Math.max(offsetMm - Math.max(0, ...ends), 0) / 1000;
+}
+
 export function openingParts(
   size: PlanSize,
-  { kind, wall, offsetMm, widthMm }: PlacedOpening,
+  opening: PlacedOpening,
+  openings: readonly PlacedOpening[],
 ): PlanPart[] {
+  const { kind, wall, offsetMm, widthMm } = opening;
   const frame = wallFrames(size)[wall];
   const from = offsetMm / 1000;
   const width = widthMm / 1000;
@@ -152,7 +169,10 @@ export function openingParts(
     case 'WINDOW':
       return [windowLines(frame, from, to)];
     case 'DOOR_SLIDING':
-      return [gap(to), slidingLeaf(frame, from, width)];
+      return [
+        gap(to),
+        slidingLeaf(frame, from, width, freeSpaceBefore(opening, openings)),
+      ];
     case 'BALCONY_BLOCK': {
       const door = Math.min(BALCONY_DOOR_MAX_M, width / 2);
       return [
