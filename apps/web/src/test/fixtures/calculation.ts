@@ -414,7 +414,7 @@ export function makeCutsVersionView(
 export function makeElementsVersionView(
   overrides: Partial<VersionView> = {},
 ): VersionView {
-  const base = makeVersionView();
+  const base = makeCutsVersionView();
   const catalog = makeElementCatalog();
   const rooms = base.configuration.rooms.map((room) => {
     const { lengthM, widthM, heightM, roomTypeCode } = room;

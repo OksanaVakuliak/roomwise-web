@@ -10,7 +10,10 @@ import {
   useRoomTypes,
 } from '@/lib/api/catalog';
 import type { DraftRoom } from '@/lib/draft/schema';
-import { categoriesOfRoomType } from '@/lib/draft/surfaces';
+import {
+  categoriesOfRoomType,
+  type SurfaceCategory,
+} from '@/lib/draft/surfaces';
 import {
   resolveSceneMaterials,
   type SurfaceMaterials,
@@ -26,6 +29,11 @@ const LOADING: SurfaceMaterials = {
   ceiling: { kind: 'neutral', reason: 'loading' },
 };
 
+export type SavedSurfaces = {
+  names: ReadonlyMap<string, string>;
+  categories: readonly SurfaceCategory[] | null;
+};
+
 type ProductResult = {
   data: SurfaceProduct | undefined;
   isError: boolean;
@@ -37,18 +45,22 @@ function combineProducts(results: readonly ProductResult[]) {
 
 export function useRoomSurfaces(
   room: DraftRoom | null,
-  names?: ReadonlyMap<string, string>,
+  saved?: SavedSurfaces,
 ): SurfaceMaterials {
   const lang = useLang();
   const ready = useCatalogReady();
   const { data: roomTypes, isError: roomTypesFailed } = useRoomTypes();
 
+  const savedCategories = saved?.categories;
+  const names = saved?.names;
+
   const categories = useMemo(
     () =>
-      roomTypes
+      savedCategories ??
+      (roomTypes
         ? categoriesOfRoomType(room?.roomTypeCode ?? null, roomTypes)
-        : [],
-    [roomTypes, room?.roomTypeCode],
+        : []),
+    [savedCategories, roomTypes, room?.roomTypeCode],
   );
   const selections = room?.selections ?? NO_SELECTIONS;
 
@@ -66,7 +78,7 @@ export function useRoomSurfaces(
   });
 
   return useMemo(() => {
-    if (!roomTypes && !roomTypesFailed) {
+    if (!savedCategories && !roomTypes && !roomTypesFailed) {
       return LOADING;
     }
     const loaded = new Map<string, SurfaceProduct>();
@@ -81,6 +93,7 @@ export function useRoomSurfaces(
     });
     return resolveSceneMaterials(selections, categories, loaded, failed, names);
   }, [
+    savedCategories,
     roomTypes,
     roomTypesFailed,
     products,

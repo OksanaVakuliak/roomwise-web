@@ -14,18 +14,16 @@ import {
   renderWithProviders,
   seedCatalog,
 } from '@/test/render-with-providers';
-import { toSceneSurfaces, useRoomSurfaces } from './use-room-surfaces';
+import {
+  type SavedSurfaces,
+  toSceneSurfaces,
+  useRoomSurfaces,
+} from './use-room-surfaces';
 
 type DraftRoom = ReturnType<typeof makeDraftRoom>;
 
-function Probe({
-  room,
-  names,
-}: {
-  room: DraftRoom;
-  names?: ReadonlyMap<string, string>;
-}) {
-  const materials = useRoomSurfaces(room, names);
+function Probe({ room, saved }: { room: DraftRoom; saved?: SavedSurfaces }) {
+  const materials = useRoomSurfaces(room, saved);
   return (
     <>
       <output data-testid="materials">{JSON.stringify(materials)}</output>
@@ -43,7 +41,7 @@ function selection(productId: string | null, disabled = false) {
 function renderProbe(
   room: DraftRoom,
   extraFloorCategory = false,
-  names?: ReadonlyMap<string, string>,
+  saved?: SavedSurfaces,
 ) {
   const queryClient = createTestQueryClient();
   seedCatalog(queryClient, 'en');
@@ -75,7 +73,7 @@ function renderProbe(
       surfaceColor: null,
     }),
   );
-  renderWithProviders(<Probe room={room} names={names} />, {
+  renderWithProviders(<Probe room={room} saved={saved} />, {
     queryClient,
     catalog: false,
   });
@@ -120,7 +118,27 @@ describe('useRoomSurfaces', () => {
         selections: { [categoryIds.floor]: selection(productIds.tile) },
       }),
       false,
-      new Map([[productIds.tile, 'Saved tile']]),
+      {
+        names: new Map([[productIds.tile, 'Saved tile']]),
+        categories: null,
+      },
+    );
+    expect(materials.floor).toMatchObject({
+      kind: 'texture',
+      name: 'Saved tile',
+    });
+  });
+
+  it('keeps the saved surface of a category the live catalog dropped', () => {
+    const { materials } = renderProbe(
+      makeDraftRoom({
+        selections: { 'cat-dropped': selection(productIds.tile) },
+      }),
+      false,
+      {
+        names: new Map([[productIds.tile, 'Saved tile']]),
+        categories: [{ id: 'cat-dropped', surface: 'FLOOR' }],
+      },
     );
     expect(materials.floor).toMatchObject({
       kind: 'texture',

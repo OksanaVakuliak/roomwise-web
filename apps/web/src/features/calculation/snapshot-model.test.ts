@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculationIds,
+  categoryIds,
   makeElementsVersionView,
   makeVersionView,
   productIds,
@@ -171,6 +172,22 @@ describe('snapshotRoomViews', () => {
     expect(snapshotRoomViews(version)[0]?.layout.openings[0]?.widthMm).toBe(
       930,
     );
+  });
+
+  it('takes the surface of every category from the saved cuts', () => {
+    const [view] = snapshotRoomViews(makeElementsVersionView());
+
+    expect(view?.surfaces.categories).toContainEqual({
+      id: categoryIds.floor,
+      surface: 'FLOOR',
+    });
+    expect(view?.surfaces.names.get(productIds.laminate)).toBe(
+      'Oak Natural Laminate',
+    );
+    expect(
+      snapshotRoomViews(makeElementsVersionView({ cuts: undefined }))[0]
+        ?.surfaces.categories,
+    ).toBeNull();
   });
 
   it('leaves out rooms without a layout', () => {

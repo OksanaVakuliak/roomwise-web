@@ -9,11 +9,7 @@ import { RoomPreviewView } from '@/features/configurator/interior/RoomPreview/Ro
 import { useRoomSurfaces } from '@/features/configurator/interior/use-room-surfaces';
 import type { VersionView } from '@/lib/api/calculations';
 import { useIsDesktop } from '@/lib/media';
-import {
-  type SnapshotRoomView,
-  snapshotProductNames,
-  snapshotRoomViews,
-} from '../snapshot-model';
+import { type SnapshotRoomView, snapshotRoomViews } from '../snapshot-model';
 import styles from './SnapshotRooms.module.css';
 
 export type SnapshotRoomsProps = {
@@ -22,12 +18,11 @@ export type SnapshotRoomsProps = {
 
 type SnapshotRoomProps = {
   view: SnapshotRoomView;
-  productNames: ReadonlyMap<string, string>;
   elementTypes: NonNullable<VersionView['elements']>['types'];
 };
 
-function SnapshotRoom({ view, productNames, elementTypes }: SnapshotRoomProps) {
-  const surfaces = useRoomSurfaces(view.room, productNames);
+function SnapshotRoom({ view, elementTypes }: SnapshotRoomProps) {
+  const surfaces = useRoomSurfaces(view.room, view.surfaces);
 
   return (
     <RoomPreviewView
@@ -36,6 +31,7 @@ function SnapshotRoom({ view, productNames, elementTypes }: SnapshotRoomProps) {
       surfaces={surfaces}
       layout={view.layout}
       elementTypes={elementTypes}
+      pageScroll
     />
   );
 }
@@ -47,10 +43,6 @@ export function SnapshotRooms({ version }: SnapshotRoomsProps) {
   const planItem = usePlanItem(desktop);
   const [selected, setSelected] = useState<string | null>(null);
   const views = useMemo(() => snapshotRoomViews(version), [version]);
-  const productNames = useMemo(
-    () => snapshotProductNames(version.lines),
-    [version],
-  );
   const current =
     views.find((view) => view.room.clientId === selected) ?? views[0];
 
@@ -74,11 +66,7 @@ export function SnapshotRooms({ version }: SnapshotRoomsProps) {
         size={size}
         onValueChange={setSelected}
       />
-      <SnapshotRoom
-        view={current}
-        productNames={productNames}
-        elementTypes={version.elements.types}
-      />
+      <SnapshotRoom view={current} elementTypes={version.elements.types} />
     </section>
   );
 }

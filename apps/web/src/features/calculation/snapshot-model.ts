@@ -1,4 +1,5 @@
 import type { Estimate, RoomLayout } from '@roomwise/calc-engine';
+import type { SavedSurfaces } from '@/features/configurator/interior/use-room-surfaces';
 import {
   buildEstimateModel,
   type EstimateCatalog,
@@ -92,6 +93,7 @@ export type SnapshotRoomView = {
   room: DraftRoom;
   name: string;
   layout: RoomLayout;
+  surfaces: SavedSurfaces;
 };
 
 export function snapshotRoomViews(version: VersionView): SnapshotRoomView[] {
@@ -103,11 +105,27 @@ export function snapshotRoomViews(version: VersionView): SnapshotRoomView[] {
   const names = new Map(
     snapshotRooms(version).map((room) => [room.clientId, room.name]),
   );
+  const productNames = snapshotProductNames(version.lines);
+  const constructions = new Map(
+    version.cuts?.rooms.map((room) => [room.roomClientId, room.constructions]),
+  );
   return version.configuration.rooms.flatMap((room) => {
+    const categories =
+      constructions
+        .get(room.clientId)
+        ?.map(({ categoryId, surface }) => ({ id: categoryId, surface })) ??
+      null;
     const layout = layouts.get(room.clientId);
     const name = names.get(room.clientId);
     return layout && name !== undefined
-      ? [{ room: toDraftRoom(room), name, layout }]
+      ? [
+          {
+            room: toDraftRoom(room),
+            name,
+            layout,
+            surfaces: { names: productNames, categories },
+          },
+        ]
       : [];
   });
 }
