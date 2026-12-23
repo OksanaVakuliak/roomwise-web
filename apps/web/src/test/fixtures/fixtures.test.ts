@@ -8,6 +8,7 @@ import {
   PricingDataSchema,
   RoomLayoutSchema,
   resolveRoomElements,
+  SnapshotElementsSchema,
 } from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
 import {
@@ -23,6 +24,7 @@ import {
   makeCutsVersionView,
   makeDefaultMaterials,
   makeElementCatalog,
+  makeElementsVersionView,
   makeEngineering,
   makeLivingRoomLayout,
   makePartialDraft,
@@ -44,6 +46,12 @@ describe('fixtures', () => {
     expect(pricing.version).toBeTruthy();
     expect(pricing.limits.rooms.max).toBe(15);
     expect(pricing.exchangeRate?.rate).toBeTruthy();
+  });
+
+  it('parses the elements of a saved snapshot with the engine schema', () => {
+    const { elements } = makeElementsVersionView();
+    expect(SnapshotElementsSchema.safeParse(elements).success).toBe(true);
+    expect(elements?.rooms).toHaveLength(2);
   });
 
   it('keeps catalog ids consistent with pricing data', () => {
