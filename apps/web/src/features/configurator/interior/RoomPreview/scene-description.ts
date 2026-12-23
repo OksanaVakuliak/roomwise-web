@@ -1,11 +1,17 @@
-import type { Locale, useTranslations } from 'next-intl';
+import type { RoomLayout } from '@roomwise/calc-engine';
+import type { Locale } from 'next-intl';
 import { roomFloorArea } from '@/lib/draft/rooms';
 import type { DraftRoom } from '@/lib/draft/schema';
+import {
+  type ElementNames,
+  elementLines,
+  type Translate,
+} from '@/lib/elements/describe';
 import { area } from '@/lib/format';
 import { SURFACE_KEYS, type SurfaceMaterials } from '@/lib/room-3d/materials';
 import type { SceneMaterial, SurfaceKey } from '@/lib/room-3d/types';
 
-export type Translate = ReturnType<typeof useTranslations<'RoomPreview'>>;
+export type { Translate };
 
 export function materialLabel(t: Translate, material: SceneMaterial): string {
   if (material.kind !== 'neutral') {
@@ -77,17 +83,22 @@ export function sceneDescription({
   labels,
   room,
   surfaces,
+  layout,
+  names,
 }: {
   t: Translate;
   locale: Locale;
   labels: SceneLabels;
   room: DraftRoom;
   surfaces: SurfaceMaterials;
+  layout: RoomLayout | null;
+  names: ElementNames;
 }): string {
   const floorArea = roomFloorArea(room);
   const summary =
     floorArea === null
       ? t('descriptionNoArea', labels)
       : t('description', { ...labels, area: area(floorArea, locale) });
-  return [summary, ...surfaceLines(t, surfaces)].join('. ');
+  const elements = layout ? elementLines(layout, names, t, locale) : [];
+  return [summary, ...surfaceLines(t, surfaces), ...elements].join('. ');
 }
