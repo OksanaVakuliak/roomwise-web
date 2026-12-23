@@ -343,6 +343,56 @@ describe('RoomScene', () => {
     expect(strip?.nextElementSibling).toHaveAttribute('data-opening');
   });
 
+  it('draws what stands off the wall after every recess', () => {
+    const { container } = renderWithProviders(
+      <RoomScene
+        {...props}
+        openings={[
+          { ...openings[1], sill: { depthCm: 35, thicknessCm: 3 } },
+          door,
+        ]}
+        wallThicknessCm={12}
+      />,
+    );
+    const front = container.querySelector('[data-front]') as SVGElement;
+    const marks = [...container.querySelectorAll('[data-opening]')];
+    expect(marks).toHaveLength(2);
+    for (const mark of marks) {
+      expect(
+        mark.compareDocumentPosition(front) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it('finishes the reveals with the wall surface', () => {
+    const { container } = renderWithProviders(
+      <RoomScene
+        {...props}
+        openings={openings}
+        wallThicknessCm={12}
+        surfaces={{
+          walls: {
+            textureUrl: '/brick.jpg',
+            tileWidthMm: 600,
+            tileLengthMm: 600,
+            fallbackColor: '#445544',
+          },
+        }}
+      />,
+    );
+    const pattern = container.querySelector(
+      '[data-surface="rightWall"] pattern',
+    );
+    const fills = [
+      ...container.querySelectorAll(
+        '[data-opening="WINDOW"] [data-reveal] polygon[fill]',
+      ),
+    ].map((shape) => shape.getAttribute('fill'));
+    expect(new Set(fills)).toEqual(
+      new Set(['#445544', `url(#${pattern?.id})`]),
+    );
+  });
+
   it('draws nothing new for hidden walls or a missing skirting', () => {
     const plain = renderWithProviders(<RoomScene {...props} />);
     const before = markup(plain.container);

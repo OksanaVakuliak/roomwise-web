@@ -4,7 +4,15 @@ import {
   makeBedroomLayout,
   makeLivingRoomLayout,
 } from '@/test/fixtures/elements';
-import { type Box, computeGeometry, crossesBox, type Point } from './geometry';
+import {
+  type Box,
+  computeGeometry,
+  crossesBox,
+  LABEL_HALF_HEIGHT,
+  LABEL_HALF_WIDTH,
+  overlaps,
+  type Point,
+} from './geometry';
 import {
   drawOpenings,
   drawSkirting,
@@ -109,8 +117,40 @@ describe('drawOpenings', () => {
     const wide = draw({ widthCm: 140 });
     expect(tones(wide, 'frame')).toHaveLength(1);
     expect(tones(wide, 'glass')).toHaveLength(1);
-    expect(tones(wide, 'slab')).toHaveLength(2);
+    expect(tones(wide, 'slab')).toHaveLength(3);
     expect(tones(wide, 'line').length).toBe(tones(narrow, 'line').length + 1);
+  });
+
+  it.each([
+    [100, 2],
+    [200, 3],
+  ])('splits a %i cm window the same at every offset', (widthCm, lines) => {
+    for (let offsetCm = 0; offsetCm <= 200; offsetCm += 5) {
+      const drawing = draw({ offsetCm, widthCm });
+      expect(tones(drawing, 'line')).toHaveLength(lines);
+    }
+  });
+
+  it('runs the sill from the sash to the room', () => {
+    const drawing = draw();
+    const recessed = drawing.inside.filter(({ tone }) => tone === 'slab');
+    expect(recessed).toHaveLength(1);
+    expect(parse(recessed[0].points)[0]).toEqual([22.5, -13.8]);
+  });
+
+  it('keeps the sill on its wall next to a corner', () => {
+    const [atStart] = draw({ offsetCm: 0 }).front;
+    const [atEnd] = draw({ offsetCm: 300 }).front;
+    expect(parse(atStart.points)[0][0]).toBe(0);
+    expect(parse(atEnd.points)[1][0]).toBe(90.1);
+  });
+
+  it.each([
+    [50, 50],
+    [140, 50],
+  ])('keeps the glass of a %i x %i cm window in a thick wall', (w, h) => {
+    const drawing = draw({ widthCm: w, heightCm: h }, 38);
+    expect(tones(drawing, 'glass')).toHaveLength(1);
   });
 
   it.each(['WINDOW', 'BALCONY_BLOCK'] as const)(
@@ -121,11 +161,8 @@ describe('drawOpenings', () => {
   );
 
   it('takes the sill depth from the opening', () => {
-    const [top] = tones(draw(), 'slab');
-    const [deeper] = tones(
-      draw({ sill: { depthCm: 40, thicknessCm: 3 } }),
-      'slab',
-    );
+    const [top] = draw().front;
+    const [deeper] = draw({ sill: { depthCm: 40, thicknessCm: 3 } }).front;
     expect(bounds(parse(deeper.points)).half[1]).toBeGreaterThan(
       bounds(parse(top.points)).half[1],
     );
@@ -137,7 +174,7 @@ describe('drawOpenings', () => {
       const drawing = draw({ kind, bottomCm: 0, heightCm: 200 });
       expect(tones(drawing, 'leaf')).toHaveLength(1);
       expect(tones(drawing, 'handle')).toHaveLength(1);
-      expect(drawing.front).toHaveLength(1);
+      expect(drawing.front).toEqual([]);
     },
   );
 
@@ -148,7 +185,7 @@ describe('drawOpenings', () => {
       heightCm: 200,
     });
     expect(drawing.inside).toEqual([]);
-    const [, leaf] = drawing.front;
+    const [leaf] = drawing.front;
     expect(leaf.tone).toBe('leaf');
     const [x, y] = parse(leaf.points)[0];
     const [holeX, holeY] = parse(drawing.hole)[0];
@@ -174,7 +211,7 @@ describe('drawOpenings', () => {
     expect(tones(drawing, 'frame')).toHaveLength(3);
     expect(tones(drawing, 'glass')).toHaveLength(2);
     expect(tones(drawing, 'handle')).toHaveLength(1);
-    expect(tones(drawing, 'slab')).toHaveLength(2);
+    expect(tones(drawing, 'slab')).toHaveLength(3);
   });
 
   it.each([
@@ -205,7 +242,11 @@ describe('drawOpenings', () => {
           expect(crossesBox(from, to, box)).toBe(false);
         }
         for (const { x, y } of labels) {
-          expect(crossesBox([x, y], [x, y], box)).toBe(false);
+          const label: Box = {
+            center: [x, y],
+            half: [LABEL_HALF_WIDTH, LABEL_HALF_HEIGHT],
+          };
+          expect(overlaps(label, box)).toBe(false);
         }
       }
     },

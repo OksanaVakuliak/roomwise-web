@@ -39,6 +39,7 @@ export type OpeningDrawing = {
   kind: OpeningKind;
   wall: VisibleWall;
   hole: string;
+  outline: Shape;
   inside: Shape[];
   front: Shape[];
 };
@@ -59,6 +60,8 @@ type Context = {
   place: Place;
   hole: Hole;
   wall: VisibleWall;
+  wallEnd: number;
+  widthCm: number;
   thickness: number;
   sill: SceneSill | null;
 };
@@ -67,14 +70,15 @@ type Drawn = Pick<OpeningDrawing, 'inside' | 'front'>;
 
 const ARCH_SEGMENTS = 24;
 const FRAME = 0.08;
+const FRAME_MAX_SHARE = 0.25;
 const HANDLE_HEIGHT = 1;
 const LEVER_LENGTH = 0.14;
 const PULL_LENGTH = 0.4;
 const KNOB_LENGTH = 0.14;
 const SLIDING_STAND = 0.04;
 const RAIL = 0.08;
-const ONE_MULLION_FROM = 1;
-const TWO_MULLIONS_FROM = 2;
+const ONE_MULLION_FROM_CM = 100;
+const TWO_MULLIONS_FROM_CM = 200;
 const BALCONY_DOOR = 0.7;
 const BALCONY_POST = 0.06;
 const BALCONY_DOOR_PANEL = 0.8;
@@ -179,8 +183,10 @@ function recess(context: Context, depth: number, back: ShapeTone): Shape[] {
   ];
 }
 
-function inset({ x0, x1, z0, z1 }: Rect, by: number): Rect {
-  return { x0: x0 + by, x1: x1 - by, z0: z0 + by, z1: z1 - by };
+function insideFrame({ x0, x1, z0, z1 }: Rect): Rect {
+  const side = Math.min(FRAME, (x1 - x0) * FRAME_MAX_SHARE);
+  const rail = Math.min(FRAME, (z1 - z0) * FRAME_MAX_SHARE);
+  return { x0: x0 + side, x1: x1 - side, z0: z0 + rail, z1: z1 - rail };
 }
 
 function pane(
@@ -221,7 +227,7 @@ function uprightHandle(
 
 function hingedDoor(context: Context, entrance: boolean): Drawn {
   const depth = context.thickness / 2;
-  const leaf = inset(visibleThrough(context, depth), FRAME);
+  const leaf = insideFrame(visibleThrough(context, depth));
   const x = leaf.x1 - FRAME;
   const z = context.hole.z0 + HANDLE_HEIGHT;
   const handle = entrance
@@ -250,14 +256,21 @@ function slidingDoor(context: Context): Drawn {
   };
 }
 
-function sillSlab(
+function drawSill(
   context: Context,
-  x0: number,
-  x1: number,
+  from: number,
+  to: number,
   top: number,
-): Shape[] {
-  const { place, sill } = context;
-  if (!sill) return [];
+  leftHorn: number,
+): Drawn {
+  const { place, sill, thickness, wallEnd } = context;
+  if (!sill) return { inside: [], front: [] };
+  const x0 = Math.max(from - leftHorn, 0);
+  const x1 = Math.min(to + SILL_HORN, wallEnd);
+  const seat: WallPoint[] = [
+    [from, top],
+    [to, top],
+  ];
   const depth = sill.depthCm / 100;
   const bottom = top - sill.thicknessCm / 100;
   const edge: WallPoint[] = [
@@ -268,21 +281,31 @@ function sillSlab(
     [x1, bottom],
     [x0, bottom],
   ];
-  return [
-    closed('slab', `${place(edge)} ${place([...edge].reverse(), depth)}`),
-    closed('slab', `${place(edge, depth)} ${place(under, depth)}`),
-  ];
+  return {
+    inside: [
+      closed(
+        'slab',
+        `${place(seat)} ${place([...seat].reverse(), -thickness)}`,
+      ),
+    ],
+    front: [
+      closed('slab', `${place(edge)} ${place([...edge].reverse(), depth)}`),
+      closed('slab', `${place(edge, depth)} ${place(under, depth)}`),
+    ],
+  };
 }
 
-function mullionCount(width: number): number {
-  if (width >= TWO_MULLIONS_FROM) return 2;
-  return width >= ONE_MULLION_FROM ? 1 : 0;
+function mullionCount(widthCm: number): number {
+  if (widthCm >= TWO_MULLIONS_FROM_CM) return 2;
+  return widthCm >= ONE_MULLION_FROM_CM ? 1 : 0;
 }
 
 function casementWindow(context: Context): Drawn {
-  const { hole, thickness, sill } = context;
-  const sash = inset(visibleThrough(context, thickness), FRAME);
-  const count = mullionCount(hole.x1 - hole.x0);
+  const { hole, thickness, widthCm } = context;
+  const sash = insideFrame(visibleThrough(context, thickness));
+  const count = mullionCount(widthCm);
+  const top = hole.z0 + (context.sill?.thicknessCm ?? 0) / 100;
+  const sill = drawSill(context, hole.x0, hole.x1, top, SILL_HORN);
   const mullions = Array.from({ length: count }, (_, index) => {
     const x = sash.x0 + ((sash.x1 - sash.x0) * (index + 1)) / (count + 1);
     return stroke(context, 'line', [x, sash.z0], [x, sash.z1], -thickness);
@@ -292,24 +315,24 @@ function casementWindow(context: Context): Drawn {
       ...recess(context, thickness, 'frame'),
       ...pane(context, 'glass', sash, thickness),
       ...mullions,
+      ...sill.inside,
     ],
-    front: sillSlab(
-      context,
-      hole.x0 - SILL_HORN,
-      hole.x1 + SILL_HORN,
-      hole.z0 + (sill?.thicknessCm ?? 0) / 100,
-    ),
+    front: sill.front,
   };
 }
 
 function balconyBlock(context: Context): Drawn {
   const { hole, thickness } = context;
-  const sash = inset(visibleThrough(context, thickness), FRAME);
+  const sash = insideFrame(visibleThrough(context, thickness));
   const post = hole.x0 + Math.min(BALCONY_DOOR, (hole.x1 - hole.x0) / 2);
   const side = { ...sash, x0: post + BALCONY_POST };
   const parapet = hole.z0 + BALCONY_PARAPET;
   const transom = sash.z1 - BALCONY_FANLIGHT;
   const door = { ...sash, x1: post, z0: hole.z0 + BALCONY_DOOR_PANEL };
+  const sill =
+    parapet < hole.z1
+      ? drawSill(context, side.x0, hole.x1, parapet, 0)
+      : { inside: [], front: [] };
   return {
     inside: [
       ...recess(context, thickness, 'frame'),
@@ -325,11 +348,9 @@ function balconyBlock(context: Context): Drawn {
         -thickness,
       ),
       uprightHandle(context, post - FRAME / 2, KNOB_LENGTH, -thickness),
+      ...sill.inside,
     ],
-    front:
-      parapet < hole.z1
-        ? sillSlab(context, post + BALCONY_POST, hole.x1 + SILL_HORN, parapet)
-        : [],
+    front: sill.front,
   };
 }
 
@@ -358,7 +379,15 @@ export function drawOpenings(
     if (!hole) return [];
     const place = placeOn(wall, room);
     const thickness = wallThicknessCm / 100;
-    const context = { place, hole, wall, thickness, sill };
+    const context = {
+      place,
+      hole,
+      wall,
+      wallEnd: wallLength(wall, room),
+      widthCm: opening.widthCm,
+      thickness,
+      sill,
+    };
     const { inside, front } = DRAWERS[kind](context);
     const outline = closed('line', place(hole.outline));
     return [
@@ -367,8 +396,9 @@ export function drawOpenings(
         kind,
         wall,
         hole: outline.points,
+        outline,
         inside,
-        front: [outline, ...front],
+        front,
       },
     ];
   });

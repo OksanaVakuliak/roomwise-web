@@ -51,8 +51,8 @@ export type SceneGeometry = {
 const SCALE = 26;
 const COS = Math.sqrt(3) / 2;
 const SIN = 0.5;
-const LABEL_HALF_WIDTH = 26;
-const LABEL_HALF_HEIGHT = 10;
+export const LABEL_HALF_WIDTH = 26;
+export const LABEL_HALF_HEIGHT = 10;
 const PADDING = 6;
 const CUT_POSITION = 0.55;
 const CUT_BEFORE = 0.6;
@@ -93,7 +93,7 @@ export function crossesBox(
   return enter <= leave;
 }
 
-function overlaps(a: Box, b: Box): boolean {
+export function overlaps(a: Box, b: Box): boolean {
   return (
     Math.abs(a.center[0] - b.center[0]) < a.half[0] + b.half[0] &&
     Math.abs(a.center[1] - b.center[1]) < a.half[1] + b.half[1]

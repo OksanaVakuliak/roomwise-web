@@ -59,11 +59,30 @@ const TONES: Record<ShapeTone, string> = {
   slab: styles.slab,
 };
 
-function ShapeList({ shapes }: { shapes: Shape[] }) {
+function ShapeList({
+  shapes,
+  wallFills = [],
+}: {
+  shapes: Shape[];
+  wallFills?: string[];
+}) {
   return shapes.map(({ tone, points, closed }) => {
     const Tag = closed ? 'polygon' : 'polyline';
+    const key = `${tone}:${points}`;
+    const reveal = tone === 'base' || tone === 'floorReveal';
+    if (!reveal || wallFills.length === 0) {
+      return <Tag key={key} className={TONES[tone]} points={points} />;
+    }
     return (
-      <Tag key={`${tone}:${points}`} className={TONES[tone]} points={points} />
+      <g key={key} data-reveal="">
+        {wallFills.map((fill) => (
+          <polygon key={fill} points={points} fill={fill} />
+        ))}
+        <polygon
+          className={tone === 'base' ? styles.shade : styles.detail}
+          points={points}
+        />
+      </g>
     );
   });
 }
@@ -71,9 +90,11 @@ function ShapeList({ shapes }: { shapes: Shape[] }) {
 function OpeningMark({
   drawing,
   clipId,
+  wallFills,
 }: {
   drawing: OpeningDrawing;
   clipId: string;
+  wallFills: string[];
 }) {
   return (
     <g data-opening={drawing.kind} data-wall={drawing.wall}>
@@ -83,11 +104,11 @@ function OpeningMark({
             <polygon points={drawing.hole} />
           </clipPath>
           <g clipPath={`url(#${clipId})`}>
-            <ShapeList shapes={drawing.inside} />
+            <ShapeList shapes={drawing.inside} wallFills={wallFills} />
           </g>
         </>
       ) : null}
-      <ShapeList shapes={drawing.front} />
+      <ShapeList shapes={[drawing.outline]} />
     </g>
   );
 }
@@ -157,6 +178,15 @@ export function RoomScene({
       shaded: true,
     },
   ];
+
+  const wallFills = (wall: OpeningDrawing['wall']) => {
+    if (!surfaces?.walls) return [];
+    const { fallbackColor, textureUrl } = surfaces.walls;
+    const face = wall === 'A' ? 'leftWall' : 'rightWall';
+    return textureUrl === undefined
+      ? [fallbackColor]
+      : [fallbackColor, `url(#${patternPrefix}-${face})`];
+  };
 
   return (
     <div className={cx(styles.root, styles[size], fill && styles.fill)}>
@@ -242,8 +272,16 @@ export function RoomScene({
               key={drawing.id}
               drawing={drawing}
               clipId={`${patternPrefix}-hole-${drawing.id}`}
+              wallFills={wallFills(drawing.wall)}
             />
           ))}
+          {drawings.map(({ id, front }) =>
+            front.length > 0 ? (
+              <g key={id} data-front="">
+                <ShapeList shapes={front} />
+              </g>
+            ) : null,
+          )}
           <polyline className={styles.outline} points={geometry.outline} />
           <polyline className={styles.outline} points={geometry.edges} />
           <line className={styles.outline} {...backLeft} />
