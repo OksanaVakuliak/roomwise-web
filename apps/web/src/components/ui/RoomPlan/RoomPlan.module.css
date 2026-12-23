@@ -46,9 +46,9 @@
 
 .drawing {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: calc(var(--stroke-1-5) / 2);
+  width: calc(100% - var(--stroke-1-5));
+  height: calc(100% - var(--stroke-1-5));
   overflow: visible;
   fill: none;
 }

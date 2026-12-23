@@ -36,6 +36,7 @@ export function RoomPlanDrawing({
     <svg
       className={styles.drawing}
       viewBox={`0 0 ${length} ${width}`}
+      preserveAspectRatio="none"
       aria-hidden="true"
       focusable="false"
     >
