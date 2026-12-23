@@ -22,7 +22,8 @@ import {
 } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import type { DraftRoom } from '@/lib/draft/schema';
-import { useRoomLayout } from '@/lib/elements/room-layout';
+import { elementLines } from '@/lib/elements/describe';
+import { useRoomElementTypes, useRoomLayout } from '@/lib/elements/room-layout';
 import { sceneElements } from '@/lib/elements/scene-elements';
 import { dimension } from '@/lib/format';
 import { usePrefersReducedMotion } from '@/lib/media';
@@ -62,6 +63,7 @@ export function RoomPreview({ room, name }: RoomPreviewProps) {
   const reducedMotion = usePrefersReducedMotion();
   const surfaces = useRoomSurfaces(room);
   const layout = useRoomLayout(room);
+  const elementTypes = useRoomElementTypes(room);
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -262,6 +264,8 @@ export function RoomPreview({ room, name }: RoomPreviewProps) {
                   },
                   room,
                   surfaces,
+                  layout,
+                  names: elementTypes,
                 })}
               </span>
             </VisuallyHidden>
@@ -305,6 +309,14 @@ export function RoomPreview({ room, name }: RoomPreviewProps) {
               <ul>
                 {surfaceLines(t, surfaces).map((line, index) => (
                   <li key={SURFACE_KEYS[index]}>{line}</li>
+                ))}
+                {(layout
+                  ? elementLines(layout, elementTypes, t, locale)
+                  : []
+                ).map((line, index, lines) => (
+                  <li key={`${line}:${lines.indexOf(line, index + 1)}`}>
+                    {line}
+                  </li>
                 ))}
               </ul>
             </VisuallyHidden>

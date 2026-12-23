@@ -2,12 +2,18 @@ import type { ElementCatalog } from '@roomwise/calc-engine';
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  bedroomLayoutInput,
   makeBathroomLayout,
   makeBedroomLayout,
   makeDraftRoom,
   makeElementCatalog,
 } from '@/test/fixtures';
-import { roomLayout, useRoomLayout } from './room-layout';
+import {
+  roomElementTypes,
+  roomLayout,
+  useRoomElementTypes,
+  useRoomLayout,
+} from './room-layout';
 
 const query = vi.hoisted(() => ({
   data: undefined as ElementCatalog | undefined,
@@ -55,6 +61,51 @@ describe('roomLayout', () => {
       expect(roomLayout({ ...bedroom, [key]: null }, catalog)).toBeNull();
       expect(roomLayout({ ...bedroom, [key]: 0 }, catalog)).toBeNull();
     }
+  });
+});
+
+describe('roomElementTypes', () => {
+  const ids = (types: ReturnType<typeof roomElementTypes>) =>
+    types.map((type) => type.id);
+
+  it('returns the types of the room in set order', () => {
+    expect(ids(roomElementTypes(bedroom, catalog))).toEqual(
+      bedroomLayoutInput.elements.map(({ typeId }) => typeId),
+    );
+  });
+
+  it('takes only the casing chosen for the room', () => {
+    const wide = makeElementCatalog();
+    const casing = wide.types.find((type) => type.kind === 'CASING');
+    const id = 'c1a40a10-3f6b-4d0e-9a51-7e2b0c4d2001';
+    wide.types.push({ ...casing, id } as (typeof wide.types)[number]);
+    const room = {
+      ...bedroom,
+      elements: [
+        { clientId: 'added:CASING:1', typeId: id, origin: 'ADDED' as const },
+      ],
+    };
+    expect(ids(roomElementTypes(room, wide))).toEqual([id]);
+  });
+
+  it('is empty without a catalog or a type', () => {
+    expect(roomElementTypes(bedroom, undefined)).toEqual([]);
+    expect(
+      roomElementTypes({ ...bedroom, roomTypeCode: null }, catalog),
+    ).toEqual([]);
+  });
+});
+
+describe('useRoomElementTypes', () => {
+  it('keeps the same list while dimensions change', () => {
+    query.data = catalog;
+    const { result, rerender } = renderHook(useRoomElementTypes, {
+      initialProps: bedroom,
+    });
+    const first = result.current;
+    rerender({ ...bedroom, lengthM: 6 });
+    expect(result.current).toBe(first);
+    expect(result.current).toHaveLength(6);
   });
 });
 

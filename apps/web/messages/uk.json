@@ -1112,6 +1112,27 @@
       "none": "не обрано",
       "loading": "завантажується",
       "excluded": "не входить у розрахунок"
+    },
+    "elements": {
+      "opening": "{name} {width} × {height} см, {place}",
+      "middle": "посередині стіни {wall}",
+      "corner": "біля кута стіни {wall}",
+      "offset": "{distance} см від кута стіни {wall}",
+      "sill": "підвіконня на висоті {height} см",
+      "bottom": "низ на висоті {height} см",
+      "finishes": "Опорядження: {names}",
+      "skipped": "Не вмістилося: {items}",
+      "skippedItem": "{name} — {reason}",
+      "reason": {
+        "NO_SPACE": "бракує місця на стінах",
+        "TOO_LOW": "стеля занизька"
+      }
+    },
+    "walls": {
+      "A": "А",
+      "B": "Б",
+      "C": "В",
+      "D": "Г"
     }
   },
   "ObjectStep": {

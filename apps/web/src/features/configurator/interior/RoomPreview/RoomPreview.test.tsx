@@ -167,6 +167,60 @@ describe('RoomPreview', () => {
     );
   });
 
+  const elementTexts = {
+    en: [
+      'Interior door 80 × 200 cm, near the corner of wall A',
+      'Window 140 × 150 cm, in the middle of wall B, window sill 85 cm above the floor',
+      'Finishes: Floor skirting, Ceiling skirting, Casing, Window sill',
+    ],
+    uk: [
+      'Міжкімнатні двері 80 × 200 см, біля кута стіни А',
+      'Вікно 140 × 150 см, посередині стіни Б, підвіконня на висоті 85 см',
+      'Опорядження: Плінтус підлоговий, Плінтус стельовий, Наличник, Підвіконня',
+    ],
+  };
+  const furnished = makeDraftRoom({
+    roomTypeCode: 'BEDROOM',
+    lengthM: 4,
+    widthM: 3.5,
+    heightM: 2.7,
+  });
+
+  describe.each(['en', 'uk'] as const)('element texts in %s', (locale) => {
+    it.each([true, false])(
+      'are in the scene description only with a catalog: %s',
+      async (loaded) => {
+        elements.data = loaded ? makeElementCatalog() : undefined;
+        await act(async () => {
+          renderPreview(furnished, locale);
+        });
+
+        const description = document.getElementById(
+          canvas.props?.describedBy as string,
+        );
+        for (const line of elementTexts[locale]) {
+          expect(description?.textContent?.includes(line)).toBe(loaded);
+        }
+      },
+    );
+
+    it.each([true, false])(
+      'are in the fallback list only with a catalog: %s',
+      async (loaded) => {
+        support.webGl = false;
+        elements.data = loaded ? makeElementCatalog() : undefined;
+        await act(async () => {
+          renderPreview(furnished, locale);
+        });
+
+        const items = screen
+          .getAllByRole('listitem')
+          .map((item) => item.textContent);
+        expect(items.slice(3)).toEqual(loaded ? elementTexts[locale] : []);
+      },
+    );
+  });
+
   it('calls the controller from the toolbar buttons', async () => {
     await act(async () => {
       renderPreview();

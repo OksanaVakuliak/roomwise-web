@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { elementLines } from '@/lib/elements/describe';
 import type { SurfaceMaterials } from '@/lib/room-3d/materials';
 import { makeDraftRoom } from '@/test/fixtures/draft';
+import {
+  makeBedroomLayout,
+  makeElementCatalog,
+} from '@/test/fixtures/elements';
 import en from '../../../../../messages/en.json';
 import {
   sceneDescription,
@@ -111,6 +116,8 @@ describe('sceneDescription', () => {
       labels: { ...labels, name: 'Living room' },
       room: makeDraftRoom(),
       surfaces,
+      layout: null,
+      names: [],
     });
 
     expect(text).toContain('Living room');
@@ -127,9 +134,33 @@ describe('sceneDescription', () => {
       labels: { ...labels, name: 'Room' },
       room: makeDraftRoom({ roomTypeCode: null }),
       surfaces,
+      layout: null,
+      names: [],
     });
 
     expect(text).not.toContain('area');
     expect(text).toContain('Floor: Oak');
+  });
+
+  it('puts the elements after the surfaces', () => {
+    const input = {
+      t: translate,
+      locale: 'en' as const,
+      labels: { ...labels, name: 'Bedroom' },
+      room: makeDraftRoom(),
+      surfaces,
+      names: makeElementCatalog().types,
+    };
+    const without = sceneDescription({ ...input, layout: null });
+    const layout = makeBedroomLayout();
+
+    expect(
+      without.endsWith(surfaceLine(translate, 'ceiling', surfaces.ceiling)),
+    ).toBe(true);
+    expect(sceneDescription({ ...input, layout })).toBe(
+      [without, ...elementLines(layout, input.names, translate, 'en')].join(
+        '. ',
+      ),
+    );
   });
 });
