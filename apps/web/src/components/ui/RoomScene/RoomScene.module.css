@@ -120,22 +120,40 @@
 .revealFloor,
 .void,
 .leaf,
+.frame,
+.glass,
 .slab,
+.skirting,
 .detail,
 .handle {
-  stroke: var(--line);
+  stroke: var(--element-ink);
   stroke-width: 1;
   stroke-linejoin: round;
 }
 
-.revealFloor,
-.leaf {
+.revealFloor {
   fill: var(--paint);
 }
 
-.void,
-.slab {
+.void {
   fill: var(--sheet);
+}
+
+.leaf {
+  fill: var(--element-leaf);
+}
+
+.frame,
+.slab {
+  fill: var(--element-frame);
+}
+
+.glass {
+  fill: var(--element-glass);
+}
+
+.skirting {
+  fill: var(--element-skirting);
 }
 
 .detail,

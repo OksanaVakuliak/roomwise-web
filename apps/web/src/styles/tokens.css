@@ -22,6 +22,7 @@
   --element-frame: #f4f2ec;
   --element-glass: #9fc4d4;
   --element-skirting: #ece8de;
+  --element-ink: #1d2a31;
 }
 
 :root[data-theme="dark"] {
@@ -47,6 +48,7 @@
   --element-frame: #f4f2ec;
   --element-glass: #9fc4d4;
   --element-skirting: #ece8de;
+  --element-ink: #1d2a31;
 }
 
 :root {

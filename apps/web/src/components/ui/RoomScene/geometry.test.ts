@@ -107,7 +107,8 @@ describe('drawOpenings', () => {
   it('frames a window twice, splits a wide one and gives it a sill', () => {
     const narrow = draw({ widthCm: 90 });
     const wide = draw({ widthCm: 140 });
-    expect(tones(wide, 'void')).toHaveLength(1);
+    expect(tones(wide, 'frame')).toHaveLength(1);
+    expect(tones(wide, 'glass')).toHaveLength(1);
     expect(tones(wide, 'slab')).toHaveLength(2);
     expect(tones(wide, 'line').length).toBe(tones(narrow, 'line').length + 1);
   });
@@ -170,7 +171,8 @@ describe('drawOpenings', () => {
       widthCm: 180,
       heightCm: 210,
     });
-    expect(tones(drawing, 'leaf')).toHaveLength(2);
+    expect(tones(drawing, 'frame')).toHaveLength(3);
+    expect(tones(drawing, 'glass')).toHaveLength(2);
     expect(tones(drawing, 'handle')).toHaveLength(1);
     expect(tones(drawing, 'slab')).toHaveLength(2);
   });

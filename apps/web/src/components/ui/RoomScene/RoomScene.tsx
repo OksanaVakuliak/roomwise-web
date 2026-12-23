@@ -52,6 +52,8 @@ const TONES: Record<ShapeTone, string> = {
   floorReveal: styles.revealFloor,
   void: styles.void,
   leaf: styles.leaf,
+  frame: styles.frame,
+  glass: styles.glass,
   line: styles.detail,
   handle: styles.handle,
   slab: styles.slab,
@@ -227,7 +229,11 @@ export function RoomScene({
           {strips.length > 0 ? (
             <g data-skirting="">
               {strips.map(({ key, points }) => (
-                <polygon key={key} className={styles.slab} points={points} />
+                <polygon
+                  key={key}
+                  className={styles.skirting}
+                  points={points}
+                />
               ))}
             </g>
           ) : null}

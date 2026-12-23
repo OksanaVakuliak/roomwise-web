@@ -26,6 +26,8 @@ export type ShapeTone =
   | 'floorReveal'
   | 'void'
   | 'leaf'
+  | 'frame'
+  | 'glass'
   | 'line'
   | 'handle'
   | 'slab';
@@ -181,9 +183,14 @@ function inset({ x0, x1, z0, z1 }: Rect, by: number): Rect {
   return { x0: x0 + by, x1: x1 - by, z0: z0 + by, z1: z1 - by };
 }
 
-function frameLine(context: Context, rect: Rect, depth: number): Shape[] {
+function pane(
+  { place }: Context,
+  tone: ShapeTone,
+  rect: Rect,
+  depth: number,
+): Shape[] {
   if (rect.x1 <= rect.x0 || rect.z1 <= rect.z0) return [];
-  return [closed('line', context.place(corners(rect), -depth))];
+  return [closed(tone, place(corners(rect), -depth))];
 }
 
 function stroke(
@@ -194,11 +201,6 @@ function stroke(
   into: number,
 ): Shape {
   return open(tone, context.place([from, to], into));
-}
-
-function panel(context: Context, rect: Rect, depth: number): Shape[] {
-  if (rect.x1 <= rect.x0 || rect.z1 <= rect.z0) return [];
-  return [closed('leaf', context.place(corners(rect), -depth))];
 }
 
 function uprightHandle(
@@ -228,7 +230,7 @@ function hingedDoor(context: Context, entrance: boolean): Drawn {
   return {
     inside: [
       ...recess(context, depth, 'leaf'),
-      ...frameLine(context, leaf, depth),
+      ...pane(context, 'line', leaf, depth),
       handle,
     ],
     front: [],
@@ -287,8 +289,8 @@ function casementWindow(context: Context): Drawn {
   });
   return {
     inside: [
-      ...recess(context, thickness, 'void'),
-      ...frameLine(context, sash, thickness),
+      ...recess(context, thickness, 'frame'),
+      ...pane(context, 'glass', sash, thickness),
       ...mullions,
     ],
     front: sillSlab(
@@ -310,11 +312,11 @@ function balconyBlock(context: Context): Drawn {
   const door = { ...sash, x1: post, z0: hole.z0 + BALCONY_DOOR_PANEL };
   return {
     inside: [
-      ...recess(context, thickness, 'void'),
-      ...panel(context, { ...sash, x1: post, z1: door.z0 }, thickness),
-      ...panel(context, { ...side, z1: parapet }, thickness),
-      ...frameLine(context, door, thickness),
-      ...frameLine(context, { ...side, z0: parapet }, thickness),
+      ...recess(context, thickness, 'frame'),
+      ...pane(context, 'frame', { ...sash, x1: post, z1: door.z0 }, thickness),
+      ...pane(context, 'frame', { ...side, z1: parapet }, thickness),
+      ...pane(context, 'glass', door, thickness),
+      ...pane(context, 'glass', { ...side, z0: parapet }, thickness),
       stroke(
         context,
         'line',
