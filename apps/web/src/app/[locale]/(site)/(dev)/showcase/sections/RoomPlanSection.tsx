@@ -1,3 +1,4 @@
+import type { PlacedOpening, RoomLayout } from '@roomwise/calc-engine';
 import { useLocale, useTranslations } from 'next-intl';
 import { RoomPlan, RoomScene, SheetTitle } from '@/components/ui';
 import { area, dimension } from '@/lib/format';
@@ -6,6 +7,48 @@ import styles from './RoomPlanSection.module.css';
 
 const BEDROOM = { lengthCm: 420, widthCm: 360, heightCm: 270 };
 const LIVING_ROOM = { lengthCm: 540, widthCm: 420 };
+
+type SampleOpening = Pick<
+  PlacedOpening,
+  'kind' | 'wall' | 'offsetMm' | 'widthMm' | 'bottomMm' | 'heightMm'
+>;
+
+function sampleLayout(
+  { lengthCm, widthCm }: { lengthCm: number; widthCm: number },
+  openings: readonly SampleOpening[],
+): RoomLayout {
+  const length = { lengthMm: lengthCm * 10 };
+  const width = { lengthMm: widthCm * 10 };
+  return {
+    wallThicknessMm: 120,
+    walls: { A: width, B: length, C: width, D: length },
+    openings: openings.map((opening) => ({
+      ...opening,
+      clientId: `sample:${opening.kind}`,
+      typeId: '00000000-0000-4000-8000-000000000000',
+      depthMm: 70,
+      reduced: false,
+      casing: null,
+      sill: null,
+    })),
+    skirting: { floor: null, ceiling: null },
+    skipped: [],
+  };
+}
+
+const door = { bottomMm: 0, heightMm: 2000 };
+const glazing = { bottomMm: 850, heightMm: 1500 };
+
+const BEDROOM_LAYOUT = sampleLayout(BEDROOM, [
+  { kind: 'DOOR_INTERIOR', wall: 'A', offsetMm: 100, widthMm: 800, ...door },
+  { kind: 'WINDOW', wall: 'B', offsetMm: 1400, widthMm: 1400, ...glazing },
+]);
+
+const LIVING_ROOM_LAYOUT = sampleLayout(LIVING_ROOM, [
+  { kind: 'ARCH', wall: 'A', offsetMm: 1500, widthMm: 1200, ...door },
+  { kind: 'BALCONY_BLOCK', wall: 'B', offsetMm: 1800, widthMm: 1800, ...door },
+  { kind: 'DOOR_SLIDING', wall: 'D', offsetMm: 1500, widthMm: 1000, ...door },
+]);
 
 const meters = (cm: number) => cm / 100;
 const tenths = (value: number) => Math.round(value * 10) / 10;
@@ -55,12 +98,14 @@ export function RoomPlanSection() {
           name={livingRoom}
           details={detailsMobile(livingLength, livingWidth)}
           {...LIVING_ROOM}
+          layout={LIVING_ROOM_LAYOUT}
         />
         <RoomPlan
           name={bedroom}
           details={detailsMobile(bedroomLength, bedroomWidth)}
           lengthCm={BEDROOM.lengthCm}
           widthCm={BEDROOM.widthCm}
+          layout={BEDROOM_LAYOUT}
           state="current"
         />
       </div>
@@ -75,6 +120,7 @@ export function RoomPlanSection() {
             })}
             details={detailsDesktop(livingLength, livingWidth)}
             {...LIVING_ROOM}
+            layout={LIVING_ROOM_LAYOUT}
           />
           <RoomPlan
             size="desktop"
@@ -85,6 +131,7 @@ export function RoomPlanSection() {
             details={detailsDesktop(bedroomLength, bedroomWidth)}
             lengthCm={BEDROOM.lengthCm}
             widthCm={BEDROOM.widthCm}
+            layout={BEDROOM_LAYOUT}
             state="current"
           />
         </div>

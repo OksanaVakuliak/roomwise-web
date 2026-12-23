@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { RoomPlan } from '@/components/ui';
+import { type LayoutRoom, useRoomLayout } from '@/lib/elements/room-layout';
 import styles from './RoomPlans.module.css';
 
 export type RoomPlansItem = {
@@ -8,6 +9,7 @@ export type RoomPlansItem = {
   details: string;
   lengthCm: number;
   widthCm: number;
+  room: LayoutRoom;
 };
 
 export type RoomPlansProps = {
@@ -32,6 +34,7 @@ function RoomPlansEntry({
   onValueChange,
 }: RoomPlansEntryProps) {
   const { clientId } = item;
+  const layout = useRoomLayout(item.room);
   const select = useCallback(
     () => onValueChange(clientId),
     [clientId, onValueChange],
@@ -43,6 +46,7 @@ function RoomPlansEntry({
       details={item.details}
       lengthCm={item.lengthCm}
       widthCm={item.widthCm}
+      layout={layout}
       size={size}
       state={current ? 'current' : 'default'}
       onClick={select}
