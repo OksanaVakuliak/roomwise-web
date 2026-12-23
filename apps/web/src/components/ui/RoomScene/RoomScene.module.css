@@ -112,3 +112,38 @@
   white-space: nowrap;
   color: var(--heat);
 }
+
+.revealSide {
+  fill: var(--paint-2);
+}
+
+.revealFloor,
+.void,
+.leaf,
+.slab,
+.detail,
+.handle {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.revealFloor,
+.leaf {
+  fill: var(--paint);
+}
+
+.void,
+.slab {
+  fill: var(--sheet);
+}
+
+.detail,
+.handle {
+  fill: none;
+}
+
+.handle {
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}

@@ -1,4 +1,10 @@
-type Point = readonly [number, number];
+export type Point = readonly [number, number];
+
+export type RoomSize = {
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
+};
 
 export type Label = {
   x: number;
@@ -58,9 +64,13 @@ const CUT_MARK_HALF: Point = [9, 9];
 const CUT_MARK_RADII = [14, 20, 26, 32, 40, 48];
 const CUT_MARK_TURNS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8];
 
-type Box = { center: Point; half: Point };
+export type Box = { center: Point; half: Point };
 
-function crossesBox(from: Point, to: Point, { center, half }: Box): boolean {
+export function crossesBox(
+  from: Point,
+  to: Point,
+  { center, half }: Box,
+): boolean {
   const dx = to[0] - from[0];
   const dy = to[1] - from[1];
   const sides: [number, number][] = [
@@ -121,8 +131,12 @@ function round(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-function points(list: readonly Point[]): string {
+export function points(list: readonly Point[]): string {
   return list.map(([x, y]) => `${round(x)},${round(y)}`).join(' ');
+}
+
+export function at(a: number, b: number, z: number): Point {
+  return [(a - b) * COS * SCALE, (a + b) * SIN * SCALE - z * SCALE];
 }
 
 function move(point: Point, dx: number, dy: number): Point {
@@ -293,10 +307,6 @@ export function computeGeometry(
   };
   let cut: SectionCut | undefined;
   if (section) {
-    const at = (a: number, b: number, z: number): Point => [
-      (a - b) * COS * SCALE,
-      (a + b) * SIN * SCALE - z * SCALE,
-    ];
     const lengthM = lengthCm / 100;
     const widthM = widthCm / 100;
     const heightM = heightCm / 100;

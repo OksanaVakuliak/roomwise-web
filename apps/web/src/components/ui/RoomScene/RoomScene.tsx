@@ -2,7 +2,18 @@ import { type CSSProperties, useId } from 'react';
 import { cx } from '@/lib/cx';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import { computeGeometry, type Label, type SectionKind } from './geometry';
+import {
+  drawOpenings,
+  drawSkirting,
+  type OpeningDrawing,
+  type SceneOpening,
+  type SceneSkirting,
+  type Shape,
+  type ShapeTone,
+} from './openings';
 import styles from './RoomScene.module.css';
+
+export type { SceneOpening, SceneSkirting } from './openings';
 
 export type SceneSurface =
   | {
@@ -31,7 +42,53 @@ export type RoomSceneProps = {
   surfaces?: SceneSurfaces;
   section?: SectionKind;
   sectionLabel?: string;
+  openings?: SceneOpening[];
+  skirting?: SceneSkirting | null;
+  wallThicknessCm?: number;
 };
+
+const TONES: Record<ShapeTone, string> = {
+  base: styles.revealSide,
+  floorReveal: styles.revealFloor,
+  void: styles.void,
+  leaf: styles.leaf,
+  line: styles.detail,
+  handle: styles.handle,
+  slab: styles.slab,
+};
+
+function ShapeList({ shapes }: { shapes: Shape[] }) {
+  return shapes.map(({ tone, points, closed }) => {
+    const Tag = closed ? 'polygon' : 'polyline';
+    return (
+      <Tag key={`${tone}:${points}`} className={TONES[tone]} points={points} />
+    );
+  });
+}
+
+function OpeningMark({
+  drawing,
+  clipId,
+}: {
+  drawing: OpeningDrawing;
+  clipId: string;
+}) {
+  return (
+    <g data-opening={drawing.kind} data-wall={drawing.wall}>
+      {drawing.inside.length > 0 ? (
+        <>
+          <clipPath id={clipId}>
+            <polygon points={drawing.hole} />
+          </clipPath>
+          <g clipPath={`url(#${clipId})`}>
+            <ShapeList shapes={drawing.inside} />
+          </g>
+        </>
+      ) : null}
+      <ShapeList shapes={drawing.front} />
+    </g>
+  );
+}
 
 export function RoomScene({
   lengthCm,
@@ -46,11 +103,17 @@ export function RoomScene({
   surfaces,
   section,
   sectionLabel,
+  openings = [],
+  skirting,
+  wallThicknessCm = 0,
 }: RoomSceneProps) {
   const descriptionId = useId();
   const patternPrefix = useId();
   const geometry = computeGeometry(lengthCm, widthCm, heightCm, section);
   const { backLeft } = geometry;
+  const room = { lengthCm, widthCm, heightCm };
+  const strips = skirting ? drawSkirting(room, skirting) : [];
+  const drawings = drawOpenings(room, openings, wallThicknessCm);
 
   const labels: { label: Label; text: string; className: string }[] = [
     { label: geometry.width, text: widthLabel, className: styles.dim },
@@ -161,6 +224,20 @@ export function RoomScene({
               </g>
             );
           })}
+          {strips.length > 0 ? (
+            <g data-skirting="">
+              {strips.map(({ key, points }) => (
+                <polygon key={key} className={styles.slab} points={points} />
+              ))}
+            </g>
+          ) : null}
+          {drawings.map((drawing) => (
+            <OpeningMark
+              key={drawing.id}
+              drawing={drawing}
+              clipId={`${patternPrefix}-hole-${drawing.id}`}
+            />
+          ))}
           <polyline className={styles.outline} points={geometry.outline} />
           <polyline className={styles.outline} points={geometry.edges} />
           <line className={styles.outline} {...backLeft} />
