@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import {
   layoutRoom,
@@ -9,7 +10,12 @@ import { makeElementCatalog, makeInteriorDraft } from '@/test/fixtures';
 import { elementTypeIds } from '@/test/fixtures/elements';
 import { seedDraft } from './draft';
 import { allowSoftwareWebGl, disableWebGl } from './fixtures/webgl';
-import { catalogs, type Locale, templateToRegExp } from './keyboard';
+import {
+  catalogs,
+  escapeRegExp,
+  type Locale,
+  templateToRegExp,
+} from './keyboard';
 import { createMockStore, installMockApi, isLive } from './mock-api';
 
 type Size = { lengthM: number; widthM: number; heightM: number };
@@ -25,6 +31,17 @@ const ARCH_ELEMENTS: RoomElement[] = (
   typeId: elementTypeIds[kind],
   origin: 'ADDED',
 }));
+
+const BEDROOM_LINES: Record<Locale, string[]> = {
+  en: [
+    'Interior door 80 × 200 cm, near the corner of wall A',
+    'Window 140 × 150 cm, in the middle of wall B, window sill 85 cm above the floor',
+  ],
+  uk: [
+    'Міжкімнатні двері 80 × 200 см, біля кута стіни А',
+    'Вікно 140 × 150 см, посередині стіни Б, підвіконня на висоті 85 см',
+  ],
+};
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 
@@ -86,6 +103,66 @@ test.describe('room elements in 3D', () => {
 
     await expect(scene(page)).toHaveAttribute('data-openings', '2');
     await expect(page.locator('canvas').first()).toBeVisible();
+  });
+
+  test('names the door and the window in the scene description', async ({
+    page,
+  }) => {
+    await installMockApi(page.context());
+    await openRoom(page, BEDROOM);
+
+    for (const line of BEDROOM_LINES[test.info().project.name as Locale]) {
+      await expect(scene(page)).toHaveAccessibleDescription(
+        new RegExp(escapeRegExp(line)),
+      );
+    }
+  });
+
+  test('changes the view at once with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await installMockApi(page.context());
+    const messages = await openRoom(page, BEDROOM);
+    await expect(
+      page.locator('[data-dimension][data-visible="true"]').first(),
+    ).toBeVisible();
+
+    const { before, immediate, settled } = await page
+      .getByRole('button', { name: messages.RoomPreview.top })
+      .evaluate(async (button) => {
+        const read = () =>
+          [...document.querySelectorAll<HTMLElement>('[data-dimension]')].map(
+            ({ dataset, style }) =>
+              [
+                dataset.dimension,
+                dataset.visible,
+                style.getPropertyValue('--x'),
+                style.getPropertyValue('--y'),
+              ].join(' '),
+          );
+        const before = read();
+        (button as HTMLButtonElement).click();
+        const immediate = read();
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        return { before, immediate, settled: read() };
+      });
+
+    expect(immediate).not.toEqual(before);
+    expect(settled).toEqual(immediate);
+  });
+
+  test('has no axe violations with the elements shown', async ({ page }) => {
+    await installMockApi(page.context());
+    await openRoom(page, BEDROOM);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(scene(page)).toHaveAttribute('data-openings', '2');
+
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(
+      violations.map(({ id, nodes }) => ({
+        id,
+        targets: nodes.map(({ target }) => target.join(' ')),
+      })),
+    ).toEqual([]);
   });
 
   test('frames the bathroom door without skirting', async ({ page }) => {
@@ -195,6 +272,11 @@ test.describe('room elements without 3D', () => {
         await expect(
           drawing.locator('[data-opening="WINDOW"][data-wall="B"]'),
         ).toBeVisible();
+      }
+      for (const line of BEDROOM_LINES[locale]) {
+        await expect(
+          page.getByRole('listitem').filter({ hasText: line }),
+        ).toHaveCount(1);
       }
     });
   }
