@@ -167,7 +167,12 @@ function visibleThrough({ hole, wall }: Context, depth: number): Rect {
   };
 }
 
-function recess(context: Context, depth: number, back: ShapeTone): Shape[] {
+function recess(
+  context: Context,
+  depth: number,
+  back: ShapeTone,
+  threshold: ShapeTone = 'frame',
+): Shape[] {
   const { place, hole, wall } = context;
   const { x0, x1, z0 } = hole;
   const floorEdge = corners({ x0, x1, z0, z1: z0 }).slice(0, 2);
@@ -175,7 +180,7 @@ function recess(context: Context, depth: number, back: ShapeTone): Shape[] {
   return [
     closed('base', place(hole.outline)),
     closed(
-      'floorReveal',
+      z0 > 0 ? 'floorReveal' : threshold,
       `${place(floorEdge)} ${place([...floorEdge].reverse(), -depth)}`,
     ),
     closed(back, place(hole.outline, -depth)),
@@ -355,7 +360,10 @@ function balconyBlock(context: Context): Drawn {
 }
 
 function archway(context: Context): Drawn {
-  return { inside: recess(context, context.thickness, 'void'), front: [] };
+  return {
+    inside: recess(context, context.thickness, 'void', 'leaf'),
+    front: [],
+  };
 }
 
 const DRAWERS: Record<OpeningKind, (context: Context) => Drawn> = {

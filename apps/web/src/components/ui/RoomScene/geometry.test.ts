@@ -193,11 +193,22 @@ describe('drawOpenings', () => {
     expect(y).toBeGreaterThan(holeY);
   });
 
-  it('rounds the top of an arch and hangs no leaf in it', () => {
+  it.each([
+    ['DOOR_INTERIOR', 'frame'],
+    ['DOOR_ENTRANCE', 'frame'],
+    ['BALCONY_BLOCK', 'frame'],
+    ['ARCH', 'leaf'],
+  ] as const)('gives a floor-level %s a %s threshold', (kind, tone) => {
+    const drawing = draw({ kind, bottomCm: 0, heightCm: 210 });
+    expect(tones(drawing, 'floorReveal')).toEqual([]);
+    expect(drawing.inside[1].tone).toBe(tone);
+  });
+
+  it('rounds the top of an arch and hangs no door in it', () => {
     const drawing = draw({ kind: 'ARCH', bottomCm: 0, heightCm: 210 });
     const outline = parse(drawing.hole);
     expect(outline.length).toBeGreaterThan(20);
-    expect(tones(drawing, 'leaf')).toEqual([]);
+    expect(tones(drawing, 'leaf')).toHaveLength(1);
     expect(tones(drawing, 'void')).toHaveLength(1);
   });
 
@@ -208,7 +219,7 @@ describe('drawOpenings', () => {
       widthCm: 180,
       heightCm: 210,
     });
-    expect(tones(drawing, 'frame')).toHaveLength(3);
+    expect(tones(drawing, 'frame')).toHaveLength(4);
     expect(tones(drawing, 'glass')).toHaveLength(2);
     expect(tones(drawing, 'handle')).toHaveLength(1);
     expect(tones(drawing, 'slab')).toHaveLength(3);
