@@ -112,3 +112,56 @@
   white-space: nowrap;
   color: var(--heat);
 }
+
+.revealSide {
+  fill: var(--paint-2);
+}
+
+.revealFloor,
+.void,
+.leaf,
+.frame,
+.glass,
+.slab,
+.skirting,
+.detail,
+.handle {
+  stroke: var(--element-ink);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.revealFloor {
+  fill: var(--paint);
+}
+
+.void {
+  fill: var(--sheet);
+}
+
+.leaf {
+  fill: var(--element-leaf);
+}
+
+.frame,
+.slab {
+  fill: var(--element-frame);
+}
+
+.glass {
+  fill: var(--element-glass);
+}
+
+.skirting {
+  fill: var(--element-skirting);
+}
+
+.detail,
+.handle {
+  fill: none;
+}
+
+.handle {
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}

@@ -4,6 +4,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useCallback, useId, useMemo } from 'react';
 import { EmptyState, RoomPlan, SectionHeader } from '@/components/ui';
 import { useLang } from '@/lib/api/catalog';
+import { type LayoutRoom, useRoomLayout } from '@/lib/elements/room-layout';
 import { runEstimate } from '@/lib/engine/run-estimate';
 import { focusField } from '@/lib/focus';
 import { displayMoney } from '@/lib/format';
@@ -13,7 +14,7 @@ import { useDisplayCurrency } from '@/stores/use-display-currency';
 import { roomFieldDomId } from '../RoomEditor/room-field';
 import styles from './ApartmentPlan.module.css';
 
-export type ApartmentPlanRoom = {
+export type ApartmentPlanRoom = LayoutRoom & {
   clientId: string;
   name: string;
   lengthM: number;
@@ -34,6 +35,7 @@ function PlanItem({ room, size }: PlanItemProps) {
   const t = useTranslations('ObjectStep');
   const format = useFormatter();
   const { clientId, name, lengthM, widthM } = room;
+  const layout = useRoomLayout(room);
   const focusRoom = useCallback(
     () => focusField(roomFieldDomId(clientId, 'lengthM')),
     [clientId],
@@ -45,6 +47,7 @@ function PlanItem({ room, size }: PlanItemProps) {
       details={`${format.number(lengthM)} × ${format.number(widthM)} ${t('rooms.unitM')}`}
       lengthCm={Math.round(lengthM * 100)}
       widthCm={Math.round(widthM * 100)}
+      layout={layout}
       size={size}
       onClick={focusRoom}
     />

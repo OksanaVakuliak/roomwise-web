@@ -324,6 +324,25 @@ describe('RoomPreview', () => {
     );
   });
 
+  it('draws the openings of the visible walls on the fallback diagram', async () => {
+    support.webGl = false;
+    elements.data = makeElementCatalog();
+    await act(async () => {
+      renderPreview(makeDraftRoom({ lengthM: 4, widthM: 3.5, heightM: 2.7 }));
+    });
+
+    const marks = [...document.querySelectorAll('svg [data-opening]')];
+    expect(
+      marks.map((mark) => [
+        mark.getAttribute('data-opening'),
+        mark.getAttribute('data-wall'),
+      ]),
+    ).toEqual(
+      makeBedroomLayout().openings.map(({ kind, wall }) => [kind, wall]),
+    );
+    expect(document.querySelector('svg [data-skirting]')).toBeInTheDocument();
+  });
+
   it('explains the fallback and lists the surfaces for screen readers when WebGL is unsupported', async () => {
     support.webGl = false;
     await act(async () => {

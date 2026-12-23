@@ -1,9 +1,12 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { axe } from '@/test/axe';
-import { renderWithProviders } from '@/test/render-with-providers';
+import {
+  forEachLocale,
+  renderWithProviders,
+} from '@/test/render-with-providers';
 import { computeGeometry } from './geometry';
-import { RoomScene } from './RoomScene';
+import { RoomScene, type SceneOpening } from './RoomScene';
 
 const props = {
   lengthCm: 420,
@@ -14,6 +17,43 @@ const props = {
   heightLabel: '2.7 m',
   description: 'Bedroom 4.2 by 3.6 m, height 2.7 m',
 };
+
+const door: SceneOpening = {
+  id: 'door',
+  wall: 'A',
+  kind: 'DOOR_INTERIOR',
+  offsetCm: 40,
+  bottomCm: 0,
+  widthCm: 80,
+  heightCm: 200,
+};
+
+const openings: SceneOpening[] = [
+  door,
+  {
+    id: 'window',
+    wall: 'B',
+    kind: 'WINDOW',
+    offsetCm: 140,
+    bottomCm: 85,
+    widthCm: 140,
+    heightCm: 150,
+  },
+  { ...door, id: 'hidden', wall: 'C', kind: 'ARCH' },
+];
+
+const skirting = {
+  heightCm: 6,
+  runs: [
+    { wall: 'A' as const, fromCm: 0, toCm: 40 },
+    { wall: 'A' as const, fromCm: 120, toCm: 360 },
+    { wall: 'D' as const, fromCm: 0, toCm: 420 },
+  ],
+};
+
+function markup(container: HTMLElement) {
+  return container.querySelector('svg')?.innerHTML;
+}
 
 describe('RoomScene', () => {
   it('exposes one image whose text alternative lists all dimensions', () => {
@@ -263,8 +303,133 @@ describe('RoomScene', () => {
     expect(first.id).not.toBe(second.id);
   });
 
-  it('has no axe violations', async () => {
-    const { container } = renderWithProviders(<RoomScene {...props} />);
+  it('marks each opening on the visible walls with its kind and wall', () => {
+    const { container } = renderWithProviders(
+      <RoomScene {...props} openings={openings} wallThicknessCm={12} />,
+    );
+    expect(
+      [...container.querySelectorAll('[data-opening]')].map((mark) => [
+        mark.getAttribute('data-opening'),
+        mark.getAttribute('data-wall'),
+      ]),
+    ).toEqual([
+      ['DOOR_INTERIOR', 'A'],
+      ['WINDOW', 'B'],
+    ]);
+  });
+
+  it('clips what lies behind each wall to its hole', () => {
+    const { container } = renderWithProviders(
+      <>
+        <RoomScene {...props} openings={openings} wallThicknessCm={12} />
+        <RoomScene {...props} openings={openings} wallThicknessCm={12} />
+      </>,
+    );
+    const ids = [...container.querySelectorAll('clipPath')].map(({ id }) => id);
+    expect(new Set(ids).size).toBe(4);
+    for (const id of ids) {
+      expect(
+        container.querySelector(`[clip-path="url(#${id})"]`),
+      ).not.toBeNull();
+    }
+  });
+
+  it('draws the skirting of the visible walls under the openings', () => {
+    const { container } = renderWithProviders(
+      <RoomScene {...props} openings={openings} skirting={skirting} />,
+    );
+    const strip = container.querySelector('[data-skirting]');
+    expect(strip?.querySelectorAll('polygon')).toHaveLength(2);
+    expect(strip?.nextElementSibling).toHaveAttribute('data-opening');
+  });
+
+  it('draws what stands off the wall after every recess', () => {
+    const { container } = renderWithProviders(
+      <RoomScene
+        {...props}
+        openings={[
+          { ...openings[1], sill: { depthCm: 35, thicknessCm: 3 } },
+          door,
+        ]}
+        wallThicknessCm={12}
+      />,
+    );
+    const front = container.querySelector('[data-front]') as SVGElement;
+    const marks = [...container.querySelectorAll('[data-opening]')];
+    expect(marks).toHaveLength(2);
+    for (const mark of marks) {
+      expect(
+        mark.compareDocumentPosition(front) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it('finishes the reveals with the wall surface', () => {
+    const { container } = renderWithProviders(
+      <RoomScene
+        {...props}
+        openings={openings}
+        wallThicknessCm={12}
+        surfaces={{
+          walls: {
+            textureUrl: '/brick.jpg',
+            tileWidthMm: 600,
+            tileLengthMm: 600,
+            fallbackColor: '#445544',
+          },
+        }}
+      />,
+    );
+    const pattern = container.querySelector(
+      '[data-surface="rightWall"] pattern',
+    );
+    const fills = [
+      ...container.querySelectorAll(
+        '[data-opening="WINDOW"] [data-reveal] polygon[fill]',
+      ),
+    ].map((shape) => shape.getAttribute('fill'));
+    expect(new Set(fills)).toEqual(
+      new Set(['#445544', `url(#${pattern?.id})`]),
+    );
+  });
+
+  it('draws nothing new for hidden walls or a missing skirting', () => {
+    const plain = renderWithProviders(<RoomScene {...props} />);
+    const before = markup(plain.container);
+    plain.unmount();
+    const { container } = renderWithProviders(
+      <RoomScene
+        {...props}
+        openings={[openings[2]]}
+        skirting={null}
+        wallThicknessCm={12}
+      />,
+    );
+    expect(markup(container)).toBe(before);
+  });
+
+  it('keeps the section line on top of the openings', () => {
+    const { container } = renderWithProviders(
+      <RoomScene {...props} openings={openings} section="wall" />,
+    );
+    const marks = container.querySelectorAll('[data-opening]');
+    const cut = [...container.querySelectorAll('line')].at(-1) as SVGElement;
+    expect(
+      marks[marks.length - 1].compareDocumentPosition(cut) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it.each(forEachLocale)('has no axe violations in %s', async (locale) => {
+    const { container } = renderWithProviders(
+      <RoomScene
+        {...props}
+        openings={openings}
+        skirting={skirting}
+        wallThicknessCm={12}
+      />,
+      { locale },
+    );
     expect(await axe(container)).toHaveNoViolations();
   });
 });

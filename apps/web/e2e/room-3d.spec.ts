@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { categoryIds, categoryNames, makeInteriorDraft } from '@/test/fixtures';
 import { seedDraft } from './draft';
-import { allowSoftwareWebGl } from './fixtures/webgl';
+import { allowSoftwareWebGl, disableWebGl } from './fixtures/webgl';
 import {
   catalogs,
   escapeRegExp,
@@ -14,26 +14,6 @@ const THREE_MARKER = 'THREE.WebGLRenderer';
 const FEEDBACK_BUDGET_MS = 100;
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
-
-async function disableWebGl(page: Page) {
-  await page.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function getContext(
-      this: HTMLCanvasElement,
-      type: string,
-      ...rest: unknown[]
-    ) {
-      if (type === 'webgl' || type === 'webgl2') {
-        return null;
-      }
-      return (original as (...args: unknown[]) => unknown).call(
-        this,
-        type,
-        ...rest,
-      );
-    } as typeof original;
-  });
-}
 
 function trackEngineChunks(page: Page) {
   const engine = new Set<string>();

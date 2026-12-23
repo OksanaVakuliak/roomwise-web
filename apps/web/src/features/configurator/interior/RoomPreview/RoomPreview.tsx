@@ -23,6 +23,7 @@ import {
 import { cx } from '@/lib/cx';
 import type { DraftRoom } from '@/lib/draft/schema';
 import { useRoomLayout } from '@/lib/elements/room-layout';
+import { sceneElements } from '@/lib/elements/scene-elements';
 import { dimension } from '@/lib/format';
 import { usePrefersReducedMotion } from '@/lib/media';
 import type { RoomSceneController } from '@/lib/room-3d/engine/controller';
@@ -286,6 +287,7 @@ export function RoomPreview({ room, name }: RoomPreviewProps) {
                 widthLabel={widthLabel}
                 heightLabel={heightLabel}
                 surfaces={toSceneSurfaces(surfaces)}
+                {...(layout ? sceneElements(layout) : null)}
                 description={t('fallbackDescription', {
                   name,
                   length: lengthLabel,

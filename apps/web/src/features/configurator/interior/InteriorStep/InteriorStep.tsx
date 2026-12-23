@@ -196,6 +196,7 @@ function InteriorContent() {
       details: desktop ? `${sizes} ${t('unitM')}` : sizes,
       lengthCm: Math.round((room.lengthM ?? 0) * 100),
       widthCm: Math.round((room.widthM ?? 0) * 100),
+      room,
     };
   });
   const metrics = roomMetrics(current);
