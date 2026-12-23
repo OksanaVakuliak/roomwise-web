@@ -17,15 +17,13 @@ function OpeningSymbol({
   return (
     <g data-opening={opening.kind} data-wall={opening.wall}>
       {openingParts({ length, width }, opening, openings).map(({ part, d }) => {
-        const path = (
-          <path key={part} className={styles[part]} data-part={part} d={d} />
-        );
+        const path = { className: styles[part], 'data-part': part, d };
         return part === 'swing' ? (
           <svg key={part} width={length} height={width}>
-            {path}
+            <path {...path} />
           </svg>
         ) : (
-          path
+          <path key={part} {...path} />
         );
       })}
     </g>
