@@ -283,3 +283,46 @@ describe('surfaceProductIds', () => {
     ).toEqual([productIds.tile, productIds.ceilingPaint]);
   });
 });
+
+describe('resolveSceneMaterials with saved names', () => {
+  const selections = { [categoryIds.floor]: pick(productIds.tile) };
+  const names = new Map([[productIds.tile, 'Saved tile']]);
+
+  it('uses the saved name in place of the live one', () => {
+    const result = resolveSceneMaterials(
+      selections,
+      categories,
+      productMap(fixtures.floorTile),
+      new Set(),
+      names,
+    );
+    expect(result.floor).toMatchObject({ kind: 'texture', name: 'Saved tile' });
+  });
+
+  it('keeps the saved name of a product that can no longer be loaded', () => {
+    const result = resolveSceneMaterials(
+      selections,
+      categories,
+      productMap(),
+      new Set([productIds.tile]),
+      names,
+    );
+    expect(result.floor).toEqual({
+      kind: 'color',
+      productId: productIds.tile,
+      name: 'Saved tile',
+      color: null,
+    });
+  });
+
+  it('still reports loading while the product is on its way', () => {
+    const result = resolveSceneMaterials(
+      selections,
+      categories,
+      productMap(),
+      new Set(),
+      names,
+    );
+    expect(result.floor).toEqual({ kind: 'neutral', reason: 'loading' });
+  });
+});

@@ -18,8 +18,14 @@ import { toSceneSurfaces, useRoomSurfaces } from './use-room-surfaces';
 
 type DraftRoom = ReturnType<typeof makeDraftRoom>;
 
-function Probe({ room }: { room: DraftRoom }) {
-  const materials = useRoomSurfaces(room);
+function Probe({
+  room,
+  names,
+}: {
+  room: DraftRoom;
+  names?: ReadonlyMap<string, string>;
+}) {
+  const materials = useRoomSurfaces(room, names);
   return (
     <>
       <output data-testid="materials">{JSON.stringify(materials)}</output>
@@ -34,7 +40,11 @@ function selection(productId: string | null, disabled = false) {
   return { productId, disabled, source: 'manual' as const };
 }
 
-function renderProbe(room: DraftRoom, extraFloorCategory = false) {
+function renderProbe(
+  room: DraftRoom,
+  extraFloorCategory = false,
+  names?: ReadonlyMap<string, string>,
+) {
   const queryClient = createTestQueryClient();
   seedCatalog(queryClient, 'en');
   if (extraFloorCategory) {
@@ -65,7 +75,10 @@ function renderProbe(room: DraftRoom, extraFloorCategory = false) {
       surfaceColor: null,
     }),
   );
-  renderWithProviders(<Probe room={room} />, { queryClient, catalog: false });
+  renderWithProviders(<Probe room={room} names={names} />, {
+    queryClient,
+    catalog: false,
+  });
   return {
     materials: JSON.parse(
       screen.getByTestId('materials').textContent ?? '{}',
@@ -98,6 +111,20 @@ describe('useRoomSurfaces', () => {
       kind: 'texture',
       productId: productIds.ceilingPaint,
       color: '#ffffff',
+    });
+  });
+
+  it('prefers the given product names over the live ones', () => {
+    const { materials } = renderProbe(
+      makeDraftRoom({
+        selections: { [categoryIds.floor]: selection(productIds.tile) },
+      }),
+      false,
+      new Map([[productIds.tile, 'Saved tile']]),
+    );
+    expect(materials.floor).toMatchObject({
+      kind: 'texture',
+      name: 'Saved tile',
     });
   });
 

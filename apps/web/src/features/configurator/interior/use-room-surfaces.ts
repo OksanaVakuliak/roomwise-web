@@ -35,7 +35,10 @@ function combineProducts(results: readonly ProductResult[]) {
   return results.map(({ data, isError }) => ({ data, isError }));
 }
 
-export function useRoomSurfaces(room: DraftRoom | null): SurfaceMaterials {
+export function useRoomSurfaces(
+  room: DraftRoom | null,
+  names?: ReadonlyMap<string, string>,
+): SurfaceMaterials {
   const lang = useLang();
   const ready = useCatalogReady();
   const { data: roomTypes, isError: roomTypesFailed } = useRoomTypes();
@@ -76,7 +79,7 @@ export function useRoomSurfaces(room: DraftRoom | null): SurfaceMaterials {
         failed.add(productId);
       }
     });
-    return resolveSceneMaterials(selections, categories, loaded, failed);
+    return resolveSceneMaterials(selections, categories, loaded, failed, names);
   }, [
     roomTypes,
     roomTypesFailed,
@@ -84,6 +87,7 @@ export function useRoomSurfaces(room: DraftRoom | null): SurfaceMaterials {
     productIds,
     selections,
     categories,
+    names,
   ]);
 }
 
