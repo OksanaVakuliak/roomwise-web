@@ -8,7 +8,7 @@ import {
 import { makeElementCatalog, makeInteriorDraft } from '@/test/fixtures';
 import { elementTypeIds } from '@/test/fixtures/elements';
 import { seedDraft } from './draft';
-import { allowSoftwareWebGl } from './fixtures/webgl';
+import { allowSoftwareWebGl, disableWebGl } from './fixtures/webgl';
 import { catalogs, type Locale, templateToRegExp } from './keyboard';
 import { createMockStore, installMockApi, isLive } from './mock-api';
 
@@ -35,18 +35,22 @@ type RoomSetup = {
   elements?: RoomElement[] | null;
 };
 
-async function openRoom(
+async function seedRoom(
   page: Page,
   size: Size,
   { roomTypeCode = 'BEDROOM', elements = null }: RoomSetup = {},
 ) {
-  const locale = test.info().project.name as Locale;
   const draft = makeInteriorDraft();
   const [first, ...rest] = draft.rooms;
   await seedDraft(page, {
     ...draft,
     rooms: [{ ...first, ...size, roomTypeCode, elements }, ...rest],
   });
+}
+
+async function openRoom(page: Page, size: Size, setup?: RoomSetup) {
+  const locale = test.info().project.name as Locale;
+  await seedRoom(page, size, setup);
   await allowSoftwareWebGl(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/${locale}/configurator/interior`);
@@ -160,4 +164,38 @@ test.describe('room elements in 3D', () => {
     ).toBeVisible();
     await expect(page.getByText(messages.CostPanel.errorTitle)).toHaveCount(0);
   });
+});
+
+test.describe('room elements without 3D', () => {
+  test.skip(isLive(), 'relies on the mocked catalog');
+
+  for (const viewport of [
+    { width: 360, height: 740 },
+    { width: 1280, height: 900 },
+  ]) {
+    test(`draws the openings on the diagram and the plan at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      const locale = test.info().project.name as Locale;
+      await installMockApi(page.context());
+      await seedRoom(page, BEDROOM);
+      await disableWebGl(page);
+      await page.setViewportSize(viewport);
+      await page.goto(`/${locale}/configurator/interior`);
+
+      const diagram = page
+        .getByRole('img')
+        .filter({ has: page.locator('[data-skirting]') });
+      const plan = page.locator('button[aria-current="true"]');
+      for (const drawing of [diagram, plan]) {
+        await expect(drawing.locator('[data-opening]')).toHaveCount(2);
+        await expect(
+          drawing.locator('[data-opening="DOOR_INTERIOR"][data-wall="A"]'),
+        ).toBeVisible();
+        await expect(
+          drawing.locator('[data-opening="WINDOW"][data-wall="B"]'),
+        ).toBeVisible();
+      }
+    });
+  }
 });

@@ -18,3 +18,23 @@ export async function allowSoftwareWebGl(page: Page) {
     } as typeof original;
   });
 }
+
+export async function disableWebGl(page: Page) {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function getContext(
+      this: HTMLCanvasElement,
+      type: string,
+      ...rest: unknown[]
+    ) {
+      if (type === 'webgl' || type === 'webgl2') {
+        return null;
+      }
+      return (original as (...args: unknown[]) => unknown).call(
+        this,
+        type,
+        ...rest,
+      );
+    } as typeof original;
+  });
+}
