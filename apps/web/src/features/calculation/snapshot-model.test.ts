@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { calculationIds, makeVersionView } from '@/test/fixtures';
-import { snapshotRooms, toSnapshotModel } from './snapshot-model';
+import {
+  calculationIds,
+  makeElementsVersionView,
+  makeVersionView,
+  productIds,
+} from '@/test/fixtures';
+import {
+  snapshotProductNames,
+  snapshotRooms,
+  snapshotRoomViews,
+  toSnapshotModel,
+} from './snapshot-model';
 import { isPublicId, parseVersionNumber } from './version-number';
 
 describe('toSnapshotModel', () => {
@@ -133,5 +143,55 @@ describe('isPublicId', () => {
     expect(isPublicId('a'.repeat(64))).toBe(true);
     expect(isPublicId('a'.repeat(65))).toBe(false);
     expect(isPublicId('')).toBe(false);
+  });
+});
+
+describe('snapshotRoomViews', () => {
+  it('takes the layouts and room names of the snapshot', () => {
+    const version = makeElementsVersionView();
+    const views = snapshotRoomViews(version);
+
+    expect(views.map((view) => view.name)).toEqual([
+      'Living room 1',
+      'Bathroom 1',
+    ]);
+    expect(views.map((view) => view.room.clientId)).toEqual([
+      calculationIds.livingRoom,
+      calculationIds.bathroom,
+    ]);
+    expect(views[0]?.layout).toBe(version.elements?.rooms[0]?.layout);
+  });
+
+  it('returns what the snapshot holds, not what the catalog would compute', () => {
+    const version = makeElementsVersionView();
+    const opening = version.elements?.rooms[0]?.layout.openings[0];
+    if (!opening) throw new Error('opening expected');
+    opening.widthMm = 930;
+
+    expect(snapshotRoomViews(version)[0]?.layout.openings[0]?.widthMm).toBe(
+      930,
+    );
+  });
+
+  it('leaves out rooms without a layout', () => {
+    const version = makeElementsVersionView();
+    version.elements?.rooms.splice(0, 1);
+
+    expect(snapshotRoomViews(version).map((view) => view.name)).toEqual([
+      'Bathroom 1',
+    ]);
+  });
+
+  it('returns nothing for a snapshot without elements', () => {
+    expect(snapshotRoomViews(makeVersionView())).toEqual([]);
+  });
+});
+
+describe('snapshotProductNames', () => {
+  it('maps products to the names saved in the lines', () => {
+    const names = snapshotProductNames(makeVersionView().lines);
+
+    expect(names.get(productIds.laminate)).toBe('Oak Natural Laminate');
+    expect(names.size).toBe(4);
   });
 });

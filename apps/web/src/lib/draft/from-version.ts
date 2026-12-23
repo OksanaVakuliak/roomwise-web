@@ -6,7 +6,9 @@ import type { DraftOption, DraftRoom, DraftV1 } from './schema';
 
 type VersionConfiguration = VersionView['configuration'];
 
-function toDraftRoom(room: VersionConfiguration['rooms'][number]): DraftRoom {
+export function toDraftRoom(
+  room: VersionConfiguration['rooms'][number],
+): DraftRoom {
   const name = normalizeRoomName(room.name ?? '');
   return {
     clientId: room.clientId,
