@@ -113,8 +113,7 @@ export function snapshotRoomViews(version: VersionView): SnapshotRoomView[] {
     const categories =
       constructions
         .get(room.clientId)
-        ?.map(({ categoryId, surface }) => ({ id: categoryId, surface })) ??
-      null;
+        ?.map(({ categoryId, surface }) => ({ id: categoryId, surface })) ?? [];
     const layout = layouts.get(room.clientId);
     const name = names.get(room.clientId);
     return layout && name !== undefined

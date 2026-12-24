@@ -187,7 +187,7 @@ describe('snapshotRoomViews', () => {
     expect(
       snapshotRoomViews(makeElementsVersionView({ cuts: undefined }))[0]
         ?.surfaces.categories,
-    ).toBeNull();
+    ).toEqual([]);
   });
 
   it('leaves out rooms without a layout', () => {

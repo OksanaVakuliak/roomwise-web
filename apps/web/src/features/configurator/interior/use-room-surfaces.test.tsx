@@ -120,7 +120,7 @@ describe('useRoomSurfaces', () => {
       false,
       {
         names: new Map([[productIds.tile, 'Saved tile']]),
-        categories: null,
+        categories: [],
       },
     );
     expect(materials.floor).toMatchObject({
@@ -144,6 +144,27 @@ describe('useRoomSurfaces', () => {
       kind: 'texture',
       name: 'Saved tile',
     });
+  });
+
+  it('adds the live surface of a category the snapshot has no cut for', () => {
+    const { materials } = renderProbe(
+      makeDraftRoom({
+        selections: {
+          [categoryIds.floor]: selection(productIds.tile),
+          [categoryIds.walls]: selection(productIds.paint),
+        },
+      }),
+      false,
+      {
+        names: new Map([[productIds.tile, 'Saved tile']]),
+        categories: [{ id: categoryIds.walls, surface: 'WALLS' }],
+      },
+    );
+    expect(materials.floor).toMatchObject({
+      kind: 'texture',
+      name: 'Saved tile',
+    });
+    expect(materials.walls).toMatchObject({ productId: productIds.paint });
   });
 
   it('marks disabled and unselected surfaces as neutral', () => {

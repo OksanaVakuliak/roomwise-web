@@ -23,6 +23,8 @@ import {
 
 const NO_SELECTIONS: DraftRoom['selections'] = {};
 
+const NO_CATEGORIES: readonly SurfaceCategory[] = [];
+
 const LOADING: SurfaceMaterials = {
   floor: { kind: 'neutral', reason: 'loading' },
   walls: { kind: 'neutral', reason: 'loading' },
@@ -31,7 +33,7 @@ const LOADING: SurfaceMaterials = {
 
 export type SavedSurfaces = {
   names: ReadonlyMap<string, string>;
-  categories: readonly SurfaceCategory[] | null;
+  categories: readonly SurfaceCategory[];
 };
 
 type ProductResult = {
@@ -51,18 +53,22 @@ export function useRoomSurfaces(
   const ready = useCatalogReady();
   const { data: roomTypes, isError: roomTypesFailed } = useRoomTypes();
 
-  const savedCategories = saved?.categories;
+  const savedCategories = saved?.categories ?? NO_CATEGORIES;
   const names = saved?.names;
 
-  const categories = useMemo(
-    () =>
-      savedCategories ??
-      (roomTypes
-        ? categoriesOfRoomType(room?.roomTypeCode ?? null, roomTypes)
-        : []),
-    [savedCategories, roomTypes, room?.roomTypeCode],
-  );
+  const categories = useMemo(() => {
+    const savedIds = new Set(savedCategories.map(({ id }) => id));
+    const live = roomTypes
+      ? categoriesOfRoomType(room?.roomTypeCode ?? null, roomTypes)
+      : [];
+    return [...savedCategories, ...live.filter(({ id }) => !savedIds.has(id))];
+  }, [savedCategories, roomTypes, room?.roomTypeCode]);
   const selections = room?.selections ?? NO_SELECTIONS;
+  const allSaved =
+    savedCategories.length > 0 &&
+    Object.keys(selections).every((categoryId) =>
+      savedCategories.some(({ id }) => id === categoryId),
+    );
 
   const productIds = useMemo(
     () => surfaceProductIds(selections, categories),
@@ -78,7 +84,7 @@ export function useRoomSurfaces(
   });
 
   return useMemo(() => {
-    if (!savedCategories && !roomTypes && !roomTypesFailed) {
+    if (!allSaved && !roomTypes && !roomTypesFailed) {
       return LOADING;
     }
     const loaded = new Map<string, SurfaceProduct>();
@@ -93,7 +99,7 @@ export function useRoomSurfaces(
     });
     return resolveSceneMaterials(selections, categories, loaded, failed, names);
   }, [
-    savedCategories,
+    allSaved,
     roomTypes,
     roomTypesFailed,
     products,
