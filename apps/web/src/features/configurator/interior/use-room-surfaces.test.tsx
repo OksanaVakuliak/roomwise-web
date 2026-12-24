@@ -14,12 +14,16 @@ import {
   renderWithProviders,
   seedCatalog,
 } from '@/test/render-with-providers';
-import { toSceneSurfaces, useRoomSurfaces } from './use-room-surfaces';
+import {
+  type SavedSurfaces,
+  toSceneSurfaces,
+  useRoomSurfaces,
+} from './use-room-surfaces';
 
 type DraftRoom = ReturnType<typeof makeDraftRoom>;
 
-function Probe({ room }: { room: DraftRoom }) {
-  const materials = useRoomSurfaces(room);
+function Probe({ room, saved }: { room: DraftRoom; saved?: SavedSurfaces }) {
+  const materials = useRoomSurfaces(room, saved);
   return (
     <>
       <output data-testid="materials">{JSON.stringify(materials)}</output>
@@ -34,7 +38,11 @@ function selection(productId: string | null, disabled = false) {
   return { productId, disabled, source: 'manual' as const };
 }
 
-function renderProbe(room: DraftRoom, extraFloorCategory = false) {
+function renderProbe(
+  room: DraftRoom,
+  extraFloorCategory = false,
+  saved?: SavedSurfaces,
+) {
   const queryClient = createTestQueryClient();
   seedCatalog(queryClient, 'en');
   if (extraFloorCategory) {
@@ -65,7 +73,10 @@ function renderProbe(room: DraftRoom, extraFloorCategory = false) {
       surfaceColor: null,
     }),
   );
-  renderWithProviders(<Probe room={room} />, { queryClient, catalog: false });
+  renderWithProviders(<Probe room={room} saved={saved} />, {
+    queryClient,
+    catalog: false,
+  });
   return {
     materials: JSON.parse(
       screen.getByTestId('materials').textContent ?? '{}',
@@ -99,6 +110,61 @@ describe('useRoomSurfaces', () => {
       productId: productIds.ceilingPaint,
       color: '#ffffff',
     });
+  });
+
+  it('prefers the given product names over the live ones', () => {
+    const { materials } = renderProbe(
+      makeDraftRoom({
+        selections: { [categoryIds.floor]: selection(productIds.tile) },
+      }),
+      false,
+      {
+        names: new Map([[productIds.tile, 'Saved tile']]),
+        categories: [],
+      },
+    );
+    expect(materials.floor).toMatchObject({
+      kind: 'texture',
+      name: 'Saved tile',
+    });
+  });
+
+  it('keeps the saved surface of a category the live catalog dropped', () => {
+    const { materials } = renderProbe(
+      makeDraftRoom({
+        selections: { 'cat-dropped': selection(productIds.tile) },
+      }),
+      false,
+      {
+        names: new Map([[productIds.tile, 'Saved tile']]),
+        categories: [{ id: 'cat-dropped', surface: 'FLOOR' }],
+      },
+    );
+    expect(materials.floor).toMatchObject({
+      kind: 'texture',
+      name: 'Saved tile',
+    });
+  });
+
+  it('adds the live surface of a category the snapshot has no cut for', () => {
+    const { materials } = renderProbe(
+      makeDraftRoom({
+        selections: {
+          [categoryIds.floor]: selection(productIds.tile),
+          [categoryIds.walls]: selection(productIds.paint),
+        },
+      }),
+      false,
+      {
+        names: new Map([[productIds.tile, 'Saved tile']]),
+        categories: [{ id: categoryIds.walls, surface: 'WALLS' }],
+      },
+    );
+    expect(materials.floor).toMatchObject({
+      kind: 'texture',
+      name: 'Saved tile',
+    });
+    expect(materials.walls).toMatchObject({ productId: productIds.paint });
   });
 
   it('marks disabled and unselected surfaces as neutral', () => {

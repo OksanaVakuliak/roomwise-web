@@ -8,6 +8,7 @@ import type { VersionView } from '@/lib/api/calculations';
 import { displayMoney, localDate, rateDate, rateValue } from '@/lib/format';
 import { usePreferences } from '@/stores/preferences';
 import { SnapshotCuts } from '../SnapshotCuts/SnapshotCuts';
+import { SnapshotRooms } from '../SnapshotRooms/SnapshotRooms';
 import { snapshotCurrency } from '../snapshot-currency';
 import { toSnapshotModel } from '../snapshot-model';
 import styles from './CalculationPage.module.css';
@@ -95,6 +96,7 @@ export function CalculationPage({
         partial={version.configuration.scope === 'PARTIAL'}
         readOnly
       />
+      <SnapshotRooms version={version} />
       <SnapshotCuts version={version} currency={currency} />
       {versions}
       {actions ? <div className={styles.actions}>{actions}</div> : null}

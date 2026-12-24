@@ -10,7 +10,10 @@ import {
   useRoomTypes,
 } from '@/lib/api/catalog';
 import type { DraftRoom } from '@/lib/draft/schema';
-import { categoriesOfRoomType } from '@/lib/draft/surfaces';
+import {
+  categoriesOfRoomType,
+  type SurfaceCategory,
+} from '@/lib/draft/surfaces';
 import {
   resolveSceneMaterials,
   type SurfaceMaterials,
@@ -20,10 +23,17 @@ import {
 
 const NO_SELECTIONS: DraftRoom['selections'] = {};
 
+const NO_CATEGORIES: readonly SurfaceCategory[] = [];
+
 const LOADING: SurfaceMaterials = {
   floor: { kind: 'neutral', reason: 'loading' },
   walls: { kind: 'neutral', reason: 'loading' },
   ceiling: { kind: 'neutral', reason: 'loading' },
+};
+
+export type SavedSurfaces = {
+  names: ReadonlyMap<string, string>;
+  categories: readonly SurfaceCategory[];
 };
 
 type ProductResult = {
@@ -35,19 +45,30 @@ function combineProducts(results: readonly ProductResult[]) {
   return results.map(({ data, isError }) => ({ data, isError }));
 }
 
-export function useRoomSurfaces(room: DraftRoom | null): SurfaceMaterials {
+export function useRoomSurfaces(
+  room: DraftRoom | null,
+  saved?: SavedSurfaces,
+): SurfaceMaterials {
   const lang = useLang();
   const ready = useCatalogReady();
   const { data: roomTypes, isError: roomTypesFailed } = useRoomTypes();
 
-  const categories = useMemo(
-    () =>
-      roomTypes
-        ? categoriesOfRoomType(room?.roomTypeCode ?? null, roomTypes)
-        : [],
-    [roomTypes, room?.roomTypeCode],
-  );
+  const savedCategories = saved?.categories ?? NO_CATEGORIES;
+  const names = saved?.names;
+
+  const categories = useMemo(() => {
+    const savedIds = new Set(savedCategories.map(({ id }) => id));
+    const live = roomTypes
+      ? categoriesOfRoomType(room?.roomTypeCode ?? null, roomTypes)
+      : [];
+    return [...savedCategories, ...live.filter(({ id }) => !savedIds.has(id))];
+  }, [savedCategories, roomTypes, room?.roomTypeCode]);
   const selections = room?.selections ?? NO_SELECTIONS;
+  const allSaved =
+    savedCategories.length > 0 &&
+    Object.keys(selections).every((categoryId) =>
+      savedCategories.some(({ id }) => id === categoryId),
+    );
 
   const productIds = useMemo(
     () => surfaceProductIds(selections, categories),
@@ -63,7 +84,7 @@ export function useRoomSurfaces(room: DraftRoom | null): SurfaceMaterials {
   });
 
   return useMemo(() => {
-    if (!roomTypes && !roomTypesFailed) {
+    if (!allSaved && !roomTypes && !roomTypesFailed) {
       return LOADING;
     }
     const loaded = new Map<string, SurfaceProduct>();
@@ -76,14 +97,16 @@ export function useRoomSurfaces(room: DraftRoom | null): SurfaceMaterials {
         failed.add(productId);
       }
     });
-    return resolveSceneMaterials(selections, categories, loaded, failed);
+    return resolveSceneMaterials(selections, categories, loaded, failed, names);
   }, [
+    allSaved,
     roomTypes,
     roomTypesFailed,
     products,
     productIds,
     selections,
     categories,
+    names,
   ]);
 }
 

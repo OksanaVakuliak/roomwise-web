@@ -1,4 +1,5 @@
-import type { Estimate } from '@roomwise/calc-engine';
+import type { Estimate, RoomLayout } from '@roomwise/calc-engine';
+import type { SavedSurfaces } from '@/features/configurator/interior/use-room-surfaces';
 import {
   buildEstimateModel,
   type EstimateCatalog,
@@ -7,7 +8,9 @@ import {
   type EstimateRoomInput,
 } from '@/features/estimate';
 import type { VersionView } from '@/lib/api/calculations';
+import { toDraftRoom } from '@/lib/draft/from-version';
 import { roomOrdinal } from '@/lib/draft/rooms';
+import type { DraftRoom } from '@/lib/draft/schema';
 import { ownName } from '@/lib/engine/accessory-component';
 
 type Line = VersionView['lines'][number];
@@ -84,6 +87,56 @@ export function snapshotRooms(version: VersionView): EstimateRoomInput[] {
       `${room.roomTypeName} ${roomOrdinal(version.rooms, room.clientId) ?? 1}`,
     disabledCategoryIds: [],
   }));
+}
+
+export type SnapshotRoomView = {
+  room: DraftRoom;
+  name: string;
+  layout: RoomLayout;
+  surfaces: SavedSurfaces;
+};
+
+export function snapshotRoomViews(version: VersionView): SnapshotRoomView[] {
+  const { elements } = version;
+  if (!elements) return [];
+  const layouts = new Map(
+    elements.rooms.map(({ roomClientId, layout }) => [roomClientId, layout]),
+  );
+  const names = new Map(
+    snapshotRooms(version).map((room) => [room.clientId, room.name]),
+  );
+  const productNames = snapshotProductNames(version.lines);
+  const constructions = new Map(
+    version.cuts?.rooms.map((room) => [room.roomClientId, room.constructions]),
+  );
+  return version.configuration.rooms.flatMap((room) => {
+    const categories =
+      constructions
+        .get(room.clientId)
+        ?.map(({ categoryId, surface }) => ({ id: categoryId, surface })) ?? [];
+    const layout = layouts.get(room.clientId);
+    const name = names.get(room.clientId);
+    return layout && name !== undefined
+      ? [
+          {
+            room: toDraftRoom(room),
+            name,
+            layout,
+            surfaces: { names: productNames, categories },
+          },
+        ]
+      : [];
+  });
+}
+
+export function snapshotProductNames(
+  lines: readonly Line[],
+): Map<string, string> {
+  return indexNames(
+    lines,
+    (line) => line.productId,
+    (line) => line.product?.name ?? null,
+  );
 }
 
 function unavailableLineIds(version: VersionView): ReadonlySet<string> {

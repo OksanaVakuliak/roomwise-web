@@ -119,6 +119,7 @@ export {
   calculationIds,
   makeChangedPriceVersionView,
   makeCutsVersionView,
+  makeElementsVersionView,
   makeExpiredVersionView,
   makeLatestVersionView,
   makeOldVersionView,

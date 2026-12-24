@@ -1,6 +1,13 @@
-import { ConfigurationSchema, cuts, estimate } from '@roomwise/calc-engine';
+import {
+  ConfigurationSchema,
+  cuts,
+  estimate,
+  layoutRoom,
+  resolveRoomElements,
+} from '@roomwise/calc-engine';
 import type { components } from '@/generated/api';
 import { categoryIds, productIds } from './catalog';
+import { makeElementCatalog } from './elements';
 import { makePricingData } from './pricing-data';
 
 type Schemas = components['schemas'];
@@ -402,6 +409,53 @@ export function makeCutsVersionView(
     risks,
     ...overrides,
   });
+}
+
+export function makeElementsVersionView(
+  overrides: Partial<VersionView> = {},
+): VersionView {
+  const base = makeCutsVersionView();
+  const catalog = makeElementCatalog();
+  const rooms = base.configuration.rooms.map((room) => {
+    const { lengthM, widthM, heightM, roomTypeCode } = room;
+    return {
+      roomClientId: room.clientId,
+      layout: layoutRoom({
+        room: { lengthM, widthM, heightM },
+        elements: resolveRoomElements(
+          { roomTypeCode, elements: null },
+          catalog,
+        ),
+        catalog,
+      }),
+    };
+  });
+  const used = new Set(
+    rooms.flatMap(({ layout }) => [
+      ...layout.openings.map((opening) => opening.typeId),
+      ...layout.skipped.map((item) => item.typeId),
+      ...[layout.skirting.floor, layout.skirting.ceiling].flatMap(
+        (skirting) => skirting?.typeId ?? [],
+      ),
+    ]),
+  );
+  const types = catalog.types
+    .filter(
+      (type) =>
+        used.has(type.id) ||
+        type.kind === 'CASING' ||
+        type.kind === 'WINDOW_SILL',
+    )
+    .map(({ id, kind, name }) => ({ id, kind, name }));
+  return {
+    ...base,
+    elements: {
+      wallThicknessMm: catalog.settings.wallThicknessMm,
+      types,
+      rooms,
+    },
+    ...overrides,
+  };
 }
 
 export function makeLatestVersionView(

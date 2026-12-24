@@ -1,5 +1,5 @@
 import type { RoomLayout } from '@roomwise/calc-engine';
-import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { PerspectiveCamera, Scene, TOUCH, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   cameraLimits,
@@ -70,6 +70,7 @@ export type RoomSceneController = {
   handleKey(key: string): boolean;
   setActive(active: boolean): void;
   setReducedMotion(reduced: boolean): void;
+  setPageScroll(pageScroll: boolean): void;
   dispose(): void;
 };
 
@@ -164,6 +165,7 @@ export function createRoomSceneController({
   let size = { width: 1, height: 1 };
   let active = true;
   let reducedMotion = initialReducedMotion;
+  let pageScroll = false;
   let silent = false;
   let applying = false;
   let frame: number | null = null;
@@ -217,6 +219,12 @@ export function createRoomSceneController({
       polar: Math.atan2(Math.hypot(dx, dz), dy),
       distance: Math.hypot(dx, dy, dz),
     };
+  }
+
+  function applyPageScroll() {
+    if (!controls) return;
+    controls.enableZoom = !pageScroll;
+    controls.touches.TWO = pageScroll ? null : TOUCH.DOLLY_PAN;
   }
 
   function applyLimits(room: RoomSize) {
@@ -492,6 +500,8 @@ export function createRoomSceneController({
       controls = new OrbitControls(camera, renderer.domElement);
       controls.enablePan = false;
       controls.enableDamping = false;
+      applyPageScroll();
+      renderer.domElement.style.touchAction = '';
       controls.enabled = active;
       controls.addEventListener('start', cancelTransition);
       controls.addEventListener('change', () => {
@@ -587,6 +597,10 @@ export function createRoomSceneController({
     },
     setReducedMotion(reduced) {
       reducedMotion = reduced;
+    },
+    setPageScroll(next) {
+      pageScroll = next;
+      applyPageScroll();
     },
     dispose() {
       cancelTransition();
