@@ -82,7 +82,7 @@ test('lets the page scroll over the scene until it is expanded', async ({
 
   await canvas.scrollIntoViewIfNeeded();
   await canvas.hover();
-  await expect(canvas).toHaveCSS('touch-action', 'pan-y');
+  await expect(canvas).toHaveCSS('touch-action', 'pan-y pinch-zoom');
   const before = await scrollTop();
   await page.mouse.wheel(0, 200);
   await expect.poll(scrollTop).toBeGreaterThan(before);

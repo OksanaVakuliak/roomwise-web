@@ -8,7 +8,7 @@
 }
 
 .root[data-page-scroll="true"] {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .root canvas {

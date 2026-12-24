@@ -1106,6 +1106,31 @@ describe('page scroll', () => {
     expect(wheel().defaultPrevented).toBe(true);
   });
 
+  it('keeps the camera still under a pinch while the page scrolls', () => {
+    create();
+    controller.setInput(input);
+    controller.setPageScroll(true);
+    const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+    canvas.setPointerCapture = vi.fn();
+    canvas.releasePointerCapture = vi.fn();
+    const touch = (type: string, pointerId: number, x: number) => {
+      const event = new MouseEvent(type, { clientX: x, bubbles: true });
+      Object.defineProperties(event, {
+        pointerId: { value: pointerId },
+        pointerType: { value: 'touch' },
+        pageX: { value: x },
+        pageY: { value: 100 },
+      });
+      canvas.dispatchEvent(event);
+    };
+    Object.defineProperty(canvas, 'clientHeight', { value: 600 });
+    const before = lastFrame().camera.position.clone();
+    touch('pointerdown', 1, 100);
+    touch('pointerdown', 2, 300);
+    touch('pointermove', 2, 340);
+    expect(lastFrame().camera.position.distanceTo(before)).toBeCloseTo(0);
+  });
+
   it('leaves the touch action to the stylesheet', () => {
     create();
     expect(container.querySelector('canvas')?.style.touchAction).toBe('');
