@@ -47,7 +47,7 @@ const bare = (opening: PlacedOpening): PlacedOpening => ({
 describe('elementLines', () => {
   it('describes the bedroom in English', () => {
     expect(lines(makeBedroomLayout())).toEqual([
-      'Interior door 80 × 200 cm, near the corner of wall A',
+      'Interior door 80 × 200 cm, on wall A, near the corner with wall D',
       'Window 140 × 150 cm, in the middle of wall B, window sill 85 cm above the floor',
       'Finishes: Floor skirting, Ceiling skirting, Casing, Window sill',
     ]);
@@ -55,16 +55,16 @@ describe('elementLines', () => {
 
   it('describes the bedroom in Ukrainian', () => {
     expect(lines(makeBedroomLayout(), 'uk')).toEqual([
-      'Міжкімнатні двері 80 × 200 см, біля кута стіни А',
+      'Міжкімнатні двері 80 × 200 см, на стіні А, біля кута зі стіною Г',
       'Вікно 140 × 150 см, посередині стіни Б, підвіконня на висоті 85 см',
       'Опорядження: Плінтус підлоговий, Плінтус стельовий, Наличник, Підвіконня',
     ]);
   });
 
   it.each([
-    [600, 'en', '60 cm from the corner of wall B'],
-    [2000, 'en', '60 cm from the corner of wall B'],
-    [600, 'uk', '60 см від кута стіни Б'],
+    [600, 'en', 'on wall B, 60 cm from the corner with wall A'],
+    [2000, 'en', 'on wall B, 60 cm from the corner with wall C'],
+    [600, 'uk', 'на стіні Б, 60 см від кута зі стіною А'],
   ] as const)(
     'measures from the nearest corner at offset %i in %s',
     (offsetMm, locale, place) => {
@@ -78,9 +78,9 @@ describe('elementLines', () => {
 
   it.each([
     [1310, 'in the middle of wall B'],
-    [1311, '128.9 cm from the corner of wall B'],
-    [150, 'near the corner of wall B'],
-    [151, '15.1 cm from the corner of wall B'],
+    [1311, 'on wall B, 128.9 cm from the corner with wall C'],
+    [150, 'on wall B, near the corner with wall A'],
+    [151, 'on wall B, 15.1 cm from the corner with wall A'],
   ])('places an opening at offset %i', (offsetMm, place) => {
     const [line] = lines(
       withOpenings(bare({ ...window, offsetMm, bottomMm: 0 })),
@@ -117,11 +117,38 @@ describe('elementLines', () => {
     },
   );
 
-  it('gives no height for a balcony block standing on the floor', () => {
-    expect(lines(makeLivingRoomLayout())).toContain(
-      'Balcony door block 150 × 210 cm, 30 cm from the corner of wall C',
-    );
-  });
+  it.each([
+    [
+      'en',
+      'Balcony door block 150 × 210 cm, on wall C, 30 cm from the corner with wall B, solid part under the window 85 cm high',
+    ],
+    [
+      'uk',
+      'Балконний блок 150 × 210 см, на стіні В, 30 см від кута зі стіною Б, глуха частина під вікном заввишки 85 см',
+    ],
+  ] as const)(
+    'gives the solid part height of a balcony block in %s',
+    (locale, line) => {
+      expect(lines(makeLivingRoomLayout(), locale)).toContain(line);
+    },
+  );
+
+  it.each([
+    ['en', ['D', 'B', 'A', 'C', 'B', 'D', 'C', 'A']],
+    ['uk', ['Г', 'Б', 'А', 'В', 'Б', 'Г', 'В', 'А']],
+  ] as const)(
+    'tells two mirrored openings of a wall apart in %s',
+    (locale, neighbours) => {
+      const layout = makeBedroomLayout();
+      const openings = (['A', 'B', 'C', 'D'] as const).flatMap((wall) =>
+        [600, layout.walls[wall].lengthMm - 600 - door.widthMm].map(
+          (offsetMm) => bare({ ...door, wall, offsetMm }),
+        ),
+      );
+      const result = lines(withOpenings(...openings), locale);
+      expect(result.map((line) => line.at(-1))).toEqual(neighbours);
+    },
+  );
 
   it.each([
     ['en', ['A', 'B', 'C', 'D']],
@@ -133,7 +160,10 @@ describe('elementLines', () => {
       ),
       locale,
     );
-    expect(result.slice(0, 4).map((line) => line.at(-1))).toEqual(walls);
+    const named = /(?:on wall|на стіні) (.)/;
+    expect(result.slice(0, 4).map((line) => line.match(named)?.[1])).toEqual(
+      walls,
+    );
   });
 
   it('lists only the finishes that are present', () => {

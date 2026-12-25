@@ -261,6 +261,11 @@
     "switchRowTitle": "SwitchRow",
     "rowTitle": "Heated floor in the bedroom",
     "rowDescription": "On: a cable and glue are added to the section",
+    "countTitle": "CountStepper",
+    "countLabel": "Windows",
+    "countDecrease": "Remove a window",
+    "countIncrease": "Add a window",
+    "countReason": "There is no space left on the walls",
     "tabsTitle": "Tabs",
     "tabsMobile": "Mobile size",
     "tabsDesktop": "Desktop size",
@@ -1116,9 +1121,10 @@
     "elements": {
       "opening": "{name} {width} × {height} cm, {place}",
       "middle": "in the middle of wall {wall}",
-      "corner": "near the corner of wall {wall}",
-      "offset": "{distance} cm from the corner of wall {wall}",
+      "corner": "on wall {wall}, near the corner with wall {next}",
+      "offset": "on wall {wall}, {distance} cm from the corner with wall {next}",
       "sill": "window sill {height} cm above the floor",
+      "parapet": "solid part under the window {height} cm high",
       "bottom": "bottom edge {height} cm above the floor",
       "finishes": "Finishes: {names}",
       "skipped": "Didn't fit: {items}",
@@ -1194,6 +1200,24 @@
     },
     "planCost": {
       "objectLine": "{name}: {amount}"
+    }
+  },
+  "RoomElements": {
+    "tab": "Elements",
+    "openings": "Openings",
+    "finishes": "Finishes",
+    "counters": "Doors and windows",
+    "increase": "Add: {name}",
+    "decrease": "Remove: {name}",
+    "add": "Add an element",
+    "addConfirm": "Add",
+    "addPlaceholder": "Choose an element",
+    "reset": "Reset to the default set",
+    "refusal": {
+      "NO_SPACE": "There is no space left on the walls",
+      "TOO_LOW": "The ceiling is too low for this element",
+      "NO_SIZE": "Enter the room dimensions first",
+      "LIMIT": "A room can have up to {max} elements"
     }
   },
   "Specification": {

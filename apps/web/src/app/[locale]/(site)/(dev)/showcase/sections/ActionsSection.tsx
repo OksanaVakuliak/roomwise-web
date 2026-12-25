@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useId, useState } from 'react';
 import {
   Button,
+  CountStepper,
   IconButton,
   Link,
   SwitchRow,
@@ -57,6 +58,7 @@ export function ActionsSection() {
   const [on, setOn] = useState(true);
   const [off, setOff] = useState(false);
   const [row, setRow] = useState(true);
+  const [count, setCount] = useState(1);
 
   return (
     <>
@@ -102,6 +104,17 @@ export function ActionsSection() {
         description={t('rowDescription')}
         checked={row}
         onCheckedChange={setRow}
+      />
+
+      <h3 className={styles.title}>{t('countTitle')}</h3>
+      <CountStepper
+        label={t('countLabel')}
+        value={count}
+        onValueChange={setCount}
+        max={3}
+        decreaseLabel={t('countDecrease')}
+        increaseLabel={t('countIncrease')}
+        reason={count === 3 ? t('countReason') : undefined}
       />
 
       <h3 className={styles.title}>{t('tabsTitle')}</h3>

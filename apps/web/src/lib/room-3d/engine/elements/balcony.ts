@@ -1,10 +1,11 @@
 import type { PlacedOpening } from '@roomwise/calc-engine';
+import { BALCONY_PARAPET_MM } from '@/lib/elements/parapet';
 import { type OpeningFrame, type Part, pane, recessed, threshold } from './box';
 import { insideBars, outerDepth, perimeter, SASH_BAR_M } from './window';
 
 const DOOR_WIDTH_M = 0.7;
 const DOOR_PANEL_TOP_M = 0.8;
-const PARAPET_TOP_M = 0.85;
+const PARAPET_TOP_M = BALCONY_PARAPET_MM / 1000;
 const MAX_PANEL_RECESS_M = 0.03;
 const FANLIGHT_HEIGHT_M = 0.35;
 const HANDLE_HEIGHT_ABOVE_M = 1;

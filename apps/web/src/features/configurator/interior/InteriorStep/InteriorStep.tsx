@@ -20,6 +20,7 @@ import { useShowcaseSlot } from '../../shell/ShowcaseSlot/showcase-slot-context'
 import { useRoomPricing } from '../../shell/use-room-pricing';
 import { ChosenList } from '../ChosenList/ChosenList';
 import { ConstructionCut } from '../ConstructionCut/ConstructionCut';
+import { ELEMENTS_TAB } from '../elements-tab';
 import { HeatedFloorNote } from '../HeatedFloorNote/HeatedFloorNote';
 import { ProductDetail } from '../ProductDetail/ProductDetail';
 import { RoomPlans } from '../RoomPlans/RoomPlans';
@@ -174,6 +175,7 @@ function InteriorContent() {
     categories.find((category) => category.productCount > 0) ??
     categories[0] ??
     null;
+  const elementsOpen = categoryId === ELEMENTS_TAB;
   const groups = rooms.map((room) => ({
     room,
     name: nameOf(room),
@@ -252,6 +254,7 @@ function InteriorContent() {
               pricing={pricing}
               categories={categories}
               activeCategoryId={activeCategory?.id ?? null}
+              elementsOpen={elementsOpen}
               size={size}
               onCategoryChange={changeCategory}
               onOpenDetail={setDetailId}
@@ -272,6 +275,7 @@ function InteriorContent() {
             pricing={pricing}
             categories={categories}
             activeCategoryId={activeCategory?.id ?? null}
+            elementsOpen={elementsOpen}
             size={size}
             hideTitle
             onCategoryChange={changeCategory}
@@ -286,7 +290,9 @@ function InteriorContent() {
               groups={groups}
               pricing={pricing}
               currentRoomId={current.clientId}
-              activeCategoryId={activeCategory?.id ?? null}
+              activeCategoryId={
+                elementsOpen ? null : (activeCategory?.id ?? null)
+              }
               size={size}
               onSelect={chooseFromList}
               onOpenPicker={inlinePicker ? undefined : openPicker}
