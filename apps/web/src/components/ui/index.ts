@@ -9,6 +9,7 @@ export * from './ColorField/ColorField';
 export * from './ConfirmDialog/ConfirmDialog';
 export * from './CopyField/CopyField';
 export * from './CostBar/CostBar';
+export * from './CountStepper/CountStepper';
 export * from './CutLayer/CutLayer';
 export * from './CutLayers/CutLayers';
 export * from './CutSwitch/CutSwitch';

@@ -6,6 +6,7 @@ import type {
 } from '@roomwise/calc-engine';
 import type { Locale, useTranslations } from 'next-intl';
 import { finishKinds } from '@/lib/room-3d/finishes';
+import { BALCONY_PARAPET_MM } from './parapet';
 
 export type Translate = ReturnType<typeof useTranslations<'RoomPreview'>>;
 
@@ -16,6 +17,13 @@ export type ElementNames = readonly Pick<
 
 const MIDDLE_TOLERANCE_MM = 20;
 const CORNER_DISTANCE_MM = 150;
+
+const NEIGHBOURS = {
+  A: { start: 'D', end: 'B' },
+  B: { start: 'A', end: 'C' },
+  C: { start: 'B', end: 'D' },
+  D: { start: 'C', end: 'A' },
+} as const;
 
 export function elementLines(
   layout: RoomLayout,
@@ -32,10 +40,13 @@ export function elementLines(
 
   const place = ({ wall, offsetMm, widthMm }: PlacedOpening) => {
     const right = layout.walls[wall].lengthMm - offsetMm - widthMm;
-    const values = { wall: t(`walls.${wall}`) };
+    const wallName = t(`walls.${wall}`);
     if (Math.abs(offsetMm - right) <= MIDDLE_TOLERANCE_MM) {
-      return t('elements.middle', values);
+      return t('elements.middle', { wall: wallName });
     }
+    const { start, end } = NEIGHBOURS[wall];
+    const next = t(`walls.${offsetMm < right ? start : end}`);
+    const values = { wall: wallName, next };
     const nearest = Math.min(offsetMm, right);
     return nearest <= CORNER_DISTANCE_MM
       ? t('elements.corner', values)
@@ -49,6 +60,10 @@ export function elementLines(
       height: cm(opening.heightMm),
       place: place(opening),
     });
+    if (opening.kind === 'BALCONY_BLOCK') {
+      const parapet = t('elements.parapet', { height: cm(BALCONY_PARAPET_MM) });
+      return `${line}, ${parapet}`;
+    }
     if (opening.bottomMm === 0) return line;
     const height = t(opening.sill ? 'elements.sill' : 'elements.bottom', {
       height: cm(opening.bottomMm),
