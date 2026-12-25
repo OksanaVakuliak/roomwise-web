@@ -1,5 +1,17 @@
-import { Color, FrontSide, SRGBColorSpace, Texture, Vector3 } from 'three';
+import {
+  type BufferGeometry,
+  Color,
+  FrontSide,
+  type PlaneGeometry,
+  SRGBColorSpace,
+  Texture,
+  Vector3,
+} from 'three';
 import { describe, expect, it } from 'vitest';
+import {
+  makeBedroomLayout,
+  makeLivingRoomLayout,
+} from '@/test/fixtures/elements';
 import { planeIds, planeShading, roomPlanes } from '../geometry';
 import type { SceneColors } from '../types';
 import {
@@ -7,13 +19,17 @@ import {
   disposeRoomMesh,
   rebuildRoomMesh,
   setRoomMeshColors,
-  setRoomMeshEdges,
   setRoomMeshSurface,
   setRoomMeshTexture,
+  setRoomMeshVisible,
 } from './room-mesh';
 
 function linear(value: number): number {
   return new Color().setRGB(value, value, value, SRGBColorSpace).r;
+}
+
+function planeSize(geometry: BufferGeometry) {
+  return (geometry as PlaneGeometry).parameters;
 }
 
 const room = { lengthM: 5, widthM: 3, heightM: 2.7 };
@@ -21,6 +37,12 @@ const colors: SceneColors = {
   background: '#ffffff',
   neutral: '#cccccc',
   edge: '#222222',
+  elements: {
+    leaf: '#b08d67',
+    frame: '#f4f2ec',
+    glass: '#9fc4d4',
+    skirting: '#ece8de',
+  },
 };
 
 describe('room mesh shading', () => {
@@ -28,7 +50,7 @@ describe('room mesh shading', () => {
     const { planes } = createRoomMesh(room, colors);
     for (const spec of roomPlanes(room)) {
       const { mesh } = planes[spec.id];
-      const { width, height } = mesh.geometry.parameters;
+      const { width, height } = planeSize(mesh.geometry);
       const position = mesh.geometry.getAttribute('position');
       const uv = mesh.geometry.getAttribute('uv');
       const color = mesh.geometry.getAttribute('color');
@@ -105,8 +127,8 @@ describe('room mesh', () => {
       expect(normal.y).toBeCloseTo(spec.normal[1]);
       expect(normal.z).toBeCloseTo(spec.normal[2]);
       expect(mesh.position.toArray()).toEqual([...spec.position]);
-      expect(mesh.geometry.parameters.width).toBe(spec.widthM);
-      expect(mesh.geometry.parameters.height).toBe(spec.heightM);
+      expect(planeSize(mesh.geometry).width).toBe(spec.widthM);
+      expect(planeSize(mesh.geometry).height).toBe(spec.heightM);
       expect(mesh.material.type).toBe('MeshBasicMaterial');
       expect(mesh.material.side).toBe(FrontSide);
       expect(mesh.material.polygonOffset).toBe(true);
@@ -223,11 +245,13 @@ describe('room mesh', () => {
     expect(disposed).toBe(1);
   });
 
-  it('shows edges only for the listed planes', () => {
+  it('shows planes and their edges only for the listed ones', () => {
     const roomMesh = createRoomMesh(room, colors);
-    setRoomMeshEdges(roomMesh, ['floor', 'wallBack']);
-    const shown = planeIds.filter((id) => roomMesh.planes[id].edges.visible);
-    expect(shown).toEqual(['floor', 'wallBack']);
+    setRoomMeshVisible(roomMesh, ['floor', 'wallBack']);
+    for (const part of ['mesh', 'edges'] as const) {
+      const shown = planeIds.filter((id) => roomMesh.planes[id][part].visible);
+      expect(shown).toEqual(['floor', 'wallBack']);
+    }
   });
 
   it('rebuilds geometry for a new size and reuses the meshes', () => {
@@ -235,8 +259,8 @@ describe('room mesh', () => {
     const floor = roomMesh.planes.floor.mesh;
     rebuildRoomMesh(roomMesh, { lengthM: 8, widthM: 4, heightM: 3 });
     expect(roomMesh.planes.floor.mesh).toBe(floor);
-    expect(floor.geometry.parameters.width).toBe(8);
-    expect(floor.geometry.parameters.height).toBe(4);
+    expect(planeSize(floor.geometry).width).toBe(8);
+    expect(planeSize(floor.geometry).height).toBe(4);
     expect(roomMesh.planes.ceiling.mesh.position.y).toBe(3);
   });
 
@@ -259,5 +283,68 @@ describe('room mesh', () => {
     disposeRoomMesh(roomMesh);
     expect(disposed).toBe(planeIds.length * 4);
     expect(roomMesh.group.children).toHaveLength(0);
+  });
+});
+
+describe('room mesh openings', () => {
+  const size = { lengthM: 4, widthM: 3.5, heightM: 2.7 };
+  const layout = makeBedroomLayout();
+
+  function vertexCount(geometry: BufferGeometry) {
+    return geometry.getAttribute('position').count;
+  }
+
+  function depths(geometry: BufferGeometry) {
+    const position = geometry.getAttribute('position');
+    return Array.from({ length: position.count }, (_, index) =>
+      position.getZ(index),
+    );
+  }
+
+  it('cuts only the walls that have openings', () => {
+    const { planes } = createRoomMesh(size, colors, layout);
+    for (const id of ['wallLeft', 'wallBack'] as const) {
+      const { mesh, edges } = planes[id];
+      expect(Math.min(...depths(mesh.geometry))).toBeCloseTo(-0.12);
+      expect(vertexCount(edges.geometry)).toBeGreaterThan(8);
+      expect(mesh.material.side).toBe(FrontSide);
+      expect(mesh.material.vertexColors).toBe(true);
+    }
+    for (const id of ['floor', 'ceiling', 'wallRight', 'wallFront'] as const) {
+      const { mesh, edges } = planes[id];
+      expect(vertexCount(mesh.geometry)).toBe(16);
+      expect(vertexCount(edges.geometry)).toBe(8);
+    }
+  });
+
+  it('keeps the texture repeat of a full wall', () => {
+    const step = { widthMm: 530, lengthMm: 640 };
+    const full = createRoomMesh(size, colors);
+    const cut = createRoomMesh(size, colors, layout);
+    for (const roomMesh of [full, cut]) {
+      setRoomMeshTexture(roomMesh, 'walls', new Texture(), step, size);
+    }
+    for (const id of ['wallLeft', 'wallBack'] as const) {
+      expect(cut.planes[id].mesh.material.map?.repeat.toArray()).toEqual(
+        full.planes[id].mesh.material.map?.repeat.toArray(),
+      );
+    }
+  });
+
+  it('adds and removes openings on rebuild, reusing the meshes', () => {
+    const roomMesh = createRoomMesh(size, colors);
+    const { mesh, edges } = roomMesh.planes.wallBack;
+    let disposed = 0;
+    mesh.geometry.addEventListener('dispose', () => {
+      disposed += 1;
+    });
+    rebuildRoomMesh(roomMesh, { ...size, lengthM: 5 }, makeLivingRoomLayout());
+    expect(roomMesh.planes.wallBack.mesh).toBe(mesh);
+    expect(disposed).toBe(1);
+    expect(vertexCount(mesh.geometry)).toBeGreaterThan(16);
+    rebuildRoomMesh(roomMesh, size, null);
+    expect(vertexCount(mesh.geometry)).toBe(16);
+    expect(vertexCount(edges.geometry)).toBe(8);
+    expect(planeSize(mesh.geometry).width).toBe(4);
   });
 });

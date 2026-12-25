@@ -97,6 +97,7 @@ export function createRoom(
       draft.object.scope === 'PARTIAL' && roomTypes
         ? disabledSelections(roomTypeCode, roomTypes)
         : {},
+    elements: null,
   };
 }
 

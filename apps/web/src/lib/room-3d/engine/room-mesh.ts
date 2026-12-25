@@ -1,5 +1,7 @@
+import type { RoomLayout } from '@roomwise/calc-engine';
 import {
   BufferAttribute,
+  type BufferGeometry,
   Color,
   EdgesGeometry,
   FrontSide,
@@ -27,6 +29,9 @@ import type {
   SurfaceKey,
   TextureStep,
 } from '../types';
+import { WALL_PLANES, wallCells } from '../wall-cells';
+import { planeEuler } from './placement';
+import { createWallEdgesGeometry, createWallGeometry } from './wall-geometry';
 
 const TEXTURE_TINT = '#ffffff';
 const EDGE_OPACITY_OVER_MATERIAL = 0.35;
@@ -36,29 +41,21 @@ type PlaneEntry = {
   neutral: boolean;
   texture: Texture | null;
   step: TextureStep | null;
-  mesh: Mesh<PlaneGeometry, MeshBasicMaterial>;
-  edges: LineSegments<EdgesGeometry, LineBasicMaterial>;
+  mesh: Mesh<BufferGeometry, MeshBasicMaterial>;
+  edges: LineSegments<BufferGeometry, LineBasicMaterial>;
 };
+
+export type RoomOpenings = Pick<RoomLayout, 'openings' | 'wallThicknessMm'>;
 
 export type RoomMesh = {
   group: Group;
   planes: Record<PlaneId, PlaneEntry>;
 };
 
-const rotations: Record<PlaneId, readonly [number, number]> = {
-  floor: [-Math.PI / 2, 0],
-  ceiling: [Math.PI / 2, 0],
-  wallBack: [0, 0],
-  wallFront: [0, Math.PI],
-  wallLeft: [0, Math.PI / 2],
-  wallRight: [0, -Math.PI / 2],
-};
-
 function placePlane({ mesh, edges }: PlaneEntry, spec: PlaneSpec) {
-  const [rotationX, rotationY] = rotations[spec.id];
   for (const object of [mesh, edges]) {
     object.position.set(...spec.position);
-    object.rotation.set(rotationX, rotationY, 0);
+    object.rotation.copy(planeEuler(spec.id));
   }
 }
 
@@ -103,6 +100,27 @@ function createEdgesGeometry(spec: PlaneSpec): EdgesGeometry {
   return edges;
 }
 
+function createGeometries(spec: PlaneSpec, layout: RoomOpenings | null) {
+  const openings =
+    layout?.openings.filter(({ wall }) => WALL_PLANES[wall] === spec.id) ?? [];
+  if (!layout || openings.length === 0) {
+    return {
+      surface: createPlaneGeometry(spec),
+      outline: createEdgesGeometry(spec),
+    };
+  }
+  const cells = wallCells({
+    lengthMm: Math.round(spec.widthM * 1000),
+    heightMm: Math.round(spec.heightM * 1000),
+    openings,
+    wallThicknessMm: layout.wallThicknessMm,
+  });
+  return {
+    surface: createWallGeometry(spec, cells),
+    outline: createWallEdgesGeometry(cells),
+  };
+}
+
 function edgeOpacity(neutral: boolean): number {
   return neutral ? 1 : EDGE_OPACITY_OVER_MATERIAL;
 }
@@ -112,10 +130,14 @@ function setNeutral(entry: PlaneEntry, neutral: boolean) {
   entry.edges.material.opacity = edgeOpacity(neutral);
 }
 
-function createPlane(spec: PlaneSpec, colors: SceneColors): PlaneEntry {
-  const geometry = createPlaneGeometry(spec);
+function createPlane(
+  spec: PlaneSpec,
+  colors: SceneColors,
+  openings: RoomOpenings | null,
+): PlaneEntry {
+  const { surface, outline } = createGeometries(spec, openings);
   const mesh = new Mesh(
-    geometry,
+    surface,
     new MeshBasicMaterial({
       color: colors.neutral,
       vertexColors: true,
@@ -126,7 +148,7 @@ function createPlane(spec: PlaneSpec, colors: SceneColors): PlaneEntry {
     }),
   );
   const edges = new LineSegments(
-    createEdgesGeometry(spec),
+    outline,
     new LineBasicMaterial({
       color: colors.edge,
       transparent: true,
@@ -147,24 +169,33 @@ function createPlane(spec: PlaneSpec, colors: SceneColors): PlaneEntry {
   return entry;
 }
 
-export function createRoomMesh(room: RoomSize, colors: SceneColors): RoomMesh {
+export function createRoomMesh(
+  room: RoomSize,
+  colors: SceneColors,
+  openings: RoomOpenings | null = null,
+): RoomMesh {
   const group = new Group();
   const planes = {} as Record<PlaneId, PlaneEntry>;
   for (const spec of roomPlanes(room)) {
-    const entry = createPlane(spec, colors);
+    const entry = createPlane(spec, colors, openings);
     planes[spec.id] = entry;
     group.add(entry.mesh, entry.edges);
   }
   return { group, planes };
 }
 
-export function rebuildRoomMesh(roomMesh: RoomMesh, room: RoomSize) {
+export function rebuildRoomMesh(
+  roomMesh: RoomMesh,
+  room: RoomSize,
+  openings: RoomOpenings | null = null,
+) {
   for (const spec of roomPlanes(room)) {
     const entry = roomMesh.planes[spec.id];
     entry.mesh.geometry.dispose();
     entry.edges.geometry.dispose();
-    entry.mesh.geometry = createPlaneGeometry(spec);
-    entry.edges.geometry = createEdgesGeometry(spec);
+    const { surface, outline } = createGeometries(spec, openings);
+    entry.mesh.geometry = surface;
+    entry.edges.geometry = outline;
     placePlane(entry, spec);
     if (entry.texture && entry.step) {
       entry.texture.repeat.set(...textureRepeat(spec.id, room, entry.step));
@@ -235,9 +266,11 @@ export function setRoomMeshColors(roomMesh: RoomMesh, colors: SceneColors) {
   }
 }
 
-export function setRoomMeshEdges(roomMesh: RoomMesh, visible: PlaneId[]) {
+export function setRoomMeshVisible(roomMesh: RoomMesh, visible: PlaneId[]) {
   for (const id of planeIds) {
-    roomMesh.planes[id].edges.visible = visible.includes(id);
+    const { mesh, edges } = roomMesh.planes[id];
+    mesh.visible = visible.includes(id);
+    edges.visible = mesh.visible;
   }
 }
 

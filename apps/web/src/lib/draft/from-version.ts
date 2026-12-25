@@ -6,7 +6,9 @@ import type { DraftOption, DraftRoom, DraftV1 } from './schema';
 
 type VersionConfiguration = VersionView['configuration'];
 
-function toDraftRoom(room: VersionConfiguration['rooms'][number]): DraftRoom {
+export function toDraftRoom(
+  room: VersionConfiguration['rooms'][number],
+): DraftRoom {
   const name = normalizeRoomName(room.name ?? '');
   return {
     clientId: room.clientId,
@@ -27,6 +29,7 @@ function toDraftRoom(room: VersionConfiguration['rooms'][number]): DraftRoom {
         },
       ]),
     ),
+    elements: room.elements ?? null,
   };
 }
 
@@ -73,6 +76,7 @@ function toSavedConfiguration(source: VersionConfiguration): Configuration {
             ...(areaShare !== undefined && { areaShare }),
           }),
         ),
+        ...(Array.isArray(room.elements) && { elements: room.elements }),
       };
     }),
     options: source.options.map((option) => ({

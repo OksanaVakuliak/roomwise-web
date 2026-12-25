@@ -119,6 +119,7 @@ export {
   calculationIds,
   makeChangedPriceVersionView,
   makeCutsVersionView,
+  makeElementsVersionView,
   makeExpiredVersionView,
   makeLatestVersionView,
   makeOldVersionView,
@@ -175,6 +176,19 @@ export {
   makePartialDraft,
   type StepId,
 } from './draft';
+export {
+  bathroomLayoutInput,
+  bedroomLayoutInput,
+  type ElementLayoutInput,
+  elementTypeIds,
+  livingRoomLayoutInput,
+  makeBathroomLayout,
+  makeBedroomLayout,
+  makeElementCatalog,
+  makeLivingRoomLayout,
+  makeTightRoomLayout,
+  tightRoomLayoutInput,
+} from './elements';
 export {
   type Estimate,
   type EstimateLine,

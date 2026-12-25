@@ -38,10 +38,8 @@
   transform-origin: 0 0;
 }
 
-@media (max-width: 767.98px) {
-  .floating {
-    z-index: var(--z-modal);
-  }
+.overPage {
+  z-index: var(--z-modal);
 }
 
 .floating .stage {

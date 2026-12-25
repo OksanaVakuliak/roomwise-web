@@ -225,6 +225,7 @@ export function toConfiguration(
         complete.heatedFloor &&
         isHeatedFloorAllowed(heatedFloorOption, complete.roomTypeCode),
       selections: selectionsOf(complete, pricing, options),
+      ...(complete.elements !== null && { elements: complete.elements }),
     });
   }
 

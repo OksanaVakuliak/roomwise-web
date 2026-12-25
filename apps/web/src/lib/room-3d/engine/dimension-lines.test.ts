@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { makeSceneColors } from '@/test/fixtures/scene-colors';
 import {
   type DimensionSector,
   dimensionLines,
@@ -11,7 +12,7 @@ import {
   updateDimensionLines,
 } from './dimension-lines';
 
-const colors = { background: '#ffffff', neutral: '#cccccc', edge: '#112233' };
+const colors = makeSceneColors({ edge: '#112233' });
 const room: RoomSize = { lengthM: 5, widthM: 3, heightM: 2.7 };
 const sector: DimensionSector = { sx: 1, sz: 1, height: true };
 

@@ -18,6 +18,11 @@
   --pencil: #46525a;
   --on-heat: #fff;
   --backdrop: rgba(29, 42, 49, 0.55);
+  --element-leaf: #b08d67;
+  --element-frame: #f4f2ec;
+  --element-glass: #9fc4d4;
+  --element-skirting: #ece8de;
+  --element-ink: #1d2a31;
 }
 
 :root[data-theme="dark"] {
@@ -39,6 +44,11 @@
   --pencil: #cfe0e8;
   --on-heat: #10202c;
   --backdrop: rgba(5, 16, 26, 0.65);
+  --element-leaf: #b08d67;
+  --element-frame: #f4f2ec;
+  --element-glass: #9fc4d4;
+  --element-skirting: #ece8de;
+  --element-ink: #1d2a31;
 }
 
 :root {

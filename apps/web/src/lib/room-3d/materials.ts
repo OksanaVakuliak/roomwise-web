@@ -118,6 +118,7 @@ export function resolveSceneMaterials(
   categories: readonly SurfaceCategory[],
   products: ReadonlyMap<string, SurfaceProduct>,
   failed: ReadonlySet<string> = new Set(),
+  names?: ReadonlyMap<string, string>,
 ): SurfaceMaterials {
   const resolve = (key: SurfaceKey): SceneMaterial => {
     const picked = pickPrimary(selections, categoriesOf(categories, key));
@@ -125,8 +126,17 @@ export function resolveSceneMaterials(
       return { kind: 'neutral', reason: picked };
     }
     const product = products.get(picked.productId);
+    const name = names?.get(picked.productId);
     if (product) {
-      return toMaterial(product);
+      return toMaterial(name === undefined ? product : { ...product, name });
+    }
+    if (name !== undefined && failed.has(picked.productId)) {
+      return {
+        kind: 'color',
+        productId: picked.productId,
+        name,
+        color: null,
+      };
     }
     return {
       kind: 'neutral',

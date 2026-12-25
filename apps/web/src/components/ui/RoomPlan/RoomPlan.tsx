@@ -1,6 +1,8 @@
+import type { RoomLayout } from '@roomwise/calc-engine';
 import type { ButtonHTMLAttributes, CSSProperties } from 'react';
 import { cx } from '@/lib/cx';
 import styles from './RoomPlan.module.css';
+import { RoomPlanDrawing } from './RoomPlanDrawing';
 
 export type RoomPlanProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
@@ -10,15 +12,19 @@ export type RoomPlanProps = Omit<
   details: string;
   lengthCm: number;
   widthCm: number;
+  layout?: RoomLayout | null;
   state?: 'default' | 'current';
   size?: 'mobile' | 'desktop';
 };
+
+const NO_OPENINGS: RoomLayout['openings'] = [];
 
 export function RoomPlan({
   name,
   details,
   lengthCm,
   widthCm,
+  layout,
   state = 'default',
   size = 'mobile',
   className,
@@ -43,7 +49,13 @@ export function RoomPlan({
       className={classes}
       aria-current={current ? 'true' : undefined}
     >
-      <span className={styles.sketch} style={sketchStyle} aria-hidden="true" />
+      <span className={styles.sketch} style={sketchStyle} aria-hidden="true">
+        <RoomPlanDrawing
+          length={lengthCm / 100}
+          width={widthCm / 100}
+          openings={layout?.openings ?? NO_OPENINGS}
+        />
+      </span>
       <span className={styles.name}>{name}</span>
       <span>{details}</span>
     </button>

@@ -8,17 +8,16 @@ import {
 import { createRef, type MutableRefObject } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomSceneController } from '@/lib/room-3d/engine/controller';
-import type {
-  RoomSceneInput,
-  SceneColors,
-  SceneStatus,
-} from '@/lib/room-3d/types';
+import type { RoomSceneInput, SceneStatus } from '@/lib/room-3d/types';
+import { makeBedroomLayout } from '@/test/fixtures/elements';
+import { makeSceneColors } from '@/test/fixtures/scene-colors';
 import { loadRoomEngine } from './load-engine';
 import { RoomCanvas } from './RoomCanvas';
 
 const controller = vi.hoisted(() => ({
   mount: vi.fn(),
   setInput: vi.fn(),
+  setLayout: vi.fn(),
   setColors: vi.fn(),
   resize: vi.fn(),
   resetView: vi.fn(),
@@ -26,6 +25,7 @@ const controller = vi.hoisted(() => ({
   handleKey: vi.fn(() => true),
   setActive: vi.fn(),
   setReducedMotion: vi.fn(),
+  setPageScroll: vi.fn(),
   dispose: vi.fn(),
 }));
 const create = vi.hoisted(() => vi.fn());
@@ -46,11 +46,7 @@ const input: RoomSceneInput = {
     ceiling: { kind: 'neutral', reason: 'unselected' },
   },
 };
-const colors: SceneColors = {
-  background: '#fff',
-  neutral: '#ccc',
-  edge: '#000',
-};
+const colors = makeSceneColors();
 
 const resizeCallbacks: ResizeObserverCallback[] = [];
 const intersectionCallbacks: IntersectionObserverCallback[] = [];
@@ -171,6 +167,36 @@ describe('RoomCanvas', { timeout: importTimeout + 5_000 }, () => {
     expect(controller.setInput).toHaveBeenLastCalledWith(next);
     expect(controller.setColors).toHaveBeenLastCalledWith(nextColors);
     expect(controller.setReducedMotion).toHaveBeenLastCalledWith(true);
+  });
+
+  it('passes the layout before the input and describes what it holds', async () => {
+    const layout = makeBedroomLayout();
+    const { rerender } = renderCanvas({ layout });
+    await settle();
+    const group = screen.getByRole('group', { name: 'Living room' });
+    expect(controller.setLayout).toHaveBeenLastCalledWith(layout);
+    expect(controller.setLayout.mock.invocationCallOrder[0]).toBeLessThan(
+      controller.setInput.mock.invocationCallOrder[0],
+    );
+    expect(group).toHaveAttribute('data-openings', '2');
+    expect(group).toHaveAttribute(
+      'data-finishes',
+      'SKIRTING_FLOOR SKIRTING_CEILING CASING WINDOW_SILL',
+    );
+
+    rerender(
+      <RoomCanvas
+        input={input}
+        colors={colors}
+        reducedMotion={false}
+        onStatus={vi.fn()}
+        label="Living room"
+        roleDescription="3D view"
+      />,
+    );
+    expect(controller.setLayout).toHaveBeenLastCalledWith(null);
+    expect(group).toHaveAttribute('data-openings', '0');
+    expect(group).toHaveAttribute('data-finishes', '');
   });
 
   describe('dimension labels', () => {

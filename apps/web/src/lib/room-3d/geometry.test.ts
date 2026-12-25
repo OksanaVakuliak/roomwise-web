@@ -4,8 +4,10 @@ import {
   dimensionLines,
   dimensionSector,
   EDGE_SHADE,
+  normalShade,
   planeIds,
   planeShade,
+  planeShadeAt,
   planeShading,
   roomPlane,
   roomPlanes,
@@ -325,5 +327,41 @@ describe('dimensionLines', () => {
 
     expect(new Set(heights(top))).toEqual(new Set([room.heightM]));
     expect(new Set(heights(side))).toEqual(new Set([0]));
+  });
+});
+
+describe('planeShadeAt', () => {
+  const spec = roomPlane('wallBack', room);
+
+  it('matches the shading grid at its stops', () => {
+    const { xs, ys, factors } = planeShading(spec);
+
+    ys.forEach((y, row) => {
+      xs.forEach((x, column) => {
+        expect(planeShadeAt(spec, x, y)).toBeCloseTo(
+          factors[row * xs.length + column],
+        );
+      });
+    });
+  });
+
+  it('is full in the middle and ramps down towards the edges', () => {
+    const shade = planeShade('wallBack');
+
+    expect(planeShadeAt(spec, 0, 0)).toBeCloseTo(shade);
+    expect(planeShadeAt(spec, spec.widthM / 2 - 0.1, 0)).toBeCloseTo(
+      shade * ((1 + EDGE_SHADE) / 2),
+    );
+    expect(planeShadeAt(spec, spec.widthM / 2, 0)).toBeCloseTo(
+      shade * EDGE_SHADE,
+    );
+  });
+});
+
+describe('normalShade', () => {
+  it('shades a face like the plane that faces the same way', () => {
+    for (const { id, normal } of roomPlanes(room)) {
+      expect(normalShade(normal)).toBeCloseTo(planeShade(id));
+    }
   });
 });

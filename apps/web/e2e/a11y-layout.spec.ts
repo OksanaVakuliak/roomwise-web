@@ -7,10 +7,10 @@ import {
   calculationIds,
   type DraftV1,
   makeDraftRoom,
+  makeElementsVersionView,
   makeFullRoomsDraft,
   makeInteriorDraft,
   makePricingData,
-  makeVersionView,
 } from '@/test/fixtures';
 import { seedDraft } from './draft';
 import { catalogs, type Locale } from './keyboard';
@@ -171,7 +171,10 @@ for (const theme of themes) {
         test.skip(isLive(), 'relies on the mocked snapshot');
         const locale = test.info().project.name;
         const store = createMockStore();
-        store.calculations.set(calculationIds.publicId, makeVersionView());
+        store.calculations.set(
+          calculationIds.publicId,
+          makeElementsVersionView(),
+        );
         await installMockApi(page.context(), store);
         await seed(page, theme, extremeDraft());
         await page.setViewportSize(NARROW);
@@ -185,6 +188,17 @@ for (const theme of themes) {
           content: `html { font-size: ${mode.textScale}; }`,
         });
         await expect(page.locator('html')).toHaveCSS('font-size', mode.fontPx);
+        if (target.name === 'snapshot') {
+          await page
+            .getByRole('region', {
+              name: catalogs[locale as Locale].CalculationPage.roomsTitle,
+              exact: true,
+            })
+            .scrollIntoViewIfNeeded();
+          await expect
+            .poll(async () => (await overflowOf(page)).clipped)
+            .toEqual([]);
+        }
 
         const { scrollWidth, clientWidth, offenders, clipped } =
           await overflowOf(page);

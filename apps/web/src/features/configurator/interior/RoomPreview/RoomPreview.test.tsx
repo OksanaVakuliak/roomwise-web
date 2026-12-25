@@ -1,3 +1,4 @@
+import type { ElementCatalog } from '@roomwise/calc-engine';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { type MutableRefObject, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +10,10 @@ import { usePreferences } from '@/stores/preferences';
 import { blockingViolations } from '@/test/axe';
 import { categoryIds, productIds } from '@/test/fixtures/catalog';
 import { makeDraftRoom } from '@/test/fixtures/draft';
+import {
+  makeBedroomLayout,
+  makeElementCatalog,
+} from '@/test/fixtures/elements';
 import { renderWithProviders } from '@/test/render-with-providers';
 import { setViewport } from '@/test/viewports';
 import en from '../../../../../messages/en.json';
@@ -24,6 +29,12 @@ const canvas = vi.hoisted(() => ({
 }));
 const support = vi.hoisted(() => ({ webGl: true }));
 const lifecycle = vi.hoisted(() => ({ mounts: 0, unmounts: 0 }));
+
+const elements = vi.hoisted(() => ({
+  data: undefined as ElementCatalog | undefined,
+}));
+
+vi.mock('@/lib/api/elements', () => ({ useElementCatalog: () => elements }));
 
 vi.mock('@/lib/room-3d/support', () => ({
   isWebGlSupported: () => support.webGl,
@@ -88,6 +99,7 @@ beforeEach(() => {
   lifecycle.mounts = 0;
   lifecycle.unmounts = 0;
   support.webGl = true;
+  elements.data = undefined;
   usePreferences.setState({ scene3d: true });
 });
 
@@ -118,6 +130,26 @@ describe('RoomPreview', () => {
     expect(canvas.props?.roleDescription).toBe('3D view');
   });
 
+  it('passes the layout of the room once the element catalog is there', async () => {
+    const bedroom = makeDraftRoom({
+      clientId: 'bedroom',
+      roomTypeCode: 'BEDROOM',
+      lengthM: 4,
+      widthM: 3.5,
+      heightM: 2.7,
+    });
+    const { rerender } = renderPreview(bedroom);
+    await act(async () => {});
+    expect(canvas.props?.layout).toBeNull();
+
+    elements.data = makeElementCatalog();
+    await act(async () => {
+      rerender(<RoomPreview room={{ ...bedroom }} name="Bedroom" />);
+    });
+
+    expect(canvas.props?.layout).toEqual(makeBedroomLayout());
+  });
+
   it('describes the room dimensions to screen readers', async () => {
     await act(async () => {
       renderPreview();
@@ -132,6 +164,60 @@ describe('RoomPreview', () => {
       normalized(
         `Living room, ${dimension(lengthM, 'en')} × ${dimension(widthM, 'en')}, height ${dimension(heightM, 'en')}, area ${area(lengthM * widthM, 'en')}`,
       ),
+    );
+  });
+
+  const elementTexts = {
+    en: [
+      'Interior door 80 × 200 cm, near the corner of wall A',
+      'Window 140 × 150 cm, in the middle of wall B, window sill 85 cm above the floor',
+      'Finishes: Floor skirting, Ceiling skirting, Casing, Window sill',
+    ],
+    uk: [
+      'Міжкімнатні двері 80 × 200 см, біля кута стіни А',
+      'Вікно 140 × 150 см, посередині стіни Б, підвіконня на висоті 85 см',
+      'Опорядження: Плінтус підлоговий, Плінтус стельовий, Наличник, Підвіконня',
+    ],
+  };
+  const furnished = makeDraftRoom({
+    roomTypeCode: 'BEDROOM',
+    lengthM: 4,
+    widthM: 3.5,
+    heightM: 2.7,
+  });
+
+  describe.each(['en', 'uk'] as const)('element texts in %s', (locale) => {
+    it.each([true, false])(
+      'are in the scene description only with a catalog: %s',
+      async (loaded) => {
+        elements.data = loaded ? makeElementCatalog() : undefined;
+        await act(async () => {
+          renderPreview(furnished, locale);
+        });
+
+        const description = document.getElementById(
+          canvas.props?.describedBy as string,
+        );
+        for (const line of elementTexts[locale]) {
+          expect(description?.textContent?.includes(line)).toBe(loaded);
+        }
+      },
+    );
+
+    it.each([true, false])(
+      'are in the fallback list only with a catalog: %s',
+      async (loaded) => {
+        support.webGl = false;
+        elements.data = loaded ? makeElementCatalog() : undefined;
+        await act(async () => {
+          renderPreview(furnished, locale);
+        });
+
+        const items = screen
+          .getAllByRole('listitem')
+          .map((item) => item.textContent);
+        expect(items.slice(3)).toEqual(loaded ? elementTexts[locale] : []);
+      },
     );
   });
 
@@ -221,6 +307,7 @@ describe('RoomPreview', () => {
       background: expect.any(String),
       neutral: expect.any(String),
       edge: expect.any(String),
+      elements: expect.any(Object),
     });
   });
 
@@ -233,6 +320,10 @@ describe('RoomPreview', () => {
       '--paper': '#101010',
       '--paint': '#202020',
       '--line': '#303030',
+      '--element-leaf': '#404040',
+      '--element-frame': '#505050',
+      '--element-glass': '#606060',
+      '--element-skirting': '#707070',
     };
     const style = vi.spyOn(window, 'getComputedStyle').mockReturnValue({
       getPropertyValue: (name: string) => tokens[name] ?? '',
@@ -246,6 +337,12 @@ describe('RoomPreview', () => {
           background: '#101010',
           neutral: '#202020',
           edge: '#303030',
+          elements: {
+            leaf: '#404040',
+            frame: '#505050',
+            glass: '#606060',
+            skirting: '#707070',
+          },
         }),
       );
       expect(canvas.props?.colors).not.toEqual(before);
@@ -279,6 +376,25 @@ describe('RoomPreview', () => {
     expect(screen.getByRole('img')).toHaveAccessibleName(
       expect.stringContaining('Living room'),
     );
+  });
+
+  it('draws the openings of the visible walls on the fallback diagram', async () => {
+    support.webGl = false;
+    elements.data = makeElementCatalog();
+    await act(async () => {
+      renderPreview(makeDraftRoom({ lengthM: 4, widthM: 3.5, heightM: 2.7 }));
+    });
+
+    const marks = [...document.querySelectorAll('svg [data-opening]')];
+    expect(
+      marks.map((mark) => [
+        mark.getAttribute('data-opening'),
+        mark.getAttribute('data-wall'),
+      ]),
+    ).toEqual(
+      makeBedroomLayout().openings.map(({ kind, wall }) => [kind, wall]),
+    );
+    expect(document.querySelector('svg [data-skirting]')).toBeInTheDocument();
   });
 
   it('explains the fallback and lists the surfaces for screen readers when WebGL is unsupported', async () => {
@@ -734,6 +850,27 @@ describe('RoomPreview', () => {
       fireEvent.transitionEnd(previewRoot());
 
       expect(header).not.toHaveAttribute('inert');
+      header.remove();
+    });
+
+    it('covers the page on a desktop without a step layout', async () => {
+      setViewport(1280);
+      await renderReady();
+      const header = document.createElement('header');
+      document.body.prepend(header);
+
+      fireEvent.click(
+        screen.getByRole('button', { name: en.RoomPreview.expand }),
+      );
+
+      expect(header).toHaveAttribute('inert');
+      expect(document.body.style.overflow).toBe('hidden');
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.transitionEnd(previewRoot());
+
+      expect(header).not.toHaveAttribute('inert');
+      expect(document.body.style.overflow).toBe('');
       header.remove();
     });
 

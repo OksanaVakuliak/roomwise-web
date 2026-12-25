@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ErrorState, ZoneSkeleton } from '@/components/system';
@@ -23,6 +23,7 @@ import { ConstructionCut } from '../ConstructionCut/ConstructionCut';
 import { HeatedFloorNote } from '../HeatedFloorNote/HeatedFloorNote';
 import { ProductDetail } from '../ProductDetail/ProductDetail';
 import { RoomPlans } from '../RoomPlans/RoomPlans';
+import { usePlanItem } from '../RoomPlans/use-plan-item';
 import { RoomPreview } from '../RoomPreview/RoomPreview';
 import { Specification } from '../Specification/Specification';
 import styles from './InteriorStep.module.css';
@@ -55,7 +56,6 @@ function InteriorContent() {
   const t = useTranslations('InteriorStep');
   const tSpec = useTranslations('Specification');
   const locale = useLocale();
-  const format = useFormatter();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -65,6 +65,7 @@ function InteriorContent() {
   const pickerSlot = usePickerSlot();
   const showcaseSlot = useShowcaseSlot();
   const desktop = useIsDesktop();
+  const planItem = usePlanItem(desktop);
   const inlinePicker = useIsWide();
   const selectProduct = useDraft((state) => state.selectProduct);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -180,24 +181,10 @@ function InteriorContent() {
       roomTypes.find((type) => type.code === room.roomTypeCode)?.categories ??
       [],
   }));
-  const items = rooms.map((room) => {
-    const name = nameOf(room);
-    const floorArea = roomMetrics(room)?.floorArea ?? null;
-    const sizes = [room.lengthM, room.widthM]
-      .filter((value) => value !== null)
-      .map((value) => format.number(value))
-      .join(' × ');
-    return {
-      clientId: room.clientId,
-      name:
-        desktop && floorArea !== null
-          ? `${name}, ${area(floorArea, locale)}`
-          : name,
-      details: desktop ? `${sizes} ${t('unitM')}` : sizes,
-      lengthCm: Math.round((room.lengthM ?? 0) * 100),
-      widthCm: Math.round((room.widthM ?? 0) * 100),
-    };
-  });
+  const items = rooms.map((room) => ({
+    ...planItem(room, nameOf(room)),
+    room,
+  }));
   const metrics = roomMetrics(current);
   return (
     <div className={styles.root}>

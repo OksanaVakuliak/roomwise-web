@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { sameSceneColors } from './scene-colors';
 import type { SceneColors } from './types';
 
 export function readSceneColors(element: HTMLElement): SceneColors {
@@ -10,16 +11,13 @@ export function readSceneColors(element: HTMLElement): SceneColors {
     background: token('--paper'),
     neutral: token('--paint'),
     edge: token('--line'),
+    elements: {
+      leaf: token('--element-leaf'),
+      frame: token('--element-frame'),
+      glass: token('--element-glass'),
+      skirting: token('--element-skirting'),
+    },
   };
-}
-
-function sameColors(a: SceneColors | null, b: SceneColors): boolean {
-  return (
-    a !== null &&
-    a.background === b.background &&
-    a.neutral === b.neutral &&
-    a.edge === b.edge
-  );
 }
 
 export function useSceneColors(
@@ -32,7 +30,9 @@ export function useSceneColors(
     if (!enabled || !element) return;
     const update = () => {
       const next = readSceneColors(element);
-      setColors((previous) => (sameColors(previous, next) ? previous : next));
+      setColors((previous) =>
+        previous && sameSceneColors(previous, next) ? previous : next,
+      );
     };
     update();
     const observer = new MutationObserver(update);

@@ -2,7 +2,13 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { RoomCanvas, RoomScene, VisuallyHidden } from '@/components/ui';
+import {
+  RoomCanvas,
+  RoomScene,
+  type SceneOpening,
+  type SceneSkirting,
+  VisuallyHidden,
+} from '@/components/ui';
 import { area, dimension } from '@/lib/format';
 import { usePrefersReducedMotion } from '@/lib/media';
 import type { RoomSceneInput, SceneStatus } from '@/lib/room-3d/types';
@@ -10,6 +16,39 @@ import { useSceneColors } from '@/lib/room-3d/use-scene-colors';
 import styles from './RoomCanvasSection.module.css';
 
 const ROOM = { lengthM: 4.2, widthM: 3.6, heightM: 2.7 };
+
+const FALLBACK_OPENINGS: SceneOpening[] = [
+  {
+    id: 'door',
+    wall: 'A',
+    kind: 'DOOR_INTERIOR',
+    offsetCm: 40,
+    bottomCm: 0,
+    widthCm: 80,
+    heightCm: 200,
+  },
+  {
+    id: 'window',
+    wall: 'B',
+    kind: 'WINDOW',
+    offsetCm: 140,
+    bottomCm: 85,
+    widthCm: 140,
+    heightCm: 150,
+    sill: { depthCm: 25, thicknessCm: 3 },
+  },
+];
+
+const FALLBACK_SKIRTING: SceneSkirting = {
+  heightCm: 6,
+  runs: [
+    { wall: 'A', fromCm: 0, toCm: 40 },
+    { wall: 'A', fromCm: 120, toCm: 360 },
+    { wall: 'B', fromCm: 0, toCm: 420 },
+  ],
+};
+
+const WALL_THICKNESS_CM = 12;
 
 const SECTIONS = ['floor', 'wall', 'ceiling'] as const;
 
@@ -129,6 +168,9 @@ export function RoomCanvasSection() {
           lengthLabel={lengthLabel}
           widthLabel={widthLabel}
           heightLabel={heightLabel}
+          openings={FALLBACK_OPENINGS}
+          skirting={FALLBACK_SKIRTING}
+          wallThicknessCm={WALL_THICKNESS_CM}
           description={room('fallbackDescription', {
             name: bedroom,
             length: lengthLabel,

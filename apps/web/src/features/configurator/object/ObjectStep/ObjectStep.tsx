@@ -120,6 +120,9 @@ export function ObjectStep() {
         name: roomDisplayName(rooms, room, typeLabel),
         lengthM,
         widthM,
+        roomTypeCode: room.roomTypeCode,
+        heightM: room.heightM,
+        elements: room.elements,
       },
     ];
   });

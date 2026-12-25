@@ -1112,6 +1112,27 @@
       "none": "not chosen",
       "loading": "loading",
       "excluded": "not included in the estimate"
+    },
+    "elements": {
+      "opening": "{name} {width} × {height} cm, {place}",
+      "middle": "in the middle of wall {wall}",
+      "corner": "near the corner of wall {wall}",
+      "offset": "{distance} cm from the corner of wall {wall}",
+      "sill": "window sill {height} cm above the floor",
+      "bottom": "bottom edge {height} cm above the floor",
+      "finishes": "Finishes: {names}",
+      "skipped": "Didn't fit: {items}",
+      "skippedItem": "{name} — {reason}",
+      "reason": {
+        "NO_SPACE": "not enough wall space",
+        "TOO_LOW": "the ceiling is too low"
+      }
+    },
+    "walls": {
+      "A": "A",
+      "B": "B",
+      "C": "C",
+      "D": "D"
     }
   },
   "ObjectStep": {
@@ -1409,6 +1430,7 @@
     "saved": "Saved",
     "validUntil": "Valid until",
     "cutTitle": "{room}: floor section",
+    "roomsTitle": "Rooms",
     "rate": "Exchange rate",
     "noRate": "This estimate was saved without a hryvnia rate, so amounts are shown in US dollars.",
     "notFound": {

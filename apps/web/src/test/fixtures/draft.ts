@@ -17,6 +17,7 @@ export function makeDraftRoom(overrides: Partial<DraftRoom> = {}): DraftRoom {
     heightM: 2.7,
     heatedFloor: false,
     selections: {},
+    elements: null,
     ...overrides,
   };
 }

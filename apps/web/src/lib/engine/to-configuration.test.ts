@@ -1,4 +1,6 @@
+import type { Configuration } from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
+import { configurationHash } from '@/lib/draft/hash';
 import {
   categoryIds,
   makeDraftRoom,
@@ -290,6 +292,57 @@ describe('toConfiguration rooms', () => {
     expect(rooms[0]?.name).toBe('Hall');
     expect(rooms[1]).not.toHaveProperty('name');
     expect(rooms[2]).not.toHaveProperty('name');
+  });
+});
+
+describe('toConfiguration elements', () => {
+  const element = {
+    clientId: 'element-1',
+    typeId: '00000000-0000-4000-8000-000000000901',
+    origin: 'ADDED' as const,
+    placement: { wall: 'A' as const, offsetMm: 200, bottomMm: 0 },
+  };
+
+  function configurationWith(
+    elements: DraftV1['rooms'][number]['elements'],
+  ): Configuration {
+    const draft = makeInteriorDraft({
+      rooms: [makeDraftRoom({ elements })],
+    });
+    return toConfiguration(draft, pricing, strict) as Configuration;
+  }
+
+  const hashOf = (elements: DraftV1['rooms'][number]['elements']) =>
+    configurationHash(configurationWith(elements), null);
+
+  it('omits null elements', () => {
+    expect(configurationWith(null).rooms[0]).not.toHaveProperty('elements');
+  });
+
+  it('keeps an empty list and a filled one', () => {
+    expect(configurationWith([]).rooms[0]?.elements).toEqual([]);
+    expect(configurationWith([element]).rooms[0]?.elements).toEqual([element]);
+  });
+
+  it('keeps the hash of a configuration saved before elements existed', () => {
+    const configuration = configurationWith(null);
+    const saved = {
+      ...configuration,
+      rooms: configuration.rooms.map(({ elements: _, ...room }) => room),
+    };
+
+    expect(hashOf(null)).toBe(configurationHash(saved, null));
+  });
+
+  it('changes the hash when elements change', () => {
+    const hashes = [
+      hashOf(null),
+      hashOf([]),
+      hashOf([element]),
+      hashOf([{ ...element, origin: 'DEFAULT' }]),
+    ];
+
+    expect(new Set(hashes).size).toBe(hashes.length);
   });
 });
 
