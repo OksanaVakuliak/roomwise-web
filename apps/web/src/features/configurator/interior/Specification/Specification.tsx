@@ -22,11 +22,13 @@ import {
   surfaceSiblings,
 } from '@/lib/draft/surfaces';
 import type { RoomPricing } from '../../shell/use-room-pricing';
+import { ELEMENTS_TAB } from '../elements-tab';
 import { FillFromStyle } from '../FillFromStyle/FillFromStyle';
 import {
   ProductShowcase,
   type SortOrder,
 } from '../ProductShowcase/ProductShowcase';
+import { RoomElements } from '../RoomElements/RoomElements';
 import styles from './Specification.module.css';
 
 const SORT_ORDERS: readonly SortOrder[] = ['server', 'asc', 'desc'];
@@ -43,6 +45,7 @@ export type SpecificationProps = {
   pricing: RoomPricing | null;
   categories: readonly SpecificationCategory[];
   activeCategoryId: string | null;
+  elementsOpen: boolean;
   size: 'mobile' | 'desktop';
   hideTitle?: boolean;
   onCategoryChange: (categoryId: string | null) => void;
@@ -55,6 +58,7 @@ export function Specification({
   pricing,
   categories,
   activeCategoryId,
+  elementsOpen,
   size,
   hideTitle = false,
   onCategoryChange,
@@ -65,6 +69,7 @@ export function Specification({
   const format = useFormatter();
   const tSurface = useTranslations('Surface');
   const tShowcase = useTranslations('ProductShowcase');
+  const tElements = useTranslations('RoomElements');
   const headingId = useId();
   const tabsId = useId();
   const queryClient = useQueryClient();
@@ -117,6 +122,10 @@ export function Specification({
   );
   const changeGroup = useCallback(
     (key: string) => {
+      if (key === ELEMENTS_TAB) {
+        onCategoryChange(ELEMENTS_TAB);
+        return;
+      }
       const group = groups.find((item) => item.key === key);
       if (group) {
         const target =
@@ -152,7 +161,8 @@ export function Specification({
         }
       : undefined;
 
-  const sortable = active !== undefined && active.productCount > 0;
+  const sortable =
+    !elementsOpen && active !== undefined && active.productCount > 0;
 
   return (
     <section
@@ -179,63 +189,71 @@ export function Specification({
           {t('categoryGone')}
         </Banner>
       ) : null}
-      {active && activeGroup ? (
-        <>
-          <Tabs
-            id={tabsId}
-            label={t('tabsLabel')}
-            size={size}
-            value={activeGroup.key}
-            onValueChange={changeGroup}
-          >
-            {groups.map((group) => (
-              <Tab key={group.key} value={group.key}>
-                {groupLabel(group)}
-              </Tab>
-            ))}
-          </Tabs>
-          <TabPanel
-            key={activeGroup.key}
-            tabsId={tabsId}
-            value={activeGroup.key}
-            selected
-            className={styles.panel}
-          >
-            {activeGroup.categories.length > 1 ? (
-              <SegmentedControl
-                label={t('finishLabel')}
-                value={active.id}
-                options={activeGroup.categories.map((category) => ({
-                  value: category.id,
-                  label: category.name,
-                }))}
-                onValueChange={onCategoryChange}
+      <Tabs
+        id={tabsId}
+        label={t('tabsLabel')}
+        size={size}
+        value={elementsOpen ? ELEMENTS_TAB : (activeGroup?.key ?? '')}
+        onValueChange={changeGroup}
+      >
+        {groups.map((group) => (
+          <Tab key={group.key} value={group.key}>
+            {groupLabel(group)}
+          </Tab>
+        ))}
+        <Tab value={ELEMENTS_TAB}>{tElements('tab')}</Tab>
+      </Tabs>
+      {elementsOpen ? (
+        <TabPanel
+          tabsId={tabsId}
+          value={ELEMENTS_TAB}
+          selected
+          className={styles.panel}
+        >
+          <RoomElements key={room.clientId} room={room} />
+        </TabPanel>
+      ) : active && activeGroup ? (
+        <TabPanel
+          key={activeGroup.key}
+          tabsId={tabsId}
+          value={activeGroup.key}
+          selected
+          className={styles.panel}
+        >
+          {activeGroup.categories.length > 1 ? (
+            <SegmentedControl
+              label={t('finishLabel')}
+              value={active.id}
+              options={activeGroup.categories.map((category) => ({
+                value: category.id,
+                label: category.name,
+              }))}
+              onValueChange={onCategoryChange}
+            />
+          ) : null}
+          {active.productCount === 0 ? (
+            <EmptyState
+              headingLevel={3}
+              title={t('emptyTitle')}
+              text={t('emptyText')}
+            />
+          ) : (
+            <>
+              <ProductShowcase
+                room={room}
+                pricing={pricing}
+                category={{ id: active.id, name: active.name }}
+                siblingIds={surfaceSiblings(categories, active.id)}
+                replaces={replaces}
+                size={size}
+                order={order}
+                onUnavailable={handleUnavailable}
+                onChosen={onChosen}
+                onOpenDetail={onOpenDetail}
               />
-            ) : null}
-            {active.productCount === 0 ? (
-              <EmptyState
-                headingLevel={3}
-                title={t('emptyTitle')}
-                text={t('emptyText')}
-              />
-            ) : (
-              <>
-                <ProductShowcase
-                  room={room}
-                  pricing={pricing}
-                  category={{ id: active.id, name: active.name }}
-                  siblingIds={surfaceSiblings(categories, active.id)}
-                  replaces={replaces}
-                  size={size}
-                  order={order}
-                  onUnavailable={handleUnavailable}
-                  onChosen={onChosen}
-                  onOpenDetail={onOpenDetail}
-                />
-              </>
-            )}
-          </TabPanel>
-        </>
+            </>
+          )}
+        </TabPanel>
       ) : null}
     </section>
   );
