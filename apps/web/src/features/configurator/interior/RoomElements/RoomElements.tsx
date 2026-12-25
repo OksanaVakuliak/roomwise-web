@@ -123,7 +123,7 @@ export function RoomElements({ room }: { room: DraftRoom }) {
   const message = refusal
     ? t(`refusal.${refusal.reason}`, { max: MAX_ROOM_ELEMENTS })
     : null;
-  const addRefused = offered.some(({ kind }) => kind === refusal?.kind);
+  const addRefused = picked !== null && refusal?.kind === picked;
   const finishRefused = finishes.some(({ kind }) => kind === refusal?.kind);
 
   return (

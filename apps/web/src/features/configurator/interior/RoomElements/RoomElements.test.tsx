@@ -253,6 +253,17 @@ describe('RoomElements', () => {
     expect(screen.queryByText(text)).not.toBeInTheDocument();
   });
 
+  it('drops the refusal when another element is picked', async () => {
+    await renderElements({ room: living({ heightM: 1.8 }) });
+    const text = translator()('refusal.TOO_LOW');
+    await choose('ARCH');
+    expect(screen.getByText(text)).toBeInTheDocument();
+
+    await pick('BALCONY_BLOCK');
+
+    expect(screen.queryByText(text)).not.toBeInTheDocument();
+  });
+
   it('shows the element limit next to the finishes', async () => {
     const elements = Array.from({ length: MAX_ROOM_ELEMENTS }, (_, index) => ({
       clientId: `added:DOOR_INTERIOR:${index + 1}`,
