@@ -2,7 +2,14 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { ErrorState, ZoneSkeleton } from '@/components/system';
 import { BottomSheet, SheetTitle } from '@/components/ui';
@@ -78,10 +85,15 @@ function InteriorContent() {
     rooms.find((room) => room.clientId === requestedRoom) ?? rooms[0] ?? null;
   const needsRedirect = current !== null && current.clientId !== requestedRoom;
   const pricing = useRoomPricing();
+  const latestQuery = useRef(searchParams.toString());
+
+  useEffect(() => {
+    latestQuery.current = searchParams.toString();
+  }, [searchParams]);
 
   const navigate = useCallback(
     (changes: Record<string, string | null>, mode: 'push' | 'replace') => {
-      const next = new URLSearchParams(searchParams.toString());
+      const next = new URLSearchParams(latestQuery.current);
       for (const [key, value] of Object.entries(changes)) {
         if (value === null) {
           next.delete(key);
@@ -89,9 +101,10 @@ function InteriorContent() {
           next.set(key, value);
         }
       }
-      router[mode](`${pathname}?${next.toString()}`);
+      latestQuery.current = next.toString();
+      router[mode](`${pathname}?${latestQuery.current}`);
     },
-    [pathname, router, searchParams],
+    [pathname, router],
   );
 
   useEffect(() => {
