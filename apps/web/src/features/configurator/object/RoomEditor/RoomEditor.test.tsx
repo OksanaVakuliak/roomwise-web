@@ -7,7 +7,9 @@ import { useDraft } from '@/stores/draft';
 import { axe } from '@/test/axe';
 import { makeRoomTypes } from '@/test/fixtures/catalog';
 import { makeDraftRoom } from '@/test/fixtures/draft';
+import { makeElementCatalog } from '@/test/fixtures/elements';
 import {
+  createTestQueryClient,
   forEachLocale,
   renderWithProviders,
 } from '@/test/render-with-providers';
@@ -213,6 +215,121 @@ describe('RoomEditor', () => {
         locale,
       );
 
+      expect(await axe(container)).toHaveNoViolations();
+    },
+  );
+});
+
+const elementCatalog = makeElementCatalog();
+
+function StoreEditor() {
+  const room = useDraft((state) => state.rooms[0]);
+  return (
+    <RoomEditor
+      room={room}
+      rooms={[room]}
+      roomTypes={roomTypes}
+      onDelete={noop}
+    />
+  );
+}
+
+async function renderCounters(
+  overrides: Parameters<typeof makeDraftRoom>[0] = {},
+  locale: Locale = 'en',
+  seed = true,
+) {
+  useDraft.setState({
+    rooms: [
+      makeDraftRoom({
+        roomTypeCode: 'BEDROOM',
+        lengthM: 4,
+        widthM: 3.5,
+        heightM: 2.7,
+        ...overrides,
+      }),
+    ],
+  });
+  const queryClient = createTestQueryClient();
+  if (seed) {
+    queryClient.setQueryData(['elements'], {
+      catalog: elementCatalog,
+      etag: null,
+    });
+  }
+  let result!: ReturnType<typeof renderWithProviders>;
+  await act(async () => {
+    result = renderWithProviders(<StoreEditor />, { locale, queryClient });
+  });
+  return result;
+}
+
+const elementName = (kind: 'DOOR_INTERIOR' | 'WINDOW', locale: Locale = 'en') =>
+  elementCatalog.types.find((type) => type.kind === kind)?.name[locale] ?? '';
+
+const increaseButton = (kind: 'DOOR_INTERIOR' | 'WINDOW') =>
+  screen.getByRole('button', {
+    name: en.RoomElements.increase.replace('{name}', elementName(kind)),
+  });
+
+describe('RoomEditor element counters', () => {
+  beforeEach(() => {
+    installMemoryStorage();
+    useDraft.setState({ ...createDefaultDraft(), revision: 0 });
+  });
+
+  it('raises a counter from 1 to 2 and materialises the set', async () => {
+    await renderCounters();
+    const windows = screen.getByRole('group', { name: elementName('WINDOW') });
+    expect(windows).toHaveTextContent('1');
+
+    fireEvent.click(increaseButton('WINDOW'));
+
+    expect(windows).toHaveTextContent('2');
+    const elements = useDraft.getState().rooms[0].elements ?? [];
+    expect(elements.length).toBeGreaterThan(2);
+    expect(
+      elements.filter(({ clientId }) => clientId.includes(':WINDOW:')),
+    ).toHaveLength(2);
+  });
+
+  it('keeps the set and explains why when there is no space', async () => {
+    await renderCounters({ lengthM: 0.7, widthM: 0.7 });
+
+    fireEvent.click(increaseButton('DOOR_INTERIOR'));
+
+    expect(useDraft.getState().rooms[0].elements).toBeNull();
+    expect(
+      screen.getByRole('group', { name: elementName('DOOR_INTERIOR') }),
+    ).toHaveTextContent(en.RoomElements.refusal.NO_SPACE);
+  });
+
+  it('shows no counters without the element catalog', async () => {
+    await renderCounters({}, 'en', false);
+
+    expect(
+      screen.queryByRole('group', { name: en.RoomElements.counters }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows no counters until the room has a type', async () => {
+    await renderCounters({ roomTypeCode: null });
+
+    expect(
+      screen.queryByRole('group', { name: en.RoomElements.counters }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(forEachLocale)(
+    'has no accessibility violations with counters in %s',
+    async (locale) => {
+      const { container } = await renderCounters({}, locale);
+
+      expect(
+        screen.getByRole('group', {
+          name: catalogs[locale].RoomElements.counters,
+        }),
+      ).toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
     },
   );

@@ -1,9 +1,16 @@
 'use client';
 
-import type { RoomTypeCode } from '@roomwise/calc-engine';
+import type { OpeningKind, RoomTypeCode } from '@roomwise/calc-engine';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type ChangeEvent, useCallback, useState } from 'react';
-import { IconButton, NumberField, Select, TextField } from '@/components/ui';
+import {
+  IconButton,
+  NumberField,
+  Select,
+  TextField,
+  VisuallyHidden,
+} from '@/components/ui';
+import { useLang } from '@/lib/api/catalog';
 import {
   normalizeRoomName,
   roomDisplayName,
@@ -14,6 +21,8 @@ import type { RoomCatalog } from '@/lib/draft/style';
 import { parseDecimal, useDecimalText } from '@/lib/form';
 import { useDraft } from '@/stores/draft';
 import { usePricingData } from '@/stores/pricing-data';
+import { OpeningCounter } from '../../shell/OpeningCounter/OpeningCounter';
+import { useRoomElements } from '../../shell/use-room-elements';
 import styles from './RoomEditor.module.css';
 import {
   type RoomFieldErrors,
@@ -72,6 +81,41 @@ function DimensionField({
       value={text}
       onChange={handleChange}
     />
+  );
+}
+
+const CARD_KINDS: readonly OpeningKind[] = ['DOOR_INTERIOR', 'WINDOW'];
+
+function ElementCounters({ room }: { room: DraftRoom }) {
+  const t = useTranslations('RoomElements');
+  const locale = useLang();
+  const { catalog, openings, setCount, refusal } = useRoomElements(room);
+  const shown = openings.filter(({ kind }) => CARD_KINDS.includes(kind));
+  if (!catalog || room.roomTypeCode === null || shown.length === 0) {
+    return null;
+  }
+
+  return (
+    <fieldset className={styles.counters}>
+      <legend>
+        <VisuallyHidden>{t('counters')}</VisuallyHidden>
+      </legend>
+      <div className={styles.counterGrid}>
+        {shown.map(({ kind, count }) => (
+          <OpeningCounter
+            key={kind}
+            kind={kind}
+            name={
+              catalog.types.find((type) => type.kind === kind)?.name[locale] ??
+              ''
+            }
+            count={count}
+            refusal={refusal?.kind === kind ? refusal.reason : undefined}
+            onCountChange={setCount}
+          />
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -187,6 +231,7 @@ export function RoomEditor({
           error={errors.heightM}
         />
       </div>
+      <ElementCounters key={clientId} room={room} />
       <p className={styles.area}>
         <span className={styles.areaLabel}>{t('area')}</span>
         <span className={`${styles.areaValue} num`}>

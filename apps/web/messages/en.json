@@ -1202,6 +1202,23 @@
       "objectLine": "{name}: {amount}"
     }
   },
+  "RoomElements": {
+    "tab": "Elements",
+    "openings": "Openings",
+    "finishes": "Finishes",
+    "counters": "Doors and windows",
+    "increase": "Add: {name}",
+    "decrease": "Remove: {name}",
+    "add": "Add an element",
+    "addPlaceholder": "Choose an element",
+    "reset": "Reset to the default set",
+    "refusal": {
+      "NO_SPACE": "There is no space left on the walls",
+      "TOO_LOW": "The ceiling is too low for this element",
+      "NO_SIZE": "Enter the room dimensions first",
+      "LIMIT": "A room can have up to {max} elements"
+    }
+  },
   "Specification": {
     "title": "Choose materials",
     "tabsLabel": "Categories",
