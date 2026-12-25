@@ -6,12 +6,14 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-12);
+  gap: var(--space-6) var(--space-12);
 }
 
 .label {
+  flex: 1 1 calc(var(--size-target) * 2);
   min-width: 0;
   overflow-wrap: anywhere;
   font-family: var(--text-button-default-family);
@@ -21,9 +23,13 @@
 
 .controls {
   display: flex;
-  flex-shrink: 0;
   align-items: center;
   gap: var(--space-4);
+  min-width: 0;
+}
+
+.controls > button {
+  min-width: 0;
 }
 
 .controls > button[aria-disabled="true"] {
@@ -34,7 +40,7 @@
 }
 
 .value {
-  min-width: var(--size-target);
+  flex: 0 1 var(--size-target);
   text-align: center;
   font-family: var(--text-number-step-family);
   font-weight: var(--text-number-step-weight);

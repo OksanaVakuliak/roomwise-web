@@ -273,6 +273,23 @@ test.describe('editing the room elements', () => {
       })),
     ).toEqual([]);
 
+    const expectPanelFits = () =>
+      expect
+        .poll(() =>
+          sheet
+            .getByRole('tabpanel')
+            .evaluate((panel) =>
+              [panel, ...panel.querySelectorAll('*')]
+                .filter(
+                  (element) =>
+                    element.getBoundingClientRect().right >
+                    document.documentElement.clientWidth + 0.5,
+                )
+                .map((element) => element.outerHTML.slice(0, 80)),
+            ),
+        )
+        .toEqual([]);
+
     await page.setViewportSize({ width: 360, height: 740 });
     await expect(countOf(page, 'WINDOW')).toBeVisible();
     await expect
@@ -281,20 +298,11 @@ test.describe('editing the room elements', () => {
         return { extra: Math.max(scrollWidth - clientWidth, 0), offenders };
       })
       .toEqual({ extra: 0, offenders: [] });
-    await expect
-      .poll(() =>
-        sheet
-          .getByRole('tabpanel')
-          .evaluate((panel) =>
-            [panel, ...panel.querySelectorAll('*')]
-              .filter(
-                (element) =>
-                  element.getBoundingClientRect().right >
-                  document.documentElement.clientWidth + 0.5,
-              )
-              .map((element) => element.outerHTML.slice(0, 80)),
-          ),
-      )
-      .toEqual([]);
+    await expectPanelFits();
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+    await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+    await expectPanelFits();
   });
 });
