@@ -6,9 +6,15 @@ import {
   type OpeningKind,
 } from '@roomwise/calc-engine';
 import { useTranslations } from 'next-intl';
-import { type ChangeEvent, useCallback, useLayoutEffect, useRef } from 'react';
+import {
+  type ChangeEvent,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { ErrorState, ZoneSkeleton } from '@/components/system';
-import { Button, Select, SwitchRow } from '@/components/ui';
+import { Button, IconButton, Select, SwitchRow } from '@/components/ui';
 import { useLang } from '@/lib/api/catalog';
 import type { DraftRoom } from '@/lib/draft/schema';
 import type { FinishKind } from '@/lib/elements/edit';
@@ -49,6 +55,7 @@ export function RoomElements({ room }: { room: DraftRoom }) {
     reset,
     refusal,
   } = useRoomElements(room);
+  const [picked, setPicked] = useState<OpeningKind | null>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
   const openingsRef = useRef<HTMLDivElement>(null);
   const removed = useRef(false);
@@ -78,14 +85,16 @@ export function RoomElements({ room }: { room: DraftRoom }) {
     },
     [setCount],
   );
-  const addChosen = useCallback(
-    (event: ChangeEvent<HTMLSelectElement>) => {
-      const kind = event.target.value as OpeningKind;
-      added.current = kind;
-      add(kind);
-    },
-    [add],
+  const pick = useCallback(
+    (event: ChangeEvent<HTMLSelectElement>) =>
+      setPicked(event.target.value as OpeningKind),
+    [],
   );
+  const addPicked = useCallback(() => {
+    if (picked === null) return;
+    added.current = picked;
+    add(picked);
+  }, [add, picked]);
   const retry = useCallback(() => refetch(), [refetch]);
   const locked = room.elements === null;
   const handleReset = useCallback(() => {
@@ -108,6 +117,9 @@ export function RoomElements({ room }: { room: DraftRoom }) {
   const offered = openings.filter(
     (opening) => !shown.some(({ kind }) => kind === opening.kind),
   );
+  if (picked !== null && !offered.some(({ kind }) => kind === picked)) {
+    setPicked(null);
+  }
   const message = refusal
     ? t(`refusal.${refusal.reason}`, { max: MAX_ROOM_ELEMENTS })
     : null;
@@ -133,19 +145,28 @@ export function RoomElements({ room }: { room: DraftRoom }) {
         </div>
       </fieldset>
       {offered.length > 0 ? (
-        <Select
-          ref={selectRef}
-          label={t('add')}
-          placeholder={t('addPlaceholder')}
-          value=""
-          onChange={addChosen}
-        >
-          {offered.map(({ kind }) => (
-            <option key={kind} value={kind}>
-              {nameOf(kind)}
-            </option>
-          ))}
-        </Select>
+        <div className={styles.adder}>
+          <Select
+            ref={selectRef}
+            label={t('add')}
+            placeholder={t('addPlaceholder')}
+            value={picked ?? ''}
+            onChange={pick}
+            className={styles.choice}
+          >
+            {offered.map(({ kind }) => (
+              <option key={kind} value={kind}>
+                {nameOf(kind)}
+              </option>
+            ))}
+          </Select>
+          <IconButton
+            icon="plus"
+            label={t('addConfirm')}
+            aria-disabled={picked === null || undefined}
+            onClick={addPicked}
+          />
+        </div>
       ) : null}
       <p className={styles.refusal} role="status">
         {addRefused ? message : null}

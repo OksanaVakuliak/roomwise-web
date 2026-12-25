@@ -1210,6 +1210,7 @@
     "increase": "Add: {name}",
     "decrease": "Remove: {name}",
     "add": "Add an element",
+    "addConfirm": "Add",
     "addPlaceholder": "Choose an element",
     "reset": "Reset to the default set",
     "refusal": {

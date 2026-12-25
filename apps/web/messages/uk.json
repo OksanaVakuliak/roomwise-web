@@ -1210,6 +1210,7 @@
     "increase": "Додати: {name}",
     "decrease": "Прибрати: {name}",
     "add": "Додати елемент",
+    "addConfirm": "Додати",
     "addPlaceholder": "Оберіть елемент",
     "reset": "Скинути до типового",
     "refusal": {

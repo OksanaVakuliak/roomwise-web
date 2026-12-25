@@ -27,6 +27,29 @@
   min-width: 0;
 }
 
+.adder {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.choice {
+  flex: 1;
+}
+
+.adder > button {
+  flex-shrink: 0;
+  margin-bottom: calc(var(--text-body-s-line) + var(--space-6));
+}
+
+.adder > button[aria-disabled="true"] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+  background: transparent;
+  transform: none;
+}
+
 .refusal {
   margin: 0;
   overflow-wrap: anywhere;

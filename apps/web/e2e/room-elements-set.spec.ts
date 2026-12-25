@@ -156,6 +156,13 @@ test.describe('editing the room elements', () => {
     await page
       .getByRole('combobox', { name: messagesOf().RoomElements.add })
       .selectOption({ label: nameOf('BALCONY_BLOCK') });
+    await expect(counter(page, 'BALCONY_BLOCK')).toHaveCount(0);
+    await page
+      .getByRole('button', {
+        name: messagesOf().RoomElements.addConfirm,
+        exact: true,
+      })
+      .click();
     await expect(countOf(page, 'BALCONY_BLOCK')).toHaveText('1');
     await expect(scene(page)).toHaveAttribute('data-openings', '3');
   });

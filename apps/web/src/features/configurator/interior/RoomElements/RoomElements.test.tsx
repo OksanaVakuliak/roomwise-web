@@ -89,10 +89,16 @@ const click = (element: HTMLElement) =>
   act(async () => {
     fireEvent.click(element);
   });
-const choose = (kind: keyof typeof elementTypeIds) =>
+const addButton = () =>
+  screen.getByRole('button', { name: translator()('addConfirm') });
+const pick = (kind: keyof typeof elementTypeIds) =>
   act(async () => {
     fireEvent.change(addSelect(), { target: { value: kind } });
   });
+const choose = async (kind: keyof typeof elementTypeIds) => {
+  await pick(kind);
+  await click(addButton());
+};
 
 describe('RoomElements', () => {
   beforeEach(() => {
@@ -148,6 +154,29 @@ describe('RoomElements', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('adds nothing until the choice is confirmed', async () => {
+    await renderElements();
+    expect(addButton()).toHaveAttribute('aria-disabled', 'true');
+    await click(addButton());
+
+    await pick('DOOR_ENTRANCE');
+    await pick('BALCONY_BLOCK');
+
+    expect(stored().elements).toBeNull();
+    expect(addSelect()).toHaveValue('BALCONY_BLOCK');
+    expect(addButton()).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('forgets the choice once it is added', async () => {
+    await renderElements();
+    await choose('ARCH');
+
+    await click(decrease('ARCH'));
+
+    expect(addSelect()).toHaveValue('');
+    expect(countOf('ARCH')).toBe(0);
+  });
+
   it('moves focus to the select when a row disappears', async () => {
     await renderElements();
     await choose('ARCH');
@@ -174,9 +203,10 @@ describe('RoomElements', () => {
     await choose('DOOR_ENTRANCE');
     await choose('DOOR_SLIDING');
     await choose('ARCH');
-    addSelect().focus();
+    await pick('BALCONY_BLOCK');
+    addButton().focus();
 
-    await choose('BALCONY_BLOCK');
+    await click(addButton());
 
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(increase('BALCONY_BLOCK')).toHaveFocus();
@@ -217,7 +247,7 @@ describe('RoomElements', () => {
 
     expect(screen.getByText(text).closest('[role="status"]')).not.toBeNull();
     expect(stored().elements).toBeNull();
-    expect(addSelect()).toHaveValue('');
+    expect(addSelect()).toHaveValue('ARCH');
 
     await click(finish('CASING'));
     expect(screen.queryByText(text)).not.toBeInTheDocument();
