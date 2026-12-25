@@ -1,4 +1,5 @@
 import type { OpeningKind } from '@roomwise/calc-engine';
+import { BALCONY_PARAPET_MM } from '@/lib/elements/parapet';
 import { at, type Point, points, type RoomSize } from './geometry';
 
 export type SceneWall = 'A' | 'B' | 'C' | 'D';
@@ -82,7 +83,7 @@ const TWO_MULLIONS_FROM_CM = 200;
 const BALCONY_DOOR = 0.7;
 const BALCONY_POST = 0.06;
 const BALCONY_DOOR_PANEL = 0.8;
-const BALCONY_PARAPET = 0.85;
+const BALCONY_PARAPET = BALCONY_PARAPET_MM / 1000;
 const BALCONY_FANLIGHT = 0.35;
 const SILL_HORN = 0.05;
 

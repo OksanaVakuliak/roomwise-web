@@ -1116,9 +1116,10 @@
     "elements": {
       "opening": "{name} {width} × {height} см, {place}",
       "middle": "посередині стіни {wall}",
-      "corner": "біля кута стіни {wall}",
-      "offset": "{distance} см від кута стіни {wall}",
+      "corner": "на стіні {wall}, біля кута зі стіною {next}",
+      "offset": "на стіні {wall}, {distance} см від кута зі стіною {next}",
       "sill": "підвіконня на висоті {height} см",
+      "parapet": "глуха частина під вікном заввишки {height} см",
       "bottom": "низ на висоті {height} см",
       "finishes": "Опорядження: {names}",
       "skipped": "Не вмістилося: {items}",

@@ -34,11 +34,11 @@ const ARCH_ELEMENTS: RoomElement[] = (
 
 const BEDROOM_LINES: Record<Locale, string[]> = {
   en: [
-    'Interior door 80 × 200 cm, near the corner of wall A',
+    'Interior door 80 × 200 cm, on wall A, near the corner with wall D',
     'Window 140 × 150 cm, in the middle of wall B, window sill 85 cm above the floor',
   ],
   uk: [
-    'Міжкімнатні двері 80 × 200 см, біля кута стіни А',
+    'Міжкімнатні двері 80 × 200 см, на стіні А, біля кута зі стіною Г',
     'Вікно 140 × 150 см, посередині стіни Б, підвіконня на висоті 85 см',
   ],
 };

@@ -1116,9 +1116,10 @@
     "elements": {
       "opening": "{name} {width} × {height} cm, {place}",
       "middle": "in the middle of wall {wall}",
-      "corner": "near the corner of wall {wall}",
-      "offset": "{distance} cm from the corner of wall {wall}",
+      "corner": "on wall {wall}, near the corner with wall {next}",
+      "offset": "on wall {wall}, {distance} cm from the corner with wall {next}",
       "sill": "window sill {height} cm above the floor",
+      "parapet": "solid part under the window {height} cm high",
       "bottom": "bottom edge {height} cm above the floor",
       "finishes": "Finishes: {names}",
       "skipped": "Didn't fit: {items}",
