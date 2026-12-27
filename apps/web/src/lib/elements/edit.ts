@@ -5,8 +5,8 @@ import {
   MAX_ROOM_ELEMENTS,
   type OpeningKind,
   type RoomElement,
-  resolveRoomElements,
 } from '@roomwise/calc-engine';
+import { baseElements, isPinned, pinShown } from './place';
 import { type LayoutRoom, roomLayout } from './room-layout';
 
 export type EditRefusal = 'NO_SPACE' | 'TOO_LOW' | 'NO_SIZE' | 'LIMIT';
@@ -16,15 +16,6 @@ export type EditResult =
   | { ok: false; reason: EditRefusal };
 
 export type FinishKind = Exclude<ElementKind, OpeningKind>;
-
-function baseElements(
-  { roomTypeCode, elements }: LayoutRoom,
-  catalog: ElementCatalog,
-): RoomElement[] {
-  if (elements) return elements;
-  if (roomTypeCode === null) return [];
-  return resolveRoomElements({ roomTypeCode, elements }, catalog);
-}
 
 function ofKind(
   elements: RoomElement[],
@@ -72,9 +63,16 @@ export function addElement(
   const layout = roomLayout({ ...room, elements }, catalog);
   if (!layout) return { ok: false, reason: 'NO_SIZE' };
   const refused = layout.skipped.find((entry) => entry.clientId === clientId);
-  return refused
-    ? { ok: false, reason: refused.reason }
-    : { ok: true, elements };
+  if (refused) return { ok: false, reason: refused.reason };
+  if (!isPinned(base)) return { ok: true, elements };
+  return {
+    ok: true,
+    elements: pinShown(
+      elements,
+      layout.openings,
+      (element) => !element.placement,
+    ),
+  };
 }
 
 export function removeElement(
