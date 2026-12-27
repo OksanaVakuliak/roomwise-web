@@ -120,6 +120,7 @@
       "stepTape": "Step tape",
       "actions": "Actions and toggles",
       "roomPlan": "Room plan",
+      "openingsPlan": "Openings plan",
       "roomCanvas": "Room canvas",
       "sceneToolbar": "Scene toolbar",
       "sectionCut": "Section cut",
@@ -296,6 +297,17 @@
     "wallsDesktop": "walls {walls}, perimeter {perimeter}",
     "sceneDescription": "{name} {length} by {width}, height {height}"
   },
+  "ShowcaseOpeningsPlan": {
+    "hint": "Drag the door or the window along the walls",
+    "label": "Bedroom top view",
+    "door": "Interior door",
+    "window": "Bedroom window",
+    "wallA": "A",
+    "wallB": "B",
+    "wallC": "C",
+    "wallD": "D",
+    "distance": "{value}"
+  },
   "ShowcaseRoomCanvas": {
     "intro": "The 3D room that loads three.js lazily. Drag to rotate, scroll or pinch to zoom, arrow keys move the camera.",
     "neutralHeading": "RoomCanvas: neutral surfaces",
@@ -342,6 +354,9 @@
     "modalButton": "Open modal",
     "modalHeading": "Confirm the estimate",
     "modalBody": "Focus stays inside the dialog until it closes. Escape and the backdrop close it.",
+    "fullButton": "Open full-screen window",
+    "fullHeading": "Room plan",
+    "fullBody": "Fills the screen on a phone and keeps margins on wider screens.",
     "sheetButton": "Open bottom sheet",
     "sheetHeading": "Choose a finish",
     "sheetBody": "A sheet that rises from the bottom edge on narrow screens.",
@@ -1213,12 +1228,30 @@
     "addConfirm": "Add",
     "addPlaceholder": "Choose an element",
     "reset": "Reset to the default set",
+    "arrange": "Arrange",
     "refusal": {
       "NO_SPACE": "There is no space left on the walls",
       "TOO_LOW": "The ceiling is too low for this element",
       "NO_SIZE": "Enter the room dimensions first",
       "LIMIT": "A room can have up to {max} elements"
     }
+  },
+  "OpeningsEditor": {
+    "title": "Arrange openings",
+    "close": "Close",
+    "plan": "Room plan",
+    "hint": "Select an opening on the plan to set its place, or drag it along the walls.",
+    "opening": "{name}, wall {wall}, {distance} cm from the corner with wall {next}",
+    "value": "{value} cm",
+    "wall": "Wall",
+    "choosePlace": "Choose a wall",
+    "distance": "From the corner with wall {next}",
+    "unit": "cm",
+    "other": "To the corner with wall {next}: {distance} cm",
+    "skipped": "Didn't fit",
+    "noSpaceOnWall": "There is no space left on wall {wall}",
+    "noSpaceHere": "The opening doesn't fit there. The nearest allowed distance is {distance} cm",
+    "notANumber": "Enter the distance in centimetres as a number"
   },
   "Specification": {
     "title": "Choose materials",

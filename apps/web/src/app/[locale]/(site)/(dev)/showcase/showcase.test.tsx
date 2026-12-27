@@ -31,6 +31,7 @@ const NAMESPACES = [
   'ShowcaseActions',
   'ShowcaseFormFields',
   'ShowcaseRoomPlan',
+  'ShowcaseOpeningsPlan',
   'ShowcaseRoomCanvas',
   'ShowcaseSceneToolbar',
   'ShowcaseSectionCut',

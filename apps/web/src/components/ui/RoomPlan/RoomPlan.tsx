@@ -1,8 +1,8 @@
 import type { RoomLayout } from '@roomwise/calc-engine';
 import type { ButtonHTMLAttributes, CSSProperties } from 'react';
 import { cx } from '@/lib/cx';
+import { RoomPlanDrawing } from '../RoomPlanDrawing/RoomPlanDrawing';
 import styles from './RoomPlan.module.css';
-import { RoomPlanDrawing } from './RoomPlanDrawing';
 
 export type RoomPlanProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,

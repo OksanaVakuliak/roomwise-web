@@ -88,6 +88,8 @@
   --size-toggle-knob: 1.4375rem;
   --size-scrollbar: 0.75rem;
   --size-thumb: 3.5rem;
+  --size-openings-plan-height: 20rem;
+  --size-openings-plan-height-desktop: 28rem;
   --pref-height: 2.5rem;
   --pref-min-width: 2.75rem;
 
@@ -209,6 +211,7 @@
 
   --overlay-modal-width: 30rem;
   --overlay-panel-width: 26.25rem;
+  --overlay-wide-width: 64rem;
   --overlay-sheet-height: 85dvh;
   --overlay-sheet-full-height: 100dvh;
   --scene-max-height: 50dvh;

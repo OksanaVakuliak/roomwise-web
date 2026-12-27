@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import {
   type ChangeEvent,
   useCallback,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -20,6 +21,7 @@ import type { DraftRoom } from '@/lib/draft/schema';
 import type { FinishKind } from '@/lib/elements/edit';
 import { OpeningCounter } from '../../shell/OpeningCounter/OpeningCounter';
 import { useRoomElements } from '../../shell/use-room-elements';
+import { OpeningsEditor } from '../OpeningsEditor/OpeningsEditor';
 import styles from './RoomElements.module.css';
 
 const PERMANENT: readonly OpeningKind[] = ['DOOR_INTERIOR', 'WINDOW'];
@@ -56,6 +58,8 @@ export function RoomElements({ room }: { room: DraftRoom }) {
     refusal,
   } = useRoomElements(room);
   const [picked, setPicked] = useState<OpeningKind | null>(null);
+  const [arranging, setArranging] = useState(false);
+  const noSizeId = useId();
   const selectRef = useRef<HTMLSelectElement>(null);
   const openingsRef = useRef<HTMLDivElement>(null);
   const removed = useRef(false);
@@ -101,6 +105,12 @@ export function RoomElements({ room }: { room: DraftRoom }) {
     if (!locked) reset();
   }, [locked, reset]);
 
+  const sized = Boolean(room.lengthM && room.widthM && room.heightM);
+  const arrange = useCallback(() => {
+    if (sized) setArranging(true);
+  }, [sized]);
+  const closeEditor = useCallback(() => setArranging(false), []);
+
   if (!catalog) {
     return isError ? (
       <ErrorState headingLevel={3} onRetry={retry} />
@@ -142,6 +152,21 @@ export function RoomElements({ room }: { room: DraftRoom }) {
               />
             </div>
           ))}
+        </div>
+        <div className={styles.arrange}>
+          <Button
+            kind="outline"
+            aria-disabled={!sized || undefined}
+            aria-describedby={sized ? undefined : noSizeId}
+            onClick={arrange}
+          >
+            {t('arrange')}
+          </Button>
+          {sized ? null : (
+            <p id={noSizeId} className={styles.note}>
+              {t('refusal.NO_SIZE')}
+            </p>
+          )}
         </div>
       </fieldset>
       {offered.length > 0 ? (
@@ -196,6 +221,7 @@ export function RoomElements({ room }: { room: DraftRoom }) {
       >
         {t('reset')}
       </Button>
+      {arranging ? <OpeningsEditor room={room} onClose={closeEditor} /> : null}
     </div>
   );
 }

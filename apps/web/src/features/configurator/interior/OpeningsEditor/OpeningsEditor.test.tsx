@@ -1,0 +1,504 @@
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { createTranslator, type Locale } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDefaultDraft, type DraftRoom } from '@/lib/draft/schema';
+import { roomLayout } from '@/lib/elements/room-layout';
+import { installMemoryStorage } from '@/lib/theme/test-utils';
+import { resetWarmup } from '@/lib/warmup/warmup';
+import { useDraft } from '@/stores/draft';
+import { axe } from '@/test/axe';
+import { makeDraftRoom } from '@/test/fixtures/draft';
+import { elementTypeIds, makeElementCatalog } from '@/test/fixtures/elements';
+import {
+  createTestQueryClient,
+  forEachLocale,
+  renderWithProviders,
+} from '@/test/render-with-providers';
+import en from '../../../../../messages/en.json';
+import uk from '../../../../../messages/uk.json';
+import { OpeningsEditor } from './OpeningsEditor';
+
+const catalogs = { en, uk };
+const catalog = makeElementCatalog();
+const DOOR = 'default:DOOR_INTERIOR:1';
+const WINDOW = 'default:WINDOW:1';
+
+const translator = (locale: Locale = 'en') =>
+  createTranslator({
+    locale,
+    messages: catalogs[locale],
+    namespace: 'OpeningsEditor',
+  });
+const t = translator();
+
+const nameOf = (kind: keyof typeof elementTypeIds, locale: Locale = 'en') =>
+  catalog.types.find((type) => type.kind === kind)?.name[locale] ?? '';
+
+const living = (overrides: Partial<DraftRoom> = {}) =>
+  makeDraftRoom({
+    roomTypeCode: 'LIVING_ROOM',
+    lengthM: 5,
+    widthM: 4,
+    heightM: 2.7,
+    ...overrides,
+  });
+
+const stranded = () =>
+  living({
+    widthM: 1,
+    elements: [
+      {
+        clientId: DOOR,
+        typeId: elementTypeIds.DOOR_INTERIOR,
+        origin: 'DEFAULT',
+      },
+      {
+        clientId: WINDOW,
+        typeId: elementTypeIds.WINDOW,
+        origin: 'DEFAULT',
+        placement: { wall: 'A', offsetMm: 0, bottomMm: 850 },
+      },
+    ],
+  });
+
+const onClose = vi.fn();
+
+function Harness() {
+  const room = useDraft((state) => state.rooms[0]);
+  return room ? <OpeningsEditor room={room} onClose={onClose} /> : null;
+}
+
+async function renderEditor({
+  room = living(),
+  locale = 'en' as Locale,
+  seed = true,
+} = {}) {
+  useDraft.setState({ rooms: [room] });
+  const queryClient = createTestQueryClient();
+  if (seed) {
+    queryClient.setQueryData(['elements'], { catalog, etag: null });
+  }
+  await act(async () => {
+    renderWithProviders(<Harness />, { locale, queryClient });
+  });
+}
+
+const stored = () => useDraft.getState().rooms[0];
+const revision = () => useDraft.getState().revision;
+const element = (clientId: string) =>
+  stored().elements?.find((entry) => entry.clientId === clientId);
+const layout = () => roomLayout(stored(), catalog);
+
+const label = (
+  kind: 'WINDOW' | 'DOOR_INTERIOR',
+  wall: string,
+  distance: number,
+  next: string,
+  locale: Locale = 'en',
+) =>
+  translator(locale)('opening', {
+    name: nameOf(kind, locale),
+    wall,
+    distance: String(distance),
+    next,
+  });
+const windowAt = (distance: number) => label('WINDOW', 'B', distance, 'A');
+const opening = (name: string) => screen.getByRole('button', { name });
+const wallSelect = () =>
+  screen.getByRole('combobox', { name: t('wall') }) as HTMLSelectElement;
+const distanceField = () =>
+  screen.getByRole('textbox', {
+    name: t('distance', { next: 'A' }),
+  }) as HTMLInputElement;
+
+const click = (target: HTMLElement) =>
+  act(async () => {
+    fireEvent.click(target);
+  });
+const selectWindow = () => click(opening(windowAt(180)));
+const chooseWall = (wall: string) =>
+  act(async () => {
+    fireEvent.change(wallSelect(), { target: { value: wall } });
+  });
+const type = (value: string) =>
+  act(async () => {
+    fireEvent.change(distanceField(), { target: { value } });
+  });
+const blur = () =>
+  act(async () => {
+    fireEvent.blur(distanceField());
+  });
+const enter = () =>
+  act(async () => {
+    fireEvent.keyDown(distanceField(), { key: 'Enter' });
+  });
+
+const primary = { pointerId: 1, isPrimary: true, button: 0 };
+const at = (clientX: number) => ({ ...primary, clientX, clientY: 0 });
+const press = (target: HTMLElement) =>
+  act(async () => {
+    fireEvent.pointerDown(target, at(250));
+  });
+const moveTo = (target: HTMLElement, clientX: number) =>
+  act(async () => {
+    fireEvent.pointerMove(target, at(clientX));
+  });
+const release = (target: HTMLElement, clientX: number) =>
+  act(async () => {
+    fireEvent.pointerUp(target, at(clientX));
+  });
+const escape = () =>
+  act(async () => {
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+  });
+
+describe('OpeningsEditor', () => {
+  beforeEach(() => {
+    installMemoryStorage();
+    resetWarmup();
+    onClose.mockReset();
+    useDraft.setState({ ...createDefaultDraft(), revision: 0 });
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 500, 400),
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is a full dialog with the plan and a hint until something is selected', async () => {
+    await renderEditor();
+
+    const dialog = screen.getByRole('dialog', { name: t('title') });
+    expect(
+      within(dialog).getByRole('group', { name: t('plan') }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(t('hint'))).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(opening(label('DOOR_INTERIOR', 'A', 10, 'D'))).toBeInTheDocument();
+    expect(screen.queryByText(t('skipped'))).not.toBeInTheDocument();
+  });
+
+  it('shows the fields of the selected opening', async () => {
+    await renderEditor();
+
+    await selectWindow();
+
+    expect(
+      screen.getByRole('heading', { name: nameOf('WINDOW') }),
+    ).toBeInTheDocument();
+    expect(wallSelect()).toHaveValue('B');
+    expect(distanceField()).toHaveValue('180');
+    expect(
+      screen.getByText(t('other', { next: 'C', distance: '180' })),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(t('hint'))).not.toBeInTheDocument();
+    expect(revision()).toBe(0);
+  });
+
+  it('previews a drag without writing and writes once on release', async () => {
+    await renderEditor();
+    const rooms = useDraft.getState().rooms;
+    const target = opening(windowAt(180));
+
+    await press(target);
+    await moveTo(target, 300);
+    await moveTo(target, 320);
+
+    expect(useDraft.getState().rooms).toBe(rooms);
+    expect(revision()).toBe(0);
+    expect(target).toHaveAccessibleName(windowAt(250));
+    expect(distanceField()).toHaveValue('250');
+
+    await release(target, 320);
+
+    expect(revision()).toBe(1);
+    expect(element(WINDOW)?.placement).toEqual({
+      wall: 'B',
+      offsetMm: 2500,
+      bottomMm: 850,
+    });
+    expect(target).toHaveAccessibleName(windowAt(250));
+  });
+
+  it('restores the opening when a drag is cancelled', async () => {
+    await renderEditor();
+    const target = opening(windowAt(180));
+
+    await press(target);
+    await moveTo(target, 300);
+    await act(async () => {
+      fireEvent.pointerCancel(target, primary);
+    });
+
+    expect(target).toHaveAccessibleName(windowAt(180));
+    expect(revision()).toBe(0);
+    expect(stored().elements).toBeNull();
+  });
+
+  it('writes nothing for a tap or for a drag that ends where it started', async () => {
+    await renderEditor();
+    const target = opening(windowAt(180));
+
+    await press(target);
+    await release(target, 250);
+    await press(target);
+    await moveTo(target, 300);
+    await moveTo(target, 250);
+    await release(target, 250);
+
+    expect(revision()).toBe(0);
+    expect(stored().elements).toBeNull();
+  });
+
+  it('keeps the window open on Escape during a drag and closes it otherwise', async () => {
+    await renderEditor();
+    const target = opening(windowAt(180));
+
+    await press(target);
+    await moveTo(target, 300);
+    await escape();
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(target).toHaveAccessibleName(windowAt(180));
+    expect(revision()).toBe(0);
+
+    await escape();
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('closes with the close button', async () => {
+    await renderEditor();
+
+    await click(screen.getByRole('button', { name: t('close') }));
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('moves an opening to the chosen wall', async () => {
+    await renderEditor();
+    await selectWindow();
+
+    await chooseWall('C');
+
+    expect(element(WINDOW)?.placement?.wall).toBe('C');
+    expect(wallSelect()).toHaveValue('C');
+    expect(revision()).toBe(1);
+  });
+
+  it('refuses a wall without space and keeps the old one', async () => {
+    await renderEditor({ room: living({ widthM: 1 }) });
+    await selectWindow();
+
+    await chooseWall('C');
+
+    expect(wallSelect()).toHaveValue('B');
+    expect(wallSelect()).toHaveAccessibleDescription(
+      t('noSpaceOnWall', { wall: 'C' }),
+    );
+    expect(revision()).toBe(0);
+  });
+
+  it('applies the distance on blur, rounded to a centimetre', async () => {
+    await renderEditor();
+    await selectWindow();
+
+    await type('130,4');
+    expect(revision()).toBe(0);
+    await blur();
+
+    expect(element(WINDOW)?.placement?.offsetMm).toBe(1300);
+    expect(distanceField()).toHaveValue('130');
+    expect(revision()).toBe(1);
+  });
+
+  it('applies the distance on Enter only once', async () => {
+    await renderEditor();
+    await selectWindow();
+
+    await type('100.2');
+    await enter();
+    await blur();
+
+    expect(element(WINDOW)?.placement?.offsetMm).toBe(1000);
+    expect(revision()).toBe(1);
+  });
+
+  it('applies a typed distance when another opening is pressed', async () => {
+    await renderEditor();
+    await selectWindow();
+    distanceField().focus();
+    await type('100');
+
+    await press(opening(label('DOOR_INTERIOR', 'A', 10, 'D')));
+
+    expect(element(WINDOW)?.placement?.offsetMm).toBe(1000);
+    expect(revision()).toBe(1);
+  });
+
+  it('writes nothing when the distance is not changed', async () => {
+    await renderEditor();
+    await selectWindow();
+
+    await blur();
+    await type('180,2');
+    await enter();
+
+    expect(distanceField()).toHaveValue('180');
+    expect(revision()).toBe(0);
+  });
+
+  it('explains a distance that does not fit and names the nearest one', async () => {
+    await renderEditor();
+    await selectWindow();
+    const message = t('noSpaceHere', { distance: '30' });
+
+    await type('5');
+    await enter();
+    await blur();
+
+    expect(distanceField()).toHaveValue('5');
+    expect(distanceField()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByText(message)).toHaveLength(1);
+    expect(revision()).toBe(0);
+    expect(stored().elements).toBeNull();
+  });
+
+  it.each(['', 'abc', '-20'])('rejects the distance "%s"', async (value) => {
+    await renderEditor();
+    await selectWindow();
+
+    await type(value);
+    await blur();
+
+    expect(screen.getByText(t('notANumber'))).toBeInTheDocument();
+    expect(distanceField()).toHaveValue(value);
+    expect(revision()).toBe(0);
+  });
+
+  it('drops the error once the opening changes', async () => {
+    await renderEditor();
+    await selectWindow();
+    await type('abc');
+    await blur();
+
+    await chooseWall('D');
+
+    expect(screen.queryByText(t('notANumber'))).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).not.toHaveValue('abc');
+  });
+
+  it('lists a skipped opening and puts it back on a wall with space', async () => {
+    await renderEditor({ room: stranded() });
+    const reason = en.RoomPreview.elements.reason.NO_SPACE;
+    const item = screen.getByRole('button', {
+      name: `${nameOf('WINDOW')} — ${reason}`,
+    });
+    expect(screen.getByText(t('skipped'))).toBeInTheDocument();
+    expect(item).toHaveAttribute('aria-pressed', 'false');
+
+    await click(item);
+
+    expect(item).toHaveAttribute('aria-pressed', 'true');
+    expect(wallSelect()).toHaveValue('A');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+
+    await chooseWall('C');
+    expect(wallSelect()).toHaveAccessibleDescription(
+      t('noSpaceOnWall', { wall: 'C' }),
+    );
+    expect(revision()).toBe(0);
+
+    await chooseWall('B');
+
+    expect(layout()?.skipped).toEqual([]);
+    expect(wallSelect()).toHaveValue('B');
+    expect(distanceField()).toBeInTheDocument();
+    expect(screen.queryByText(t('skipped'))).not.toBeInTheDocument();
+  });
+
+  it('shows a placeholder for a skipped opening without a place', async () => {
+    await renderEditor({ room: living({ heightM: 1.8 }) });
+    const reason = en.RoomPreview.elements.reason.TOO_LOW;
+
+    await click(
+      screen.getByRole('button', {
+        name: `${nameOf('DOOR_INTERIOR')} — ${reason}`,
+      }),
+    );
+    expect(wallSelect()).toHaveValue('');
+    await chooseWall('B');
+
+    expect(wallSelect()).toHaveAccessibleDescription(
+      en.RoomElements.refusal.TOO_LOW,
+    );
+    expect(revision()).toBe(0);
+  });
+
+  it('forgets the selection when the opening is removed', async () => {
+    await renderEditor();
+    await selectWindow();
+
+    await act(async () => {
+      useDraft.getState().setRoomElements(stored().clientId, []);
+    });
+
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByText(t('hint'))).toBeInTheDocument();
+  });
+
+  it('leaves the other openings and the rest of the draft alone', async () => {
+    await renderEditor();
+    const before = stored();
+    const options = useDraft.getState().options;
+    const door = layout()?.openings.find(({ clientId }) => clientId === DOOR);
+    await selectWindow();
+
+    await chooseWall('D');
+
+    expect(
+      layout()?.openings.find(({ clientId }) => clientId === DOOR),
+    ).toEqual(door);
+    expect({ ...stored(), elements: null }).toEqual(before);
+    expect(useDraft.getState().options).toBe(options);
+  });
+
+  it('explains missing dimensions instead of the plan', async () => {
+    await renderEditor({ room: living({ lengthM: null }) });
+
+    expect(
+      screen.getByText(en.RoomElements.refusal.NO_SIZE),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: t('plan') }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a busy state without the catalog', async () => {
+    await renderEditor({ seed: false });
+
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    expect(
+      screen.queryByRole('group', { name: t('plan') }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(forEachLocale)(
+    'names the openings and has no accessibility violations in %s',
+    async (locale) => {
+      await renderEditor({ locale });
+      const wall = catalogs[locale].RoomPreview.walls;
+      const target = opening(label('WINDOW', wall.B, 180, wall.A, locale));
+
+      await click(target);
+
+      expect(
+        screen.getByRole('combobox', { name: translator(locale)('wall') }),
+      ).toBeInTheDocument();
+      expect(await axe(document.body)).toHaveNoViolations();
+    },
+  );
+});

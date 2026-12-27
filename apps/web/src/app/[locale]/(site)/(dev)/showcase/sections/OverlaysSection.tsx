@@ -7,6 +7,7 @@ import {
   Button,
   ConfirmDialog,
   Modal,
+  type ModalProps,
   SidePanel,
   Toast,
   type ToastVariant,
@@ -15,12 +16,17 @@ import {
 import styles from './OverlaysSection.module.css';
 
 const VARIANTS = ['info', 'success', 'error'] as const;
-const OVERLAYS = ['modal', 'sheet', 'panel'] as const;
+const OVERLAYS = ['modal', 'full', 'sheet', 'panel'] as const;
 
 type Overlay = (typeof OVERLAYS)[number];
 
+function FullModal(props: Omit<ModalProps, 'placement'>) {
+  return <Modal {...props} placement="full" />;
+}
+
 const COMPONENTS = {
   modal: Modal,
+  full: FullModal,
   sheet: BottomSheet,
   panel: SidePanel,
 } as const;

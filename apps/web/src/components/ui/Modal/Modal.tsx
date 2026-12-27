@@ -7,7 +7,7 @@ import { useDialog, useIsClient } from '@/lib/dialog';
 import { IconButton } from '../IconButton/IconButton';
 import styles from './Modal.module.css';
 
-export type ModalPlacement = 'center' | 'bottom' | 'side';
+export type ModalPlacement = 'center' | 'bottom' | 'side' | 'full';
 
 export type ModalProps = {
   open: boolean;
@@ -54,7 +54,12 @@ function Dialog({
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
-          <IconButton icon="close" label={closeLabel} onClick={onClose} />
+          <IconButton
+            icon="close"
+            label={closeLabel}
+            className={styles.close}
+            onClick={onClose}
+          />
         </header>
         <div className={styles.body}>{children}</div>
       </div>

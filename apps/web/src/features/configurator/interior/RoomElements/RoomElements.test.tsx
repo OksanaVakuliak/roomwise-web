@@ -316,6 +316,39 @@ describe('RoomElements', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
+  it('opens the arranging window and returns focus to its button', async () => {
+    await renderElements();
+    const arrange = screen.getByRole('button', {
+      name: translator()('arrange'),
+    });
+    arrange.focus();
+
+    await click(arrange);
+    expect(
+      screen.getByRole('dialog', { name: en.OpeningsEditor.title }),
+    ).toBeInTheDocument();
+
+    await click(screen.getByRole('button', { name: en.OpeningsEditor.close }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(arrange).toHaveFocus();
+  });
+
+  it('explains why arranging is unavailable without dimensions', async () => {
+    await renderElements({ room: living({ lengthM: null }) });
+    const arrange = screen.getByRole('button', {
+      name: translator()('arrange'),
+    });
+
+    await click(arrange);
+
+    expect(arrange).toHaveAttribute('aria-disabled', 'true');
+    expect(arrange).toHaveAccessibleDescription(
+      translator()('refusal.NO_SIZE'),
+    );
+    expect(screen.getByText(translator()('refusal.NO_SIZE'))).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it.each(forEachLocale)(
     'has no accessibility violations in %s',
     async (locale) => {

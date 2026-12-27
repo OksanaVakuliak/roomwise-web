@@ -19,6 +19,7 @@ import {
   setOpeningCount,
   toggleFinish,
 } from './edit';
+import { moveOpening, pinRoom } from './place';
 import { roomLayout } from './room-layout';
 
 const catalog = makeElementCatalog();
@@ -184,6 +185,60 @@ describe('addElement', () => {
     const room = { ...bedroom, elements: [unknown] };
     const elements = elementsOf(addElement(room, 'WINDOW', catalog));
     expect(elements).toEqual([unknown, entry('added:WINDOW:2', 'WINDOW')]);
+  });
+});
+
+describe('a pinned room', () => {
+  const moved = moveOpening(
+    bedroom,
+    'default:WINDOW:1',
+    { wall: 'C', offsetMm: 600 },
+    catalog,
+  );
+  const pinned = { ...bedroom, elements: elementsOf(moved) };
+  const openingsOf = (elements: RoomElement[]) =>
+    roomLayout({ ...pinned, elements }, catalog)?.openings ?? [];
+
+  it('pins a new opening where it appears and shifts nothing', () => {
+    const elements = elementsOf(addElement(pinned, 'WINDOW', catalog));
+    const openings = openingsOf(elements);
+    const added = openings.at(-1);
+    expect(openings.slice(0, -1)).toEqual(openingsOf(pinned.elements));
+    expect(elements.slice(0, -1)).toEqual(pinned.elements);
+    expect(elements.at(-1)).toEqual({
+      ...entry('added:WINDOW:1', 'WINDOW'),
+      placement: {
+        wall: added?.wall,
+        offsetMm: added?.offsetMm,
+        bottomMm: added?.bottomMm,
+      },
+    });
+  });
+
+  it('records the size of a new opening that had to shrink', () => {
+    const elements = pinRoom({ ...tight, elements: [defaults[0]] }, catalog);
+    const result = addElement({ ...tight, elements }, 'WINDOW', catalog);
+    expect(elementsOf(result).at(-1)).toEqual({
+      ...entry('added:WINDOW:1', 'WINDOW'),
+      placement: { wall: 'B', offsetMm: 300, bottomMm: 850 },
+      size: { widthMm: 600, heightMm: 900 },
+    });
+  });
+
+  it('pins the openings that were still automatic, so they stay', () => {
+    const loose = entry('added:WINDOW:1', 'WINDOW');
+    const room = { ...pinned, elements: [...pinned.elements, loose] };
+    const elements = elementsOf(addElement(room, 'WINDOW', catalog));
+    expect(openingsOf(elements).slice(0, -1)).toEqual(
+      openingsOf(room.elements),
+    );
+  });
+
+  it('removes the opening added last when the count goes down', () => {
+    const up = elementsOf(setOpeningCount(pinned, 'WINDOW', 3, catalog));
+    const room = { ...pinned, elements: up };
+    const down = elementsOf(setOpeningCount(room, 'WINDOW', 2, catalog));
+    expect(down).toEqual(up.slice(0, -1));
   });
 });
 
