@@ -18,7 +18,7 @@ export type ElementNames = readonly Pick<
 const MIDDLE_TOLERANCE_MM = 20;
 const CORNER_DISTANCE_MM = 150;
 
-const NEIGHBOURS = {
+export const NEIGHBOURS = {
   A: { start: 'D', end: 'B' },
   B: { start: 'A', end: 'C' },
   C: { start: 'B', end: 'D' },

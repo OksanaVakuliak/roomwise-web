@@ -1228,12 +1228,30 @@
     "addConfirm": "Add",
     "addPlaceholder": "Choose an element",
     "reset": "Reset to the default set",
+    "arrange": "Arrange",
     "refusal": {
       "NO_SPACE": "There is no space left on the walls",
       "TOO_LOW": "The ceiling is too low for this element",
       "NO_SIZE": "Enter the room dimensions first",
       "LIMIT": "A room can have up to {max} elements"
     }
+  },
+  "OpeningsEditor": {
+    "title": "Arrange openings",
+    "close": "Close",
+    "plan": "Room plan",
+    "hint": "Select an opening on the plan to set its place, or drag it along the walls.",
+    "opening": "{name}, wall {wall}, {distance} cm from the corner with wall {next}",
+    "value": "{value} cm",
+    "wall": "Wall",
+    "choosePlace": "Choose a wall",
+    "distance": "From the corner with wall {next}",
+    "unit": "cm",
+    "other": "To the corner with wall {next}: {distance} cm",
+    "skipped": "Didn't fit",
+    "noSpaceOnWall": "There is no space left on wall {wall}",
+    "noSpaceHere": "The opening doesn't fit there. The nearest allowed distance is {distance} cm",
+    "notANumber": "Enter the distance in centimetres as a number"
   },
   "Specification": {
     "title": "Choose materials",
