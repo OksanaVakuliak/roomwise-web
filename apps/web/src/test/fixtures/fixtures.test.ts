@@ -28,14 +28,17 @@ import {
   makeEngineering,
   makeLivingRoomLayout,
   makePartialDraft,
+  makePinnedRoomLayout,
   makePricingData,
   makeRoomTypes,
   makeTightRoomLayout,
   makeVersionView,
+  pinnedRoomLayoutInput,
   productIds,
   roomTypeIds,
   styleIds,
   tightRoomLayoutInput,
+  withDefaultSwing,
 } from './index';
 
 describe('fixtures', () => {
@@ -211,6 +214,20 @@ describe('element fixtures', () => {
     const layout = makeLayout();
 
     expect(RoomLayoutSchema.safeParse(layout).success).toBe(true);
+    expect(withDefaultSwing(layout)).toEqual(
+      layoutRoom({
+        room,
+        elements: resolveRoomElements({ roomTypeCode, elements }, catalog),
+        catalog,
+      }),
+    );
+  });
+
+  it('matches the engine for the pinned room', () => {
+    const { roomTypeCode, room, elements } = pinnedRoomLayoutInput;
+    const layout = makePinnedRoomLayout();
+
+    expect(RoomLayoutSchema.safeParse(layout).success).toBe(true);
     expect(layout).toEqual(
       layoutRoom({
         room,
@@ -218,6 +235,14 @@ describe('element fixtures', () => {
         catalog,
       }),
     );
+  });
+
+  it('keeps the earlier layouts without a swing', () => {
+    for (const [, , makeLayout] of layouts) {
+      for (const opening of makeLayout().openings) {
+        expect(opening).not.toHaveProperty('swing');
+      }
+    }
   });
 
   it('starts every layout input from the default set of its room type', () => {

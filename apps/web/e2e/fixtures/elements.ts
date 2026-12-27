@@ -1,5 +1,7 @@
-import { makeElementCatalog } from '@/test/fixtures';
+import { makeElementCatalog, pinnedRoomLayoutInput } from '@/test/fixtures';
 import type { MockReply, MockStore } from './routes';
+
+export const pinnedRoom = pinnedRoomLayoutInput;
 
 export const elementsReply = (mode: MockStore['elements']): MockReply =>
   mode === 'error'

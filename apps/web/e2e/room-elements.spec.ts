@@ -9,6 +9,7 @@ import {
 import { makeElementCatalog, makeInteriorDraft } from '@/test/fixtures';
 import { elementTypeIds } from '@/test/fixtures/elements';
 import { seedDraft } from './draft';
+import { pinnedRoom } from './fixtures/elements';
 import { allowSoftwareWebGl, disableWebGl } from './fixtures/webgl';
 import {
   catalogs,
@@ -280,4 +281,21 @@ test.describe('room elements without 3D', () => {
       }
     });
   }
+
+  test('draws pinned openings on their own walls', async ({ page }) => {
+    const locale = test.info().project.name as Locale;
+    await installMockApi(page.context());
+    await seedRoom(page, pinnedRoom.room, pinnedRoom);
+    await disableWebGl(page);
+    await page.goto(`/${locale}/configurator/interior`);
+
+    const plan = page.locator('button[aria-current="true"]');
+    await expect(plan.locator('[data-opening]')).toHaveCount(2);
+    await expect(
+      plan.locator('[data-opening="DOOR_INTERIOR"][data-wall="D"]'),
+    ).toBeVisible();
+    await expect(
+      plan.locator('[data-opening="WINDOW"][data-wall="C"]'),
+    ).toBeVisible();
+  });
 });

@@ -209,6 +209,34 @@ export const tightRoomLayoutInput: ElementLayoutInput = {
   elements: [...livingKinds.map(defaultElement), addedElement('BALCONY_BLOCK')],
 };
 
+export const pinnedRoomLayoutInput: ElementLayoutInput = {
+  roomTypeCode: 'LIVING_ROOM',
+  room: { lengthM: 5, widthM: 4, heightM: 2.7 },
+  elements: [
+    {
+      ...defaultElement('DOOR_INTERIOR'),
+      placement: { wall: 'D', offsetMm: 600, bottomMm: 0 },
+      size: { widthMm: 900, heightMm: 2100 },
+      swing: { side: 'RIGHT', opens: 'OUT' },
+    },
+    {
+      ...defaultElement('WINDOW'),
+      placement: { wall: 'C', offsetMm: 1200, bottomMm: 900 },
+      size: { widthMm: 1200, heightMm: 1400 },
+    },
+    defaultElement('SKIRTING_FLOOR'),
+    defaultElement('SKIRTING_CEILING'),
+    defaultElement('CASING'),
+    defaultElement('WINDOW_SILL'),
+    {
+      ...addedElement('BALCONY_BLOCK'),
+      placement: { wall: 'C', offsetMm: 2700, bottomMm: 0 },
+      size: { widthMm: 1800, heightMm: 2100 },
+      swing: { side: 'RIGHT', opens: 'IN' },
+    },
+  ],
+};
+
 export function makeBedroomLayout(): RoomLayout {
   return {
     wallThicknessMm: 120,
@@ -480,5 +508,95 @@ export function makeTightRoomLayout(): RoomLayout {
         reason: 'NO_SPACE',
       },
     ],
+  };
+}
+
+export function makePinnedRoomLayout(): RoomLayout {
+  return {
+    wallThicknessMm: 120,
+    walls: {
+      A: { lengthMm: 4000 },
+      B: { lengthMm: 5000 },
+      C: { lengthMm: 4000 },
+      D: { lengthMm: 5000 },
+    },
+    openings: [
+      {
+        clientId: 'default:DOOR_INTERIOR:1',
+        typeId: elementTypeIds.DOOR_INTERIOR,
+        kind: 'DOOR_INTERIOR',
+        wall: 'D',
+        offsetMm: 600,
+        bottomMm: 0,
+        widthMm: 900,
+        heightMm: 2100,
+        depthMm: 40,
+        reduced: false,
+        casing: { widthMm: 70, depthMm: 10 },
+        sill: null,
+        swing: { side: 'RIGHT', opens: 'OUT' },
+      },
+      {
+        clientId: 'default:WINDOW:1',
+        typeId: elementTypeIds.WINDOW,
+        kind: 'WINDOW',
+        wall: 'C',
+        offsetMm: 1200,
+        bottomMm: 900,
+        widthMm: 1200,
+        heightMm: 1400,
+        depthMm: 70,
+        reduced: false,
+        casing: null,
+        sill: { depthMm: 250, thicknessMm: 30 },
+        swing: null,
+      },
+    ],
+    skirting: {
+      floor: {
+        typeId: elementTypeIds.SKIRTING_FLOOR,
+        heightMm: 60,
+        depthMm: 15,
+        runs: [
+          { wall: 'A', fromMm: 0, toMm: 4000 },
+          { wall: 'B', fromMm: 0, toMm: 5000 },
+          { wall: 'C', fromMm: 0, toMm: 4000 },
+          { wall: 'D', fromMm: 0, toMm: 600 },
+          { wall: 'D', fromMm: 1500, toMm: 5000 },
+        ],
+      },
+      ceiling: {
+        typeId: elementTypeIds.SKIRTING_CEILING,
+        heightMm: 50,
+        depthMm: 30,
+        runs: [
+          { wall: 'A', fromMm: 0, toMm: 4000 },
+          { wall: 'B', fromMm: 0, toMm: 5000 },
+          { wall: 'C', fromMm: 0, toMm: 4000 },
+          { wall: 'D', fromMm: 0, toMm: 5000 },
+        ],
+      },
+    },
+    skipped: [
+      {
+        clientId: 'added:BALCONY_BLOCK:1',
+        typeId: elementTypeIds.BALCONY_BLOCK,
+        kind: 'BALCONY_BLOCK',
+        reason: 'NO_SPACE',
+      },
+    ],
+  };
+}
+
+export function withDefaultSwing(layout: RoomLayout): RoomLayout {
+  return {
+    ...layout,
+    openings: layout.openings.map((opening) => ({
+      ...opening,
+      swing:
+        opening.kind === 'WINDOW' || opening.kind === 'ARCH'
+          ? null
+          : { side: 'LEFT', opens: 'IN' },
+    })),
   };
 }

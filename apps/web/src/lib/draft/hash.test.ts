@@ -1,4 +1,4 @@
-import type { Configuration } from '@roomwise/calc-engine';
+import type { Configuration, RoomElement } from '@roomwise/calc-engine';
 import { describe, expect, it } from 'vitest';
 import { configurationHash, stableJson } from './hash';
 
@@ -68,5 +68,39 @@ describe('configurationHash', () => {
       configurationHash({ ...configuration, totalAreaSqm: 61 }, 's1'),
     ).not.toBe(hash);
     expect(configurationHash(configuration, null)).not.toBe(hash);
+  });
+
+  it('follows the placement, size and swing of an opening', () => {
+    const door: RoomElement = {
+      clientId: 'default:DOOR_INTERIOR:1',
+      typeId: '00000000-0000-4000-8000-000000000901',
+      origin: 'DEFAULT',
+    };
+    const placed: RoomElement = {
+      ...door,
+      placement: { wall: 'C', offsetMm: 600, bottomMm: 0 },
+    };
+    const variants: RoomElement[] = [
+      door,
+      placed,
+      { ...door, placement: { wall: 'D', offsetMm: 600, bottomMm: 0 } },
+      { ...door, placement: { wall: 'C', offsetMm: 610, bottomMm: 0 } },
+      { ...placed, size: { widthMm: 900, heightMm: 2100 } },
+      { ...placed, swing: { side: 'RIGHT', opens: 'OUT' } },
+    ];
+    const hashes = variants.map((element) =>
+      configurationHash(
+        {
+          ...configuration,
+          rooms: configuration.rooms.map((room) => ({
+            ...room,
+            elements: [element],
+          })),
+        },
+        's1',
+      ),
+    );
+
+    expect(new Set(hashes).size).toBe(variants.length);
   });
 });
