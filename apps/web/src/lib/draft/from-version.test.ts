@@ -3,6 +3,7 @@ import { buildSaveRequest } from '@/features/configurator/result/build-save-requ
 import type { VersionView } from '@/lib/api/calculations';
 import { makeVersionView } from '@/test/fixtures/calculation';
 import { categoryIds, productIds } from '@/test/fixtures/catalog';
+import { pinnedRoomLayoutInput } from '@/test/fixtures/elements';
 import { makePricingData } from '@/test/fixtures/pricing-data';
 import { fromVersion } from './from-version';
 import { DraftV1Schema } from './schema';
@@ -288,6 +289,7 @@ describe('fromVersion', () => {
   it.each([
     ['a list', elements],
     ['an empty list', []],
+    ['a pinned list', pinnedRoomLayoutInput.elements],
   ])('restores elements as %s and matches the save request hash', (_, list) => {
     const pricing = makePricingData();
     const base = makeVersionView();

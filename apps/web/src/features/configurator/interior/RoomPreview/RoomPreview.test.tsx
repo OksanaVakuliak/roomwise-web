@@ -13,6 +13,7 @@ import { makeDraftRoom } from '@/test/fixtures/draft';
 import {
   makeBedroomLayout,
   makeElementCatalog,
+  withDefaultSwing,
 } from '@/test/fixtures/elements';
 import { renderWithProviders } from '@/test/render-with-providers';
 import { setViewport } from '@/test/viewports';
@@ -147,7 +148,7 @@ describe('RoomPreview', () => {
       rerender(<RoomPreview room={{ ...bedroom }} name="Bedroom" />);
     });
 
-    expect(canvas.props?.layout).toEqual(makeBedroomLayout());
+    expect(canvas.props?.layout).toEqual(withDefaultSwing(makeBedroomLayout()));
   });
 
   it('describes the room dimensions to screen readers', async () => {

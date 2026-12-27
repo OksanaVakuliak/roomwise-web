@@ -186,8 +186,11 @@ export {
   makeBedroomLayout,
   makeElementCatalog,
   makeLivingRoomLayout,
+  makePinnedRoomLayout,
   makeTightRoomLayout,
+  pinnedRoomLayoutInput,
   tightRoomLayoutInput,
+  withDefaultSwing,
 } from './elements';
 export {
   type Estimate,
