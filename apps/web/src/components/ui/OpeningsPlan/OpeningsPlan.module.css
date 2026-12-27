@@ -54,8 +54,7 @@
 }
 
 .hit:focus-visible {
-  outline: var(--focus-ring-width) solid var(--line);
-  outline-offset: var(--focus-ring-offset);
+  outline: none;
 }
 
 .mark {
@@ -63,6 +62,11 @@
   height: max(var(--space-14), calc(var(--span-y) * 100%));
   border: var(--stroke-1) dashed var(--line-2);
   pointer-events: none;
+}
+
+.hit:focus-visible + .mark {
+  outline: var(--focus-ring-width) solid var(--line);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .hit[aria-pressed="true"] + .mark {
