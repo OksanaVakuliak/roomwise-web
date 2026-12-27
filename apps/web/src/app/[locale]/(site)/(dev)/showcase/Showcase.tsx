@@ -10,6 +10,7 @@ import { EstimateSection } from './sections/EstimateSection';
 import { FormFieldsSection } from './sections/FormFieldsSection';
 import { HeaderSection } from './sections/HeaderSection';
 import { IconsSection } from './sections/IconsSection';
+import { OpeningsPlanSection } from './sections/OpeningsPlanSection';
 import { OverlaysSection } from './sections/OverlaysSection';
 import { RoomCanvasSection } from './sections/RoomCanvasSection';
 import { RoomPlanSection } from './sections/RoomPlanSection';
@@ -31,6 +32,7 @@ const SECTION_CONTENT: Partial<Record<ShowcaseSection, ComponentType>> = {
   stepTape: StepTapeSection,
   actions: ActionsSection,
   roomPlan: RoomPlanSection,
+  openingsPlan: OpeningsPlanSection,
   roomCanvas: RoomCanvasSection,
   sceneToolbar: SceneToolbarSection,
   sectionCut: SectionCutSection,
