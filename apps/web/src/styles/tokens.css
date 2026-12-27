@@ -209,6 +209,7 @@
 
   --overlay-modal-width: 30rem;
   --overlay-panel-width: 26.25rem;
+  --overlay-wide-width: 64rem;
   --overlay-sheet-height: 85dvh;
   --overlay-sheet-full-height: 100dvh;
   --scene-max-height: 50dvh;

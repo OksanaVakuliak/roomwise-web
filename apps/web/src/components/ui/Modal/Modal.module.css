@@ -49,6 +49,16 @@
   animation: rise var(--duration-base) var(--ease-enter);
 }
 
+.full {
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+}
+
+.fullRoot {
+  padding: 0;
+}
+
 .bottomRoot {
   padding: 0;
   align-items: flex-end;
@@ -61,8 +71,9 @@
 
 .header {
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-12);
   padding: var(--space-12) var(--space-16);
   border-bottom: var(--stroke-1-5) solid var(--line);
@@ -74,11 +85,20 @@
 }
 
 .title {
+  flex: 1 1 0;
+  min-width: min-content;
+  max-width: 100%;
   margin: 0;
+  overflow-wrap: break-word;
   font-family: var(--text-title-s-family);
   font-size: var(--text-title-s-size);
   font-weight: var(--text-title-s-weight);
   line-height: 1.2;
+}
+
+.close {
+  flex: none;
+  margin-inline-start: auto;
 }
 
 .body {
@@ -87,6 +107,19 @@
   font-family: var(--text-body-default-family);
   font-size: var(--text-body-default-size);
   line-height: 1.4;
+}
+
+@media (min-width: 768px) {
+  .fullRoot {
+    padding: var(--space-24);
+  }
+
+  .full {
+    height: auto;
+    max-width: var(--overlay-wide-width);
+    border: var(--stroke-1-5) solid var(--line);
+    box-shadow: var(--overlay-shadow) var(--line);
+  }
 }
 
 @keyframes fade {
