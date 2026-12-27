@@ -1,0 +1,161 @@
+.root {
+  --row: calc(var(--text-label-size) * 1.75);
+  --margin: calc(var(--row) * 2);
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  grid-template-columns:
+    var(--margin)
+    minmax(0, calc(var(--size-openings-plan-height) * var(--ratio)))
+    var(--margin);
+  grid-template-rows: var(--margin) auto var(--margin);
+  color: var(--line);
+  font-family: var(--text-body-s-family);
+  font-size: var(--text-label-size);
+}
+
+.area {
+  position: relative;
+  width: 100%;
+  grid-area: 2 / 2;
+  align-self: start;
+  aspect-ratio: var(--ratio);
+  background: var(--fill-a);
+}
+
+.hit,
+.mark {
+  position: absolute;
+  top: calc(var(--y) * 100%);
+  left: calc(var(--x) * 100%);
+  transform: translate(-50%, -50%);
+}
+
+.hit {
+  width: max(var(--size-target), calc(var(--span-x) * 100%));
+  height: max(var(--size-target), calc(var(--span-y) * 100%));
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hit:active {
+  cursor: grabbing;
+}
+
+.hit[aria-pressed="true"] {
+  z-index: 1;
+}
+
+.hit:focus-visible {
+  outline: var(--focus-ring-width) solid var(--line);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.mark {
+  width: max(var(--space-14), calc(var(--span-x) * 100%));
+  height: max(var(--space-14), calc(var(--span-y) * 100%));
+  border: var(--stroke-1) dashed var(--line-2);
+  pointer-events: none;
+}
+
+.hit[aria-pressed="true"] + .mark {
+  border: var(--stroke-2) solid var(--line);
+  background: var(--fill-a);
+}
+
+.wall {
+  min-width: var(--row);
+  font-weight: 600;
+  line-height: var(--row);
+  text-align: center;
+  pointer-events: none;
+}
+
+.wall[data-wall="A"] {
+  grid-area: 2 / 1;
+  align-self: center;
+  justify-self: start;
+}
+
+.wall[data-wall="B"] {
+  grid-area: 1 / 2;
+  align-self: start;
+  justify-self: center;
+}
+
+.wall[data-wall="C"] {
+  grid-area: 2 / 3;
+  align-self: center;
+  justify-self: end;
+}
+
+.wall[data-wall="D"] {
+  grid-area: 3 / 2;
+  align-self: end;
+  justify-self: center;
+}
+
+.distances {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  justify-content: space-between;
+  gap: var(--space-6);
+  pointer-events: none;
+}
+
+.distance {
+  line-height: var(--row);
+  white-space: nowrap;
+}
+
+.distances[data-wall="A"] {
+  width: var(--row);
+  flex-direction: column-reverse;
+  grid-area: 1 / 1 / -1 / 2;
+  justify-self: end;
+}
+
+.distances[data-wall="B"] {
+  height: var(--row);
+  grid-area: 1 / 1 / 2 / -1;
+  align-self: end;
+}
+
+.distances[data-wall="C"] {
+  width: var(--row);
+  flex-direction: column;
+  grid-area: 1 / 3 / -1 / -1;
+  justify-self: start;
+}
+
+.distances[data-wall="D"] {
+  height: var(--row);
+  flex-direction: row-reverse;
+  grid-area: 3 / 1 / -1 / -1;
+  align-self: start;
+}
+
+.distances:is([data-wall="A"], [data-wall="C"]) .distance {
+  writing-mode: vertical-rl;
+}
+
+.distances[data-wall="A"] .distance {
+  transform: rotate(0.5turn);
+}
+
+@media (forced-colors: active) {
+  .mark {
+    border-color: CanvasText;
+  }
+
+  .hit[aria-pressed="true"] + .mark {
+    border-color: Highlight;
+  }
+}
