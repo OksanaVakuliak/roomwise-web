@@ -1,5 +1,6 @@
 .root {
-  --row: calc(var(--text-label-size) * 1.75);
+  --row: calc(var(--text-label-size) * 1.25);
+  --plan-height: var(--size-openings-plan-height);
   --margin: calc(var(--row) * 2);
   display: grid;
   width: 100%;
@@ -7,7 +8,7 @@
   justify-content: center;
   grid-template-columns:
     var(--margin)
-    minmax(0, calc(var(--size-openings-plan-height) * var(--ratio)))
+    minmax(0, calc(var(--plan-height) * var(--ratio)))
     var(--margin);
   grid-template-rows: var(--margin) auto var(--margin);
   color: var(--line);
@@ -148,6 +149,12 @@
 
 .distances[data-wall="A"] .distance {
   transform: rotate(0.5turn);
+}
+
+@media (min-width: 768px) {
+  .root {
+    --plan-height: var(--size-openings-plan-height-desktop);
+  }
 }
 
 @media (forced-colors: active) {
