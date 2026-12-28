@@ -162,6 +162,31 @@ const skippedWindow = (reason: 'NO_SPACE' | 'TOO_LOW') =>
     name: `${nameOf('WINDOW')} — ${en.RoomPreview.elements.reason[reason]}`,
   });
 
+const status = () => screen.getByRole('status');
+const announced = () => status().firstElementChild;
+const key = (target: HTMLElement, name: string, shiftKey = false) =>
+  act(async () => {
+    fireEvent.keyDown(target, { key: name, shiftKey });
+  });
+const wallB = (
+  distance: number,
+  locale: Locale = 'en',
+  width = 140,
+  height = 150,
+) =>
+  translator(locale)('placedWindow', {
+    place: label(
+      'WINDOW',
+      catalogs[locale].RoomPreview.walls.B,
+      distance,
+      catalogs[locale].RoomPreview.walls.A,
+      locale,
+    ),
+    width: String(width),
+    height: String(height),
+    bottom: '85',
+  });
+
 const primary = { pointerId: 1, isPrimary: true, button: 0 };
 const at = (clientX: number) => ({ ...primary, clientX, clientY: 0 });
 const press = (target: HTMLElement) =>
@@ -202,7 +227,7 @@ describe('OpeningsEditor', () => {
 
     const dialog = screen.getByRole('dialog', { name: t('title') });
     expect(
-      within(dialog).getByRole('group', { name: t('plan') }),
+      within(dialog).getByRole('application', { name: t('plan') }),
     ).toBeInTheDocument();
     expect(screen.getByText(t('hint'))).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
@@ -391,7 +416,9 @@ describe('OpeningsEditor', () => {
 
     expect(distanceField()).toHaveValue('5');
     expect(distanceField()).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getAllByText(message)).toHaveLength(1);
+    expect(distanceField()).toHaveAccessibleDescription(
+      expect.stringContaining(message),
+    );
     expect(revision()).toBe(0);
     expect(stored().elements).toBeNull();
   });
@@ -403,7 +430,9 @@ describe('OpeningsEditor', () => {
     await type(value);
     await blur();
 
-    expect(screen.getByText(t('notANumber'))).toBeInTheDocument();
+    expect(distanceField()).toHaveAccessibleDescription(
+      expect.stringContaining(t('notANumber')),
+    );
     expect(distanceField()).toHaveValue(value);
     expect(revision()).toBe(0);
   });
@@ -551,7 +580,9 @@ describe('OpeningsEditor', () => {
 
     await enterSize(name, value);
 
-    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(sizeField(name)).toHaveAccessibleDescription(
+      expect.stringContaining(message),
+    );
     expect(sizeField(name)).toHaveValue(value);
     expect(sizeField(name)).toHaveAttribute('aria-invalid', 'true');
     expect(revision()).toBe(0);
@@ -564,7 +595,9 @@ describe('OpeningsEditor', () => {
 
     await enterSize('width', '120');
 
-    expect(screen.getByText(t('widest', { width: '100' }))).toBeInTheDocument();
+    expect(sizeField('width')).toHaveAccessibleDescription(
+      expect.stringContaining(t('widest', { width: '100' })),
+    );
     expect(revision()).toBe(0);
   });
 
@@ -574,7 +607,9 @@ describe('OpeningsEditor', () => {
 
     await enterSize('width', '80');
 
-    expect(screen.getByText(t('noWidth'))).toBeInTheDocument();
+    expect(sizeField('width')).toHaveAccessibleDescription(
+      expect.stringContaining(t('noWidth')),
+    );
     expect(revision()).toBe(0);
   });
 
@@ -584,7 +619,9 @@ describe('OpeningsEditor', () => {
 
     await enterSize('width', '80');
 
-    expect(screen.getByText(t('noWidthAnywhere'))).toBeInTheDocument();
+    expect(sizeField('width')).toHaveAccessibleDescription(
+      expect.stringContaining(t('noWidthAnywhere')),
+    );
     expect(revision()).toBe(0);
   });
 
@@ -625,8 +662,12 @@ describe('OpeningsEditor', () => {
     await enterSize('height', '100');
     await enterSize('bottom', '10');
 
-    expect(screen.getByText(t('noHeight'))).toBeInTheDocument();
-    expect(screen.getByText(t('noBottom'))).toBeInTheDocument();
+    expect(sizeField('height')).toHaveAccessibleDescription(
+      expect.stringContaining(t('noHeight')),
+    );
+    expect(sizeField('bottom')).toHaveAccessibleDescription(
+      expect.stringContaining(t('noBottom')),
+    );
     expect(revision()).toBe(0);
   });
 
@@ -655,7 +696,9 @@ describe('OpeningsEditor', () => {
 
     await enterSize('height', '130');
 
-    expect(screen.getByText(t('blocked'))).toBeInTheDocument();
+    expect(sizeField('height')).toHaveAccessibleDescription(
+      expect.stringContaining(t('blocked')),
+    );
     expect(revision()).toBe(0);
   });
 
@@ -722,7 +765,7 @@ describe('OpeningsEditor', () => {
       screen.getByText(en.RoomElements.refusal.NO_SIZE),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('group', { name: t('plan') }),
+      screen.queryByRole('application', { name: t('plan') }),
     ).not.toBeInTheDocument();
   });
 
@@ -731,7 +774,7 @@ describe('OpeningsEditor', () => {
 
     expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
     expect(
-      screen.queryByRole('group', { name: t('plan') }),
+      screen.queryByRole('application', { name: t('plan') }),
     ).not.toBeInTheDocument();
   });
 
@@ -753,6 +796,214 @@ describe('OpeningsEditor', () => {
         ).toBeInTheDocument();
       }
       expect(await axe(document.body)).toHaveNoViolations();
+
+      await key(target, 'ArrowRight');
+
+      expect(status()).toHaveTextContent(wallB(185, locale));
+      expect(await axe(document.body)).toHaveNoViolations();
     },
   );
+
+  it('keeps one empty status under the plan until something happens', async () => {
+    await renderEditor();
+
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(status()).toBeEmptyDOMElement();
+    expect(status()).toHaveAttribute('aria-atomic', 'true');
+
+    await selectWindow();
+
+    expect(status()).toBeEmptyDOMElement();
+  });
+
+  it.each([
+    [false, 185],
+    [true, 181],
+  ])(
+    'nudges with an arrow and says where it is, shift %s',
+    async (shift, cm) => {
+      await renderEditor();
+      const target = opening(windowAt(180));
+
+      await key(target, 'ArrowRight', shift);
+
+      expect(element(WINDOW)?.placement?.offsetMm).toBe(cm * 10);
+      expect(revision()).toBe(1);
+      expect(target).toHaveAttribute('aria-pressed', 'true');
+      expect(distanceField()).toHaveValue(String(cm));
+      expect(screen.getAllByRole('status')).toHaveLength(1);
+      expect(status()).toHaveTextContent(wallB(cm));
+    },
+  );
+
+  it('accumulates quick presses', async () => {
+    await renderEditor();
+    const target = opening(windowAt(180));
+
+    await act(async () => {
+      fireEvent.keyDown(target, { key: 'ArrowRight' });
+      fireEvent.keyDown(target, { key: 'ArrowRight' });
+    });
+
+    expect(element(WINDOW)?.placement?.offsetMm).toBe(1900);
+    expect(revision()).toBe(2);
+  });
+
+  it('says a door has no bottom', async () => {
+    await renderEditor();
+    const target = opening(label('DOOR_INTERIOR', 'A', 10, 'D'));
+
+    await key(target, 'ArrowUp');
+
+    expect(status()).toHaveTextContent(
+      t('placed', {
+        place: label('DOOR_INTERIOR', 'A', 15, 'D'),
+        width: '80',
+        height: '200',
+      }),
+    );
+  });
+
+  it.each([
+    ['ArrowLeft', 300, 'A'],
+    ['ArrowRight', 3300, 'C'],
+  ])(
+    'gives a visible reason at the corner for %s',
+    async (name, offsetMm, next) => {
+      const room = onlyWindow({});
+      await renderEditor({
+        room: {
+          ...room,
+          elements: (room.elements ?? []).map((entry) => ({
+            ...entry,
+            placement: { wall: 'B' as const, offsetMm, bottomMm: 850 },
+          })),
+        },
+      });
+      const target = opening(windowAt(offsetMm / 10));
+
+      await key(target, name);
+
+      expect(revision()).toBe(0);
+      expect(status()).toHaveTextContent(t('atCorner', { next }));
+      const message = announced();
+      expect(message?.className).toContain('announcement');
+
+      await key(target, name);
+
+      expect(status()).toHaveTextContent(t('atCorner', { next }));
+      expect(announced()).not.toBe(message);
+
+      await click(opening(windowAt(offsetMm / 10)));
+
+      expect(status()).toBeEmptyDOMElement();
+    },
+  );
+
+  it('names the opening that is in the way', async () => {
+    const room = onlyWindow({ lengthM: 6 });
+    await renderEditor({
+      room: {
+        ...room,
+        elements: [
+          ...(room.elements ?? []).map((entry) => ({
+            ...entry,
+            placement: { wall: 'B' as const, offsetMm: 500, bottomMm: 850 },
+          })),
+          {
+            clientId: DOOR,
+            typeId: elementTypeIds.DOOR_INTERIOR,
+            origin: 'DEFAULT' as const,
+            placement: { wall: 'B' as const, offsetMm: 2300, bottomMm: 0 },
+          },
+        ],
+      },
+    });
+    const target = opening(windowAt(50));
+    const reason = t('atOpening', { name: nameOf('DOOR_INTERIOR') });
+
+    for (let step = 0; step < 40; step += 1) {
+      if (status().textContent === reason) break;
+      await key(target, 'ArrowRight');
+    }
+    const written = revision();
+    await key(target, 'ArrowRight');
+
+    expect(status()).toHaveTextContent(reason);
+    expect(revision()).toBe(written);
+  });
+
+  it('announces a drag once on release and not during the preview', async () => {
+    await renderEditor();
+    const target = opening(windowAt(180));
+
+    await press(target);
+    await moveTo(target, 300);
+    await moveTo(target, 320);
+
+    expect(status()).toBeEmptyDOMElement();
+
+    await release(target, 320);
+
+    expect(status()).toHaveTextContent(wallB(250));
+    expect(announced()?.className).not.toContain('announcement');
+  });
+
+  it('announces a typed distance and size', async () => {
+    await renderEditor();
+    await selectWindow();
+
+    await type('100');
+    await enter();
+
+    expect(status()).toHaveTextContent(wallB(100));
+
+    await enterSize('width', '120');
+
+    expect(status().textContent).toContain('120 cm');
+  });
+
+  it('announces why an opening is still not on the plan', async () => {
+    await renderEditor({ room: onlyWindow({ widthM: 1.6, heightM: 2.3 }) });
+    await click(skippedWindow('TOO_LOW'));
+
+    await enterSize('height', '130');
+
+    expect(status()).toHaveTextContent(
+      `${nameOf('WINDOW')} — ${en.RoomPreview.elements.reason.NO_SPACE}`,
+    );
+  });
+
+  it.each([
+    ['width', '300', t('outOfRange', { min: '60', max: '240' })],
+    ['width', 'abc', t('sizeNotANumber')],
+  ] as const)(
+    'also says why the %s "%s" is refused',
+    async (name, value, message) => {
+      await renderEditor();
+      await selectWindow();
+
+      await enterSize(name, value);
+
+      expect(status()).toHaveTextContent(message);
+      expect(announced()?.className).not.toContain('announcement');
+      expect(sizeField(name)).toHaveAccessibleDescription(
+        expect.stringContaining(message),
+      );
+    },
+  );
+
+  it('also says why a distance or a wall is refused', async () => {
+    await renderEditor({ room: living({ widthM: 1 }) });
+    await selectWindow();
+
+    await chooseWall('C');
+
+    expect(status()).toHaveTextContent(t('noSpaceOnWall', { wall: 'C' }));
+
+    await type('abc');
+    await blur();
+
+    expect(status()).toHaveTextContent(t('notANumber'));
+  });
 });

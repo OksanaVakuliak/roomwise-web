@@ -1,9 +1,11 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { DRAFT_VERSION } from '@/lib/draft/migrate';
+import { THEME_STORAGE_KEY } from '@/lib/theme/constants';
 import { DRAFT_STORAGE_KEY } from '@/stores/draft';
 import { makeInteriorDraft } from '@/test/fixtures';
 import { disableWebGl } from './fixtures/webgl';
-import { catalogs, type Locale } from './keyboard';
+import { catalogs, type Locale, press, tabTo } from './keyboard';
 import { installMockApi, isLive } from './mock-api';
 
 const WINDOW = 'default:WINDOW:1';
@@ -73,6 +75,14 @@ async function applySize(
 ) {
   await sizeField(page, name).fill(value);
   await sizeField(page, name).press('Enter');
+}
+
+const status = (page: Page) => editor(page).getByRole('status');
+
+async function pressTimes(page: Page, key: string, times: number) {
+  for (let count = 0; count < times; count += 1) {
+    await page.keyboard.press(key);
+  }
 }
 
 const totalOf = (page: Page) =>
@@ -248,11 +258,11 @@ test.describe('arranging the openings', () => {
 
     await distanceField(page).fill('50');
     await distanceField(page).press('Enter');
-    await expect(
-      editor(page).getByText(
+    await expect(distanceField(page)).toHaveAccessibleDescription(
+      new RegExp(
         messagesOf().OpeningsEditor.noSpaceHere.replace('{distance}', '120'),
       ),
-    ).toBeVisible();
+    );
     expect(await placementOf(page, WINDOW)).toEqual(beside);
   });
 
@@ -282,13 +292,13 @@ test.describe('arranging the openings', () => {
     await expect.poll(storedWindow).toMatchObject(sized);
 
     await applySize(page, 'width', '300');
-    await expect(
-      editor(page).getByText(
+    await expect(sizeField(page, 'width')).toHaveAccessibleDescription(
+      new RegExp(
         messagesOf()
           .OpeningsEditor.outOfRange.replace('{min}', '60')
           .replace('{max}', '240'),
       ),
-    ).toBeVisible();
+    );
     expect(await storedWindow()).toMatchObject(sized);
 
     await closeEditor(page);
@@ -325,6 +335,98 @@ test.describe('arranging the openings', () => {
     await expect.poll(() => totalOf(page)).toBe(total);
     expect((await storedRoom(page)).selections).toEqual(selections);
   });
+
+  test('arranges the door with the keyboard alone', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openStep(page);
+    const { OpeningsEditor, RoomElements, RoomPreview } = messagesOf();
+    const { walls } = RoomPreview;
+    const elementsTab = page.getByRole('tab', { name: RoomElements.tab });
+    await tabTo(page, page.getByRole('tab', { selected: true }).first());
+    await expect(async () => {
+      await page.keyboard.press('ArrowRight');
+      await expect(elementsTab).toBeFocused({ timeout: 200 });
+    }).toPass();
+    await page.keyboard.press('Enter');
+    await press(page, RoomElements.arrange);
+
+    const door = opening(page, DOOR);
+    await tabTo(page, door);
+    await page.keyboard.press('Enter');
+    await tabTo(
+      page,
+      editor(page).getByRole('combobox', { name: OpeningsEditor.wall }),
+    );
+    await page.keyboard.press('Space');
+    await pressTimes(page, 'ArrowDown', 2);
+    await page.keyboard.press('Enter');
+    await expect(door).toHaveAttribute('data-wall', 'C');
+    await expect(status(page)).toContainText(walls.C);
+
+    await tabTo(page, door);
+    await pressTimes(page, 'ArrowDown', 6);
+    await page.keyboard.press('Shift+ArrowDown');
+    await expect
+      .poll(() => placementOf(page, DOOR))
+      .toEqual({ wall: 'C', offsetMm: 410, bottomMm: 0 });
+    const place = OpeningsEditor.opening
+      .split('{name}')[1]
+      .replace('{wall}', walls.C)
+      .replace('{distance}', '41')
+      .replace('{next}', walls.B);
+    await expect(status(page)).toContainText(place);
+
+    await pressTimes(page, 'ArrowUp', 8);
+    await expect(
+      status(page).getByText(
+        OpeningsEditor.atCorner.replace('{next}', walls.B),
+      ),
+    ).toBeVisible();
+    await expect(door).toBeFocused();
+    await expect
+      .poll(async () => (await placementOf(page, DOOR))?.offsetMm)
+      .toBe(100);
+
+    await page.keyboard.press('Escape');
+    await expect(editor(page)).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: RoomElements.arrange }),
+    ).toBeFocused();
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    for (const width of [390, 1280]) {
+      test(`has no axe violations in ${theme} theme at ${width}px`, async ({
+        page,
+      }) => {
+        await page.addInitScript(
+          ([key, value]) => window.localStorage.setItem(key, value),
+          [THEME_STORAGE_KEY, theme] as const,
+        );
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.setViewportSize({ width, height: 900 });
+        await openStep(page);
+        if (width < 768) {
+          await page
+            .getByRole('button', { name: messagesOf().ChosenList.openPicker })
+            .click();
+        }
+        await openElementsTab(page);
+        await openEditor(page);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await opening(page, DOOR).press('ArrowDown');
+        await expect(status(page)).toHaveText(/./);
+
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(
+          violations.map(({ id, nodes }) => ({
+            id,
+            targets: nodes.map(({ target }) => target.join(' ')),
+          })),
+        ).toEqual([]);
+      });
+    }
+  }
 
   test.describe('by touch', () => {
     test.use({ hasTouch: true });

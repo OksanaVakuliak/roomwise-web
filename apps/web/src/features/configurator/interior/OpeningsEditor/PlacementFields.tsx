@@ -23,6 +23,7 @@ export type PlacementFieldsProps = {
   lowCeiling: boolean;
   onWall: (clientId: string, wall: Wall, offsetMm: number) => boolean;
   onDistance: (clientId: string, target: OpeningTarget) => DistanceResult;
+  onRefuse: (message: string) => void;
 };
 
 export function PlacementFields({
@@ -34,6 +35,7 @@ export function PlacementFields({
   lowCeiling,
   onWall,
   onDistance,
+  onRefuse,
 }: PlacementFieldsProps) {
   const t = useTranslations('OpeningsEditor');
   const tWalls = useTranslations('RoomPreview.walls');
@@ -53,8 +55,9 @@ export function PlacementFields({
         ? tRefusal('TOO_LOW')
         : t('noSpaceOnWall', { wall: tWalls(next) });
       setEntry((current) => ({ ...current, wallError: message }));
+      onRefuse(message);
     },
-    [clientId, offsetMm, lowCeiling, onWall, t, tWalls, tRefusal],
+    [clientId, offsetMm, lowCeiling, onWall, onRefuse, t, tWalls, tRefusal],
   );
 
   const applyDistance = useCallback(
@@ -94,6 +97,7 @@ export function PlacementFields({
             valueMm={offsetMm}
             resetKey={key}
             onApply={applyDistance}
+            onRefuse={onRefuse}
           />
           <p className={styles.note}>
             {t('other', {

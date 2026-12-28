@@ -3,6 +3,7 @@
 import type { PlacedOpening, RoomLayout } from '@roomwise/calc-engine';
 import {
   type CSSProperties,
+  type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type RefObject,
@@ -16,6 +17,7 @@ import { RoomPlanDrawing } from '../RoomPlanDrawing/RoomPlanDrawing';
 import styles from './OpeningsPlan.module.css';
 import {
   dragTarget,
+  nudgeDelta,
   type RoomSizeMm,
   wallLength,
   wallPoint,
@@ -38,6 +40,7 @@ export type OpeningsPlanProps = {
   onMove: (clientId: string, target: OpeningTarget) => void;
   onMoveEnd: (clientId: string) => void;
   onMoveCancel: (clientId: string) => void;
+  onNudge: (clientId: string, deltaMm: number) => void;
   className?: string;
 };
 
@@ -111,6 +114,10 @@ type OpeningHandleProps = {
   onRelease: (event: PointerEvent<HTMLButtonElement>) => void;
   onInterrupt: (event: PointerEvent<HTMLButtonElement>) => void;
   onChoose: (event: MouseEvent, clientId: string) => void;
+  onArrow: (
+    event: KeyboardEvent<HTMLButtonElement>,
+    opening: PlacedOpening,
+  ) => void;
 };
 
 function OpeningHandle({
@@ -123,6 +130,7 @@ function OpeningHandle({
   onRelease,
   onInterrupt,
   onChoose,
+  onArrow,
 }: OpeningHandleProps) {
   const { clientId, wall } = opening;
   const style = placement(size, opening);
@@ -133,6 +141,10 @@ function OpeningHandle({
   const choose = useCallback(
     (event: MouseEvent) => onChoose(event, clientId),
     [onChoose, clientId],
+  );
+  const arrow = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => onArrow(event, opening),
+    [onArrow, opening],
   );
 
   return (
@@ -151,6 +163,7 @@ function OpeningHandle({
         onPointerCancel={onInterrupt}
         onLostPointerCapture={onInterrupt}
         onClick={choose}
+        onKeyDown={arrow}
       />
       <span className={styles.mark} style={style} aria-hidden="true" />
     </>
@@ -170,6 +183,7 @@ export function OpeningsPlan({
   onMove,
   onMoveEnd,
   onMoveCancel,
+  onNudge,
   className,
 }: OpeningsPlanProps) {
   const size = useMemo(
@@ -324,6 +338,28 @@ export function OpeningsPlan({
     [onSelect],
   );
 
+  const arrow = useCallback(
+    (
+      event: KeyboardEvent<HTMLButtonElement>,
+      { clientId, wall }: PlacedOpening,
+    ) => {
+      const { key, shiftKey, ctrlKey, altKey, metaKey } = event;
+      const delta = nudgeDelta(wall, key, shiftKey);
+      if (ctrlKey || altKey || metaKey || delta === null) {
+        return;
+      }
+      event.preventDefault();
+      if (drag.current?.moving) {
+        return;
+      }
+      if (clientId !== selectedId) {
+        onSelect(clientId);
+      }
+      onNudge(clientId, delta);
+    },
+    [selectedId, onSelect, onNudge],
+  );
+
   function distances(opening: PlacedOpening) {
     const { wall, offsetMm, widthMm } = opening;
     const rest = wallLength(size, wall) - offsetMm - widthMm;
@@ -337,7 +373,7 @@ export function OpeningsPlan({
 
   return (
     <div
-      role="group"
+      role="application"
       aria-label={label}
       className={cx(styles.root, className)}
       style={{ '--ratio': lengthCm / widthCm } as CSSProperties}
@@ -362,6 +398,7 @@ export function OpeningsPlan({
               onRelease={release}
               onInterrupt={interrupt}
               onChoose={choose}
+              onArrow={arrow}
             />
           );
         })}

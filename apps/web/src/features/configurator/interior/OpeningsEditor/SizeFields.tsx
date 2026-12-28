@@ -24,6 +24,7 @@ export type SizeFieldsProps = {
     size: { widthMm: number } | { heightMm: number },
   ) => SizeResult;
   onBottom: (clientId: string, bottomMm: number) => SizeResult;
+  onRefuse: (message: string) => void;
 };
 
 export function SizeFields({
@@ -34,6 +35,7 @@ export function SizeFields({
   hasBottom,
   onSize,
   onBottom,
+  onRefuse,
 }: SizeFieldsProps) {
   const t = useTranslations('OpeningsEditor');
   const tRefusal = useTranslations('RoomElements.refusal');
@@ -98,6 +100,7 @@ export function SizeFields({
         valueMm={widthMm}
         resetKey={resetKey}
         onApply={applyWidth}
+        onRefuse={onRefuse}
       />
       <CentimetreField
         label={t('height')}
@@ -106,6 +109,7 @@ export function SizeFields({
         valueMm={heightMm}
         resetKey={resetKey}
         onApply={applyHeight}
+        onRefuse={onRefuse}
       />
       {hasBottom ? (
         <CentimetreField
@@ -119,6 +123,7 @@ export function SizeFields({
           valueMm={bottomMm}
           resetKey={resetKey}
           onApply={applyBottom}
+          onRefuse={onRefuse}
         />
       ) : null}
     </div>

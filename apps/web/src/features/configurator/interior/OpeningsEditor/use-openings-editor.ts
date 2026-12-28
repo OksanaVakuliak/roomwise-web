@@ -1,4 +1,8 @@
-import type { PlacedOpening, RoomElement } from '@roomwise/calc-engine';
+import type {
+  PlacedOpening,
+  RoomElement,
+  RoomLayout,
+} from '@roomwise/calc-engine';
 import { useCallback, useRef, useState } from 'react';
 import type { OpeningTarget } from '@/components/ui';
 import { useElementCatalog } from '@/lib/api/elements';
@@ -6,6 +10,8 @@ import type { DraftRoom } from '@/lib/draft/schema';
 import {
   baseElements,
   moveOpening,
+  type NudgeResult,
+  nudgeOpening,
   openingSizes,
   resizeOpening,
   type SizeResult,
@@ -19,11 +25,16 @@ type Wall = PlacedOpening['wall'];
 
 type Preview = { room: DraftRoom; elements: RoomElement[] };
 
+export type Outcome = PlacedOpening | RoomLayout['skipped'][number];
+
 export type DistanceResult =
   | { ok: true }
   | { ok: false; nearestMm: number | null };
 
-export function useOpeningsEditor(room: DraftRoom) {
+export function useOpeningsEditor(
+  room: DraftRoom,
+  onSettled: (outcome: Outcome) => void,
+) {
   const { data: catalog, isError, refetch } = useElementCatalog();
   const setRoomElements = useDraft((state) => state.setRoomElements);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -62,6 +73,18 @@ export function useOpeningsEditor(room: DraftRoom) {
     setPreview(next);
   }, []);
 
+  const commit = useCallback(
+    (latest: DraftRoom, clientId: string, next: RoomElement[]) => {
+      setRoomElements(roomId, next);
+      const shown = roomLayout({ ...latest, elements: next }, catalog);
+      const isTarget = (entry: Outcome) => entry.clientId === clientId;
+      const outcome =
+        shown?.openings.find(isTarget) ?? shown?.skipped.find(isTarget);
+      if (outcome) onSettled(outcome);
+    },
+    [catalog, roomId, setRoomElements, onSettled],
+  );
+
   const move = useCallback(
     (clientId: string, target: OpeningTarget) => {
       const latest = latestRoom();
@@ -85,9 +108,9 @@ export function useOpeningsEditor(room: DraftRoom) {
       const from = at(latest);
       const to = at({ ...latest, elements: pending.elements });
       if (from?.wall === to?.wall && from?.offsetMm === to?.offsetMm) return;
-      setRoomElements(roomId, pending.elements);
+      commit(latest, clientId, pending.elements);
     },
-    [catalog, latestRoom, roomId, setRoomElements, show],
+    [catalog, latestRoom, commit, show],
   );
 
   const moveCancel = useCallback(() => show(null), [show]);
@@ -97,10 +120,10 @@ export function useOpeningsEditor(room: DraftRoom) {
       const latest = latestRoom();
       if (!catalog || !latest) return false;
       const result = moveOpening(latest, clientId, { wall, offsetMm }, catalog);
-      if (result.ok) setRoomElements(roomId, result.elements);
+      if (result.ok) commit(latest, clientId, result.elements);
       return result.ok;
     },
-    [catalog, latestRoom, roomId, setRoomElements],
+    [catalog, latestRoom, commit],
   );
 
   const placeAt = useCallback(
@@ -113,7 +136,7 @@ export function useOpeningsEditor(room: DraftRoom) {
         });
       const result = exact(target.offsetMm);
       if (result.ok) {
-        setRoomElements(roomId, result.elements);
+        commit(latest, clientId, result.elements);
         return { ok: true };
       }
       const near = moveOpening(latest, clientId, target, catalog);
@@ -127,15 +150,15 @@ export function useOpeningsEditor(room: DraftRoom) {
         .find((offsetMm) => exact(offsetMm).ok);
       return { ok: false, nearestMm: whole ?? spot.offsetMm };
     },
-    [catalog, latestRoom, roomId, setRoomElements],
+    [catalog, latestRoom, commit],
   );
 
   const write = useCallback(
-    (result: SizeResult) => {
-      if (result.ok) setRoomElements(roomId, result.elements);
+    (latest: DraftRoom, clientId: string, result: SizeResult) => {
+      if (result.ok) commit(latest, clientId, result.elements);
       return result;
     },
-    [roomId, setRoomElements],
+    [commit],
   );
 
   const resize = useCallback(
@@ -145,7 +168,8 @@ export function useOpeningsEditor(room: DraftRoom) {
     ): SizeResult => {
       const latest = latestRoom();
       if (!catalog || !latest) return { ok: false, reason: 'NO_SIZE' };
-      return write(resizeOpening(latest, clientId, size, catalog));
+      const result = resizeOpening(latest, clientId, size, catalog);
+      return write(latest, clientId, result);
     },
     [catalog, latestRoom, write],
   );
@@ -154,9 +178,21 @@ export function useOpeningsEditor(room: DraftRoom) {
     (clientId: string, bottomMm: number): SizeResult => {
       const latest = latestRoom();
       if (!catalog || !latest) return { ok: false, reason: 'NO_SIZE' };
-      return write(setBottom(latest, clientId, bottomMm, catalog));
+      const result = setBottom(latest, clientId, bottomMm, catalog);
+      return write(latest, clientId, result);
     },
     [catalog, latestRoom, write],
+  );
+
+  const nudge = useCallback(
+    (clientId: string, deltaMm: number): NudgeResult | null => {
+      const latest = latestRoom();
+      if (!catalog || !latest) return null;
+      const result = nudgeOpening(latest, clientId, deltaMm, catalog);
+      if (result?.ok) commit(latest, clientId, result.elements);
+      return result;
+    },
+    [catalog, latestRoom, commit],
   );
 
   return {
@@ -175,5 +211,6 @@ export function useOpeningsEditor(room: DraftRoom) {
     sizes,
     resize,
     lift,
+    nudge,
   };
 }

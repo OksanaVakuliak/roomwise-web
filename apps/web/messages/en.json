@@ -1240,7 +1240,7 @@
     "title": "Arrange openings",
     "close": "Close",
     "plan": "Room plan",
-    "hint": "Select an opening on the plan to set its place, or drag it along the walls.",
+    "hint": "Select an opening on the plan to set its place, or move it along the walls by dragging or with the arrow keys.",
     "opening": "{name}, wall {wall}, {distance} cm from the corner with wall {next}",
     "value": "{value} cm",
     "wall": "Wall",
@@ -1265,7 +1265,11 @@
     "noHeight": "With the bottom this high, the opening won't fit under the ceiling",
     "noBottom": "Reduce the window height first",
     "blocked": "This change would affect another opening. Move that one first",
-    "sizeNotANumber": "Enter the size in centimetres as a number"
+    "sizeNotANumber": "Enter the size in centimetres as a number",
+    "placed": "{place}. Width {width} cm, height {height} cm",
+    "placedWindow": "{place}. Width {width} cm, height {height} cm, bottom {bottom} cm above the floor",
+    "atCorner": "It can't go any closer to the corner with wall {next}",
+    "atOpening": "It can't go any closer to the next opening: {name}"
   },
   "Specification": {
     "title": "Choose materials",

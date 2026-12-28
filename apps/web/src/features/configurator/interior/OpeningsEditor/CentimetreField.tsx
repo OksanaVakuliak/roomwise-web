@@ -18,6 +18,7 @@ export type CentimetreFieldProps = {
   valueMm: number;
   resetKey: string;
   onApply: (mm: number) => string | undefined;
+  onRefuse: (message: string) => void;
 };
 
 type Entry = {
@@ -34,6 +35,7 @@ export function CentimetreField({
   valueMm,
   resetKey,
   onApply,
+  onRefuse,
 }: CentimetreFieldProps) {
   const t = useTranslations('OpeningsEditor');
   const cm = useCentimetres();
@@ -65,6 +67,7 @@ export function CentimetreField({
     const value = parseDecimal(text);
     if (value === null || value === undefined) {
       settle({ submitted: text, error: invalidMessage });
+      onRefuse(invalidMessage);
       return;
     }
     const target = Math.round(value) * CM_MM;
@@ -72,8 +75,19 @@ export function CentimetreField({
       settle({ text: initial, submitted: initial });
       return;
     }
-    settle({ submitted: text, error: onApply(target) });
-  }, [text, submitted, initial, valueMm, invalidMessage, onApply, settle]);
+    const error = onApply(target);
+    settle({ submitted: text, error });
+    if (error) onRefuse(error);
+  }, [
+    text,
+    submitted,
+    initial,
+    valueMm,
+    invalidMessage,
+    onApply,
+    onRefuse,
+    settle,
+  ]);
 
   const submit = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
