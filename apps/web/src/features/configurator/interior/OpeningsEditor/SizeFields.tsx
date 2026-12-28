@@ -52,9 +52,10 @@ export function SizeFields({
             max: cm(refusal.maxMm),
           });
         case 'NO_SPACE':
-          return refusal.widestMm === null
-            ? t('noWidth')
-            : t('widest', { width: cm(refusal.widestMm) });
+          if (refusal.widestMm !== null) {
+            return t('widest', { width: cm(refusal.widestMm) });
+          }
+          return t(wall === null ? 'noWidthAnywhere' : 'noWidth');
         case 'BLOCKED':
           return t('blocked');
         case 'TOO_LOW':
@@ -68,7 +69,7 @@ export function SizeFields({
             : t('tooHigh', { height: cm(refusal.limitMm) });
       }
     },
-    [t, tRefusal, cm],
+    [t, tRefusal, cm, wall],
   );
   const outcome = useCallback(
     (dimension: Dimension, result: SizeResult) =>

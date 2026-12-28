@@ -185,6 +185,11 @@ function wholeCm(mm: number, min: number): number | null {
   return floored < min ? null : floored;
 }
 
+const wholeRange = ({ min, max }: Range): Range => ({
+  min: Math.ceil(min / 10) * 10,
+  max: Math.floor(max / 10) * 10,
+});
+
 function currentSize({ element, type, shown }: FoundOpening) {
   const { widthMm, heightMm } = type;
   return {
@@ -194,6 +199,42 @@ function currentSize({ element, type, shown }: FoundOpening) {
     heightMm:
       shown?.heightMm ??
       clamp(element.size?.heightMm ?? heightMm.default, heightMm),
+  };
+}
+
+function freeOnWall(
+  { pinned, element, shown, dimensions }: FoundOpening,
+  catalog: ElementCatalog,
+) {
+  const { clientId, placement } = element;
+  return openingSpans({
+    room: dimensions,
+    elements: pinned,
+    catalog,
+    clientId,
+  }).filter(
+    ({ wall, fromMm, toMm }) =>
+      (!placement || wall === placement.wall) &&
+      (!shown ||
+        (fromMm <= shown.offsetMm && toMm >= shown.offsetMm + shown.widthMm)),
+  );
+}
+
+const widestOf = (spans: ReturnType<typeof openingSpans>) =>
+  Math.max(0, ...spans.map(({ fromMm, toMm }) => toMm - fromMm));
+
+function fittedSize(
+  found: FoundOpening,
+  bottomMm: number,
+  catalog: ElementCatalog,
+) {
+  const { element, type, shown } = found;
+  if (shown || element.size) return currentSize(found);
+  const fit = (available: number, range: ElementType['widthMm']) =>
+    Math.min(range.default, wholeCm(available, range.min) ?? range.min);
+  return {
+    widthMm: fit(widestOf(freeOnWall(found, catalog)), type.widthMm),
+    heightMm: fit(topLimit(found) - bottomMm, type.heightMm),
   };
 }
 
@@ -276,21 +317,20 @@ function resizeWidth(
   widthMm: number,
   catalog: ElementCatalog,
 ): SizeResult {
-  const { pinned, element, type, shown, dimensions } = found;
+  const { element, type, shown } = found;
   const { placement } = element;
   const current = currentSize(found);
-  const spans = openingSpans({
-    room: dimensions,
-    elements: pinned,
-    catalog,
-    clientId: element.clientId,
-  }).filter((span) => !placement || span.wall === placement.wall);
-  const widest = Math.max(0, ...spans.map((span) => span.toMm - span.fromMm));
+  const spans = freeOnWall(found, catalog);
+  const widest = widestOf(spans);
   const refuse = () =>
     noRoomFor(wholeCm(Math.min(widest, type.widthMm.max), type.widthMm.min));
   if (widthMm > widest) return refuse();
 
-  const resized = { ...element, size: { ...current, widthMm } };
+  const size = {
+    ...fittedSize(found, currentBottom(found), catalog),
+    widthMm,
+  };
+  const resized = { ...element, size };
   if (!placement) return applyResized(room, found, resized, catalog);
 
   const middle = (shown?.offsetMm ?? placement.offsetMm) + current.widthMm / 2;
@@ -325,7 +365,10 @@ function resizeHeight(
       ),
     });
   }
-  const size = { ...currentSize(found), heightMm };
+  const size = {
+    ...fittedSize(found, currentBottom(found), catalog),
+    heightMm,
+  };
   return applyResized(room, found, { ...element, size }, catalog);
 }
 
@@ -343,8 +386,8 @@ export function openingSizes(
     widthMm,
     heightMm,
     bottomMm: currentBottom(found),
-    width: { min: type.widthMm.min, max: type.widthMm.max },
-    height: { min: type.heightMm.min, max: type.heightMm.max },
+    width: wholeRange(type.widthMm),
+    height: wholeRange(type.heightMm),
     maxBottomMm:
       type.kind === 'WINDOW' && element.placement
         ? wholeCm(highestBottom(found), 0)
@@ -364,8 +407,8 @@ export function resizeOpening(
 
   const [value, range, resize] =
     'widthMm' in size
-      ? [size.widthMm, found.type.widthMm, resizeWidth]
-      : [size.heightMm, found.type.heightMm, resizeHeight];
+      ? [size.widthMm, wholeRange(found.type.widthMm), resizeWidth]
+      : [size.heightMm, wholeRange(found.type.heightMm), resizeHeight];
   if (value < range.min || value > range.max) {
     return sizeRefusal({
       reason: 'OUT_OF_RANGE',
@@ -386,7 +429,7 @@ export function setBottom(
   if (found === 'NO_SIZE') return sizeRefusal({ reason: found });
   if (found === 'NO_SPACE') return noRoomFor();
 
-  const { element, type } = found;
+  const { element, type, shown } = found;
   const { placement } = element;
   if (type.kind !== 'WINDOW' || !placement) return noRoomFor();
 
@@ -394,10 +437,15 @@ export function setBottom(
   if (bottomMm < 0 || bottomMm > highest) {
     return sizeRefusal({ reason: 'TOO_LOW', limitMm: wholeCm(highest, 0) });
   }
+  const fitted = fittedSize(found, bottomMm, catalog);
+  const size =
+    !shown && fitted.heightMm < currentSize(found).heightMm
+      ? { size: fitted }
+      : {};
   return applyResized(
     room,
     found,
-    { ...element, placement: { ...placement, bottomMm } },
+    { ...element, ...size, placement: { ...placement, bottomMm } },
     catalog,
   );
 }

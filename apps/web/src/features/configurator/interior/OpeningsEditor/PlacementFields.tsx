@@ -39,7 +39,7 @@ export function PlacementFields({
   const tWalls = useTranslations('RoomPreview.walls');
   const tRefusal = useTranslations('RoomElements.refusal');
   const cm = useCentimetres();
-  const key = `${clientId}:${wall}:${offsetMm}:${restMm}`;
+  const key = `${clientId}:${wall}:${offsetMm}:${restMm}:${lowCeiling}`;
   const fresh = { key, wallError: undefined as string | undefined };
   const [stored, setEntry] = useState(fresh);
   const entry = stored.key === key ? stored : fresh;

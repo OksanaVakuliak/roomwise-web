@@ -578,6 +578,32 @@ describe('OpeningsEditor', () => {
     expect(revision()).toBe(0);
   });
 
+  it('says when no wall has room for an opening without a place', async () => {
+    await renderEditor({ room: living({ lengthM: 1, widthM: 1 }) });
+    await click(skippedWindow('NO_SPACE'));
+
+    await enterSize('width', '80');
+
+    expect(screen.getByText(t('noWidthAnywhere'))).toBeInTheDocument();
+    expect(revision()).toBe(0);
+  });
+
+  it('stops blaming the ceiling once the height fits', async () => {
+    await renderEditor({ room: onlyWindow({ widthM: 1.6, heightM: 2.3 }) });
+    await click(skippedWindow('TOO_LOW'));
+    await chooseWall('C');
+    expect(wallSelect()).toHaveAccessibleDescription(
+      en.RoomElements.refusal.TOO_LOW,
+    );
+
+    await enterSize('height', '130');
+
+    expect(skippedWindow('NO_SPACE')).toBeInTheDocument();
+    expect(wallSelect()).not.toHaveAccessibleDescription(
+      en.RoomElements.refusal.TOO_LOW,
+    );
+  });
+
   it('returns a skipped window to the plan when it gets narrower', async () => {
     await renderEditor({ room: onlyWindow({ widthM: 1.6 }) });
     await click(skippedWindow('NO_SPACE'));
