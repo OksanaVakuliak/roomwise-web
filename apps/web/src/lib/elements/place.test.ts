@@ -592,3 +592,78 @@ describe('setBottom', () => {
     expect(openingOf(restored, windowId)).toMatchObject(shown);
   });
 });
+
+describe('resizing next to other openings', () => {
+  const other = 'added:WINDOW:1';
+  const othersOf = (room: LayoutRoom, clientId: string) =>
+    openingsOf(room).filter((opening) => opening.clientId !== clientId);
+
+  it.each([
+    ['height', { heightMm: 1300 }],
+    ['bottom', 700],
+  ] as const)(
+    'brings a window back by its %s without moving the one that took its place',
+    (_, change) => {
+      const room = {
+        ...bedroom,
+        heightM: 2.3,
+        elements: [
+          windowAt(windowId, 'B', 1300),
+          windowAt(other, 'B', 1300, 600, 1200),
+        ],
+      };
+      expect(openingsOf(room).map(({ clientId }) => clientId)).toEqual([other]);
+      const result =
+        typeof change === 'number'
+          ? setBottom(room, windowId, change, catalog)
+          : resizeOpening(room, windowId, change, catalog);
+      const next = { ...room, elements: sized(result) };
+      expect(othersOf(next, windowId)).toEqual(othersOf(room, windowId));
+      expect(openingOf(next, windowId)).toMatchObject({
+        wall: 'B',
+        offsetMm: 400,
+      });
+    },
+  );
+
+  it('refuses a height that would take the place of a shown opening', () => {
+    const room = {
+      ...bedroom,
+      heightM: 2.3,
+      elements: [
+        windowAt(windowId, 'B', 1300),
+        windowAt(other, 'B', 900, 2200, 1200),
+      ],
+    };
+    expect(openingsOf(room).map(({ clientId }) => clientId)).toEqual([other]);
+    expect(resizeOpening(room, windowId, { heightMm: 1300 }, catalog)).toEqual({
+      ok: false,
+      reason: 'NO_SPACE',
+      widestMm: null,
+    });
+  });
+
+  it('keeps the chosen place of a neighbour that gets space again', () => {
+    const waiting = windowAt(other, 'B', 3000, 800);
+    const room = {
+      ...bedroom,
+      lengthM: 3.2,
+      elements: [windowAt(windowId, 'B', 300, 2400), waiting],
+    };
+    expect(openingOf(room, other)).toBeUndefined();
+    const elements = sized(
+      resizeOpening(room, windowId, { widthMm: 600 }, catalog),
+    );
+    expect(openingOf({ ...room, elements }, other)).toBeDefined();
+    expect(find(elements, other)).toEqual(waiting);
+  });
+
+  it('records no size when only the bottom changes', () => {
+    const elements = sized(setBottom(bedroom, windowId, 900, catalog));
+    expect(find(elements, windowId)?.placement?.bottomMm).toBe(900);
+    expect(find(elements, windowId)?.size).toBeUndefined();
+    expect(
+      openingOf({ ...bedroom, heightM: 2.3, elements }, windowId),
+    ).toMatchObject({ heightMm: 900, reduced: true });
+  });
+});

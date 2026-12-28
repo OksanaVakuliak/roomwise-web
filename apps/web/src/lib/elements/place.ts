@@ -201,6 +201,13 @@ function currentBottom({ element, type, shown }: FoundOpening): number {
   return shown?.bottomMm ?? own ?? type.bottomMm;
 }
 
+function highestBottom(found: FoundOpening): number {
+  const { element, type, shown } = found;
+  const heightMm =
+    shown || element.size ? currentSize(found).heightMm : type.heightMm.min;
+  return topLimit(found) - heightMm;
+}
+
 function topLimit({ type, dimensions }: FoundOpening): number {
   const ceilingMm = Math.round(dimensions.heightM * 1000);
   return ceilingMm - (type.constraints?.minTopGapMm ?? 0);
@@ -213,21 +220,53 @@ function sizeRefusal(refusal: SizeRefusal): SizeResult {
 const noRoomFor = (widestMm: number | null = null) =>
   sizeRefusal({ reason: 'NO_SPACE', widestMm });
 
+function settled(
+  { pinned, type, dimensions }: FoundOpening,
+  resized: RoomElement,
+  catalog: ElementCatalog,
+): RoomElement {
+  const { placement, clientId } = resized;
+  if (!placement) return resized;
+  const spans = openingSpans({
+    room: dimensions,
+    elements: pinned,
+    catalog,
+    clientId,
+  });
+  const [offsetMm] = candidateWidths(resized, type, undefined).flatMap(
+    (widthMm) => nearestOffset(spans, { ...placement, widthMm }) ?? [],
+  );
+  return offsetMm === undefined
+    ? resized
+    : { ...resized, placement: { ...placement, offsetMm } };
+}
+
 function applyResized(
   room: LayoutRoom,
-  { pinned, element, shown, shownIn }: FoundOpening,
+  found: FoundOpening,
   resized: RoomElement,
   catalog: ElementCatalog,
 ): SizeResult {
-  const elements = pinned.map((entry) => (entry === element ? resized : entry));
-  const placed = shownIn(elements);
-  if (shown && placed?.offsetMm !== resized.placement?.offsetMm) {
+  const { pinned, element, shown } = found;
+  const next = shown ? resized : settled(found, resized, catalog);
+  const elements = pinned.map((entry) => (entry === element ? next : entry));
+  const openingsIn = (set: RoomElement[]) =>
+    roomLayout({ ...room, elements: set }, catalog)?.openings ?? [];
+  const openings = openingsIn(elements);
+  const placeOf = (clientId: string) => {
+    const opening = openings.find((entry) => entry.clientId === clientId);
+    return opening && `${opening.wall}:${opening.offsetMm}:${opening.widthMm}`;
+  };
+  const othersStay = openingsIn(pinned).every(
+    ({ clientId, wall, offsetMm, widthMm }) =>
+      clientId === element.clientId ||
+      placeOf(clientId) === `${wall}:${offsetMm}:${widthMm}`,
+  );
+  const placed = openings.find(({ clientId }) => clientId === next.clientId);
+  if (!othersStay || (shown && placed?.offsetMm !== next.placement?.offsetMm)) {
     return noRoomFor();
   }
-  const repinned = pinRoom({ ...room, elements }, catalog);
-  return repinned
-    ? { ok: true, elements: repinned }
-    : sizeRefusal({ reason: 'NO_SIZE' });
+  return { ok: true, elements: pinShown(elements, placed ? [placed] : []) };
 }
 
 function resizeWidth(
@@ -307,7 +346,7 @@ export function openingSizes(
     height: { min: type.heightMm.min, max: type.heightMm.max },
     maxBottomMm:
       type.kind === 'WINDOW' && element.placement
-        ? wholeCm(topLimit(found) - heightMm, 0)
+        ? wholeCm(highestBottom(found), 0)
         : null,
   };
 }
@@ -350,15 +389,14 @@ export function setBottom(
   const { placement } = element;
   if (type.kind !== 'WINDOW' || !placement) return noRoomFor();
 
-  const size = currentSize(found);
-  const highest = topLimit(found) - size.heightMm;
+  const highest = highestBottom(found);
   if (bottomMm < 0 || bottomMm > highest) {
     return sizeRefusal({ reason: 'TOO_LOW', limitMm: wholeCm(highest, 0) });
   }
   return applyResized(
     room,
     found,
-    { ...element, size, placement: { ...placement, bottomMm } },
+    { ...element, placement: { ...placement, bottomMm } },
     catalog,
   );
 }
