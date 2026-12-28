@@ -133,6 +133,35 @@ const enter = () =>
     fireEvent.keyDown(distanceField(), { key: 'Enter' });
   });
 
+type SizeName = 'width' | 'height' | 'bottom';
+const sizeField = (name: SizeName) =>
+  screen.getByRole('textbox', { name: t(name) }) as HTMLInputElement;
+const anyDistanceField = () =>
+  screen.queryByRole('textbox', { name: /^From the corner/ });
+const enterSize = (name: SizeName, value: string) =>
+  act(async () => {
+    fireEvent.change(sizeField(name), { target: { value } });
+    fireEvent.keyDown(sizeField(name), { key: 'Enter' });
+  });
+const range = (min: string, max: string) => t('range', { min, max });
+const onlyWindow = (room: Partial<DraftRoom>, widthMm = 1400) =>
+  living({
+    elements: [
+      {
+        clientId: WINDOW,
+        typeId: elementTypeIds.WINDOW,
+        origin: 'DEFAULT',
+        placement: { wall: 'A', offsetMm: 300, bottomMm: 850 },
+        size: { widthMm, heightMm: 1500 },
+      },
+    ],
+    ...room,
+  });
+const skippedWindow = (reason: 'NO_SPACE' | 'TOO_LOW') =>
+  screen.getByRole('button', {
+    name: `${nameOf('WINDOW')} — ${en.RoomPreview.elements.reason[reason]}`,
+  });
+
 const primary = { pointerId: 1, isPrimary: true, button: 0 };
 const at = (clientX: number) => ({ ...primary, clientX, clientY: 0 });
 const press = (target: HTMLElement) =>
@@ -388,7 +417,9 @@ describe('OpeningsEditor', () => {
     await chooseWall('D');
 
     expect(screen.queryByText(t('notANumber'))).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox')).not.toHaveValue('abc');
+    expect(
+      screen.getByRole('textbox', { name: t('distance', { next: 'C' }) }),
+    ).not.toHaveValue('abc');
   });
 
   it('lists a skipped opening and puts it back on a wall with space', async () => {
@@ -404,7 +435,7 @@ describe('OpeningsEditor', () => {
 
     expect(item).toHaveAttribute('aria-pressed', 'true');
     expect(wallSelect()).toHaveValue('A');
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(anyDistanceField()).not.toBeInTheDocument();
 
     await chooseWall('C');
     expect(wallSelect()).toHaveAccessibleDescription(
@@ -436,6 +467,224 @@ describe('OpeningsEditor', () => {
       en.RoomElements.refusal.TOO_LOW,
     );
     expect(revision()).toBe(0);
+  });
+
+  it('shows the size of a window with the allowed ranges', async () => {
+    await renderEditor();
+
+    await selectWindow();
+
+    expect(sizeField('width')).toHaveValue('140');
+    expect(sizeField('height')).toHaveValue('150');
+    expect(sizeField('bottom')).toHaveValue('85');
+    expect(sizeField('width')).toHaveAccessibleDescription(
+      expect.stringContaining(range('60', '240')),
+    );
+    expect(sizeField('height')).toHaveAccessibleDescription(
+      expect.stringContaining(range('90', '180')),
+    );
+    expect(sizeField('bottom')).toHaveAccessibleDescription(
+      expect.stringContaining(range('0', '110')),
+    );
+    expect(revision()).toBe(0);
+  });
+
+  it('has no bottom field for a door', async () => {
+    await renderEditor();
+
+    await click(opening(label('DOOR_INTERIOR', 'A', 10, 'D')));
+
+    expect(sizeField('width')).toHaveValue('80');
+    expect(sizeField('height')).toHaveValue('200');
+    expect(
+      screen.queryByRole('textbox', { name: t('bottom') }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each(['Enter', 'blur'])('applies a size once on %s', async (how) => {
+    await renderEditor();
+    await selectWindow();
+
+    await act(async () => {
+      fireEvent.change(sizeField('width'), { target: { value: '180,2' } });
+    });
+    expect(revision()).toBe(0);
+    if (how === 'Enter') {
+      await act(async () => {
+        fireEvent.keyDown(sizeField('width'), { key: 'Enter' });
+      });
+    }
+    await act(async () => {
+      fireEvent.blur(sizeField('width'));
+    });
+
+    expect(element(WINDOW)?.size).toEqual({ widthMm: 1800, heightMm: 1500 });
+    expect(sizeField('width')).toHaveValue('180');
+    expect(revision()).toBe(1);
+  });
+
+  it('changes the width, height and bottom of a window in turn', async () => {
+    await renderEditor();
+    const door = layout()?.openings.find(({ clientId }) => clientId === DOOR);
+    await selectWindow();
+
+    await enterSize('width', '180');
+    await enterSize('height', '140');
+    await enterSize('bottom', '80');
+
+    expect(element(WINDOW)?.size).toEqual({ widthMm: 1800, heightMm: 1400 });
+    expect(element(WINDOW)?.placement?.bottomMm).toBe(800);
+    expect(revision()).toBe(3);
+    expect(
+      layout()?.openings.find(({ clientId }) => clientId === DOOR),
+    ).toEqual(door);
+  });
+
+  it.each([
+    ['width', '300', t('outOfRange', { min: '60', max: '240' })],
+    ['height', '180', t('tooHigh', { height: '175' })],
+    ['bottom', '120', t('bottomTooHigh', { bottom: '110' })],
+    ['width', 'abc', t('sizeNotANumber')],
+  ] as const)('refuses the %s "%s"', async (name, value, message) => {
+    await renderEditor();
+    await selectWindow();
+
+    await enterSize(name, value);
+
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(sizeField(name)).toHaveValue(value);
+    expect(sizeField(name)).toHaveAttribute('aria-invalid', 'true');
+    expect(revision()).toBe(0);
+    expect(stored().elements).toBeNull();
+  });
+
+  it('names the widest width that fits the wall', async () => {
+    await renderEditor({ room: onlyWindow({ widthM: 1.6 }, 800) });
+    await click(opening(label('WINDOW', 'A', 30, 'D')));
+
+    await enterSize('width', '120');
+
+    expect(screen.getByText(t('widest', { width: '100' }))).toBeInTheDocument();
+    expect(revision()).toBe(0);
+  });
+
+  it('says when not even the smallest width fits', async () => {
+    await renderEditor({ room: stranded() });
+    await click(skippedWindow('NO_SPACE'));
+
+    await enterSize('width', '80');
+
+    expect(screen.getByText(t('noWidth'))).toBeInTheDocument();
+    expect(revision()).toBe(0);
+  });
+
+  it('says when no wall has room for an opening without a place', async () => {
+    await renderEditor({ room: living({ lengthM: 1, widthM: 1 }) });
+    await click(skippedWindow('NO_SPACE'));
+
+    await enterSize('width', '80');
+
+    expect(screen.getByText(t('noWidthAnywhere'))).toBeInTheDocument();
+    expect(revision()).toBe(0);
+  });
+
+  it('stops blaming the ceiling once the height fits', async () => {
+    await renderEditor({ room: onlyWindow({ widthM: 1.6, heightM: 2.3 }) });
+    await click(skippedWindow('TOO_LOW'));
+    await chooseWall('C');
+    expect(wallSelect()).toHaveAccessibleDescription(
+      en.RoomElements.refusal.TOO_LOW,
+    );
+
+    await enterSize('height', '130');
+
+    expect(skippedWindow('NO_SPACE')).toBeInTheDocument();
+    expect(wallSelect()).not.toHaveAccessibleDescription(
+      en.RoomElements.refusal.TOO_LOW,
+    );
+  });
+
+  it('returns a skipped window to the plan when it gets narrower', async () => {
+    await renderEditor({ room: onlyWindow({ widthM: 1.6 }) });
+    await click(skippedWindow('NO_SPACE'));
+    expect(sizeField('width')).toHaveValue('140');
+    expect(sizeField('bottom')).toHaveValue('85');
+
+    await enterSize('width', '80');
+
+    expect(layout()?.skipped).toEqual([]);
+    expect(sizeField('width')).toHaveValue('80');
+    expect(screen.queryByText(t('skipped'))).not.toBeInTheDocument();
+    expect(revision()).toBe(1);
+  });
+
+  it('explains a height and a bottom that leave no room at all', async () => {
+    await renderEditor({ room: onlyWindow({ heightM: 1.5 }) });
+    await click(skippedWindow('TOO_LOW'));
+
+    await enterSize('height', '100');
+    await enterSize('bottom', '10');
+
+    expect(screen.getByText(t('noHeight'))).toBeInTheDocument();
+    expect(screen.getByText(t('noBottom'))).toBeInTheDocument();
+    expect(revision()).toBe(0);
+  });
+
+  it('explains a height that would push another opening away', async () => {
+    const other = {
+      clientId: 'added:WINDOW:1',
+      typeId: elementTypeIds.WINDOW,
+      origin: 'ADDED' as const,
+      placement: { wall: 'A' as const, offsetMm: 900, bottomMm: 850 },
+      size: { widthMm: 2200, heightMm: 1200 },
+    };
+    const room = onlyWindow({ heightM: 2.3 }, 600);
+    await renderEditor({
+      room: {
+        ...room,
+        elements: [
+          ...(room.elements ?? []).map((entry) => ({
+            ...entry,
+            placement: { wall: 'A' as const, offsetMm: 1300, bottomMm: 850 },
+          })),
+          other,
+        ],
+      },
+    });
+    await click(skippedWindow('TOO_LOW'));
+
+    await enterSize('height', '130');
+
+    expect(screen.getByText(t('blocked'))).toBeInTheDocument();
+    expect(revision()).toBe(0);
+  });
+
+  it('drags from the place a typed width has just moved the window to', async () => {
+    await renderEditor();
+    const target = opening(windowAt(180));
+    await click(target);
+    sizeField('width').focus();
+    await act(async () => {
+      fireEvent.change(sizeField('width'), { target: { value: '180' } });
+    });
+
+    await press(target);
+    expect(element(WINDOW)?.placement?.offsetMm).toBe(1600);
+    await moveTo(target, 260);
+    await release(target, 260);
+
+    expect(element(WINDOW)?.placement?.offsetMm).toBe(1700);
+  });
+
+  it('drops a size error once another size changes', async () => {
+    await renderEditor();
+    await selectWindow();
+    await enterSize('width', '300');
+
+    await enterSize('height', '140');
+
+    expect(sizeField('width')).toHaveValue('140');
+    expect(sizeField('width')).not.toHaveAttribute('aria-invalid', 'true');
   });
 
   it('forgets the selection when the opening is removed', async () => {
@@ -498,6 +747,11 @@ describe('OpeningsEditor', () => {
       expect(
         screen.getByRole('combobox', { name: translator(locale)('wall') }),
       ).toBeInTheDocument();
+      for (const name of ['width', 'height', 'bottom'] as const) {
+        expect(
+          screen.getByRole('textbox', { name: translator(locale)(name) }),
+        ).toBeInTheDocument();
+      }
       expect(await axe(document.body)).toHaveNoViolations();
     },
   );

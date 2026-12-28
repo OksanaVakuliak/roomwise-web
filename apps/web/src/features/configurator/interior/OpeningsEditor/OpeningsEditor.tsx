@@ -10,6 +10,7 @@ import type { DraftRoom } from '@/lib/draft/schema';
 import { NEIGHBOURS } from '@/lib/elements/describe';
 import styles from './OpeningsEditor.module.css';
 import { PlacementFields } from './PlacementFields';
+import { SizeFields } from './SizeFields';
 import { SkippedOpenings } from './SkippedOpenings';
 import { useOpeningsEditor } from './use-openings-editor';
 
@@ -36,6 +37,9 @@ export function OpeningsEditor({ room, onClose }: OpeningsEditorProps) {
     moveCancel,
     placeOnWall,
     placeAt,
+    sizes,
+    resize,
+    lift,
   } = useOpeningsEditor(room);
 
   const nameOf = useCallback(
@@ -102,6 +106,11 @@ export function OpeningsEditor({ room, onClose }: OpeningsEditorProps) {
       return <p className={styles.note}>{tRefusal('NO_SIZE')}</p>;
     }
     const wall = placed?.wall ?? element?.placement?.wall ?? null;
+    const offsetMm = placed?.offsetMm ?? element?.placement?.offsetMm ?? 0;
+    const hasBottom =
+      (placed !== undefined || element?.placement !== undefined) &&
+      catalog.types.find((type) => type.id === selected?.typeId)?.kind ===
+        'WINDOW';
     return (
       <div className={styles.root}>
         <OpeningsPlan
@@ -126,7 +135,7 @@ export function OpeningsEditor({ room, onClose }: OpeningsEditorProps) {
               clientId={selected.clientId}
               name={nameOf(selected.typeId)}
               wall={wall}
-              offsetMm={placed?.offsetMm ?? element?.placement?.offsetMm ?? 0}
+              offsetMm={offsetMm}
               restMm={
                 placed
                   ? layout.walls[placed.wall].lengthMm -
@@ -141,6 +150,18 @@ export function OpeningsEditor({ room, onClose }: OpeningsEditorProps) {
           ) : (
             <p className={styles.note}>{t('hint')}</p>
           )}
+          {selected && sizes ? (
+            <SizeFields
+              key={`size:${selected.clientId}`}
+              clientId={selected.clientId}
+              wall={wall}
+              offsetMm={offsetMm}
+              sizes={sizes}
+              hasBottom={hasBottom}
+              onSize={resize}
+              onBottom={lift}
+            />
+          ) : null}
           <SkippedOpenings
             skipped={layout.skipped}
             selectedId={selectedId}

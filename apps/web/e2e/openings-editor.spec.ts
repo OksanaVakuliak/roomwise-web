@@ -56,7 +56,46 @@ const editor = (page: Page) =>
 const opening = (page: Page, clientId: string) =>
   editor(page).locator(`[data-opening-id="${clientId}"]`);
 
-const distanceField = (page: Page) => editor(page).getByRole('textbox');
+const distanceField = (page: Page) =>
+  editor(page).getByRole('textbox', {
+    name: messagesOf().OpeningsEditor.distance.split('{next}')[0],
+  });
+
+const sizeField = (page: Page, name: 'width' | 'height' | 'bottom') =>
+  editor(page).getByRole('textbox', {
+    name: messagesOf().OpeningsEditor[name],
+  });
+
+async function applySize(
+  page: Page,
+  name: 'width' | 'height' | 'bottom',
+  value: string,
+) {
+  await sizeField(page, name).fill(value);
+  await sizeField(page, name).press('Enter');
+}
+
+const totalOf = (page: Page) =>
+  page
+    .getByText(messagesOf().Configurator.totalLabel, { exact: true })
+    .filter({ visible: true })
+    .first()
+    .locator('xpath=following-sibling::b')
+    .innerText();
+
+async function setRoomSides(page: Page, lengthM: number, widthM: number) {
+  await page.goto(`/${test.info().project.name}/configurator/object`);
+  const { rooms } = messagesOf().ObjectStep;
+  await page.getByLabel(rooms.length, { exact: true }).fill(String(lengthM));
+  await page.getByLabel(rooms.width, { exact: true }).fill(String(widthM));
+  await page.getByLabel(rooms.width, { exact: true }).blur();
+  await expect
+    .poll(async () => {
+      const room = await storedRoom(page);
+      return [room.lengthM, room.widthM];
+    })
+    .toEqual([lengthM, widthM]);
+}
 
 const openStep = (page: Page) =>
   page.goto(`/${test.info().project.name}/configurator/interior`);
@@ -215,6 +254,76 @@ test.describe('arranging the openings', () => {
       ),
     ).toBeVisible();
     expect(await placementOf(page, WINDOW)).toEqual(beside);
+  });
+
+  test('sizes the window and keeps the size through a smaller room', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openStep(page);
+    await openElementsTab(page);
+    const { selections } = await storedRoom(page);
+    const total = await totalOf(page);
+    expect(total).toMatch(/[1-9]/);
+    await openEditor(page);
+    await opening(page, WINDOW).click();
+
+    await applySize(page, 'width', '180');
+    await applySize(page, 'height', '140');
+    await applySize(page, 'bottom', '80');
+    const sized = {
+      placement: { wall: 'B', offsetMm: 1100, bottomMm: 800 },
+      size: { widthMm: 1800, heightMm: 1400 },
+    };
+    const storedWindow = async () =>
+      (await storedRoom(page)).elements?.find(
+        (element: { clientId: string }) => element.clientId === WINDOW,
+      );
+    await expect.poll(storedWindow).toMatchObject(sized);
+
+    await applySize(page, 'width', '300');
+    await expect(
+      editor(page).getByText(
+        messagesOf()
+          .OpeningsEditor.outOfRange.replace('{min}', '60')
+          .replace('{max}', '240'),
+      ),
+    ).toBeVisible();
+    expect(await storedWindow()).toMatchObject(sized);
+
+    await closeEditor(page);
+    const sill = messagesOf().RoomPreview.elements.sill.replace(
+      '{height}',
+      '80',
+    );
+    await expect(page.locator('body')).toContainText('180 × 140');
+    await expect(page.locator('body')).toContainText(sill);
+    expect(await totalOf(page)).toBe(total);
+
+    await setRoomSides(page, 1.5, 1.5);
+    await openStep(page);
+    await openElementsTab(page);
+    await page
+      .getByRole('button', { name: messagesOf().RoomElements.arrange })
+      .click();
+    const skipped = editor(page).getByRole('button', {
+      name: messagesOf().RoomPreview.elements.reason.NO_SPACE,
+    });
+    await expect(skipped).toHaveCount(1);
+    await expect(opening(page, WINDOW)).toHaveCount(0);
+    expect(await storedWindow()).toMatchObject(sized);
+
+    await setRoomSides(page, ROOM.lengthM, ROOM.widthM);
+    await openStep(page);
+    await openElementsTab(page);
+    await openEditor(page);
+    await expect(opening(page, WINDOW)).toHaveAttribute('data-wall', 'B');
+    await opening(page, WINDOW).click();
+    await expect(distanceField(page)).toHaveValue('110');
+    await expect(sizeField(page, 'width')).toHaveValue('180');
+    await closeEditor(page);
+    await expect.poll(() => totalOf(page)).toBe(total);
+    expect((await storedRoom(page)).selections).toEqual(selections);
   });
 
   test.describe('by touch', () => {

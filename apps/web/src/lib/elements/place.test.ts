@@ -15,9 +15,13 @@ import {
 import {
   isPinned,
   moveOpening,
+  openingSizes,
   type PlaceResult,
   pinElement,
   pinRoom,
+  resizeOpening,
+  type SizeResult,
+  setBottom,
 } from './place';
 import { type LayoutRoom, roomLayout } from './room-layout';
 
@@ -285,5 +289,509 @@ describe('moveOpening', () => {
     expect(
       moveOpening(room, windowId, { wall: 'C', offsetMm: 600 }, catalog),
     ).toEqual({ ok: false, reason: 'NO_SIZE' });
+  });
+});
+
+const sized = (result: SizeResult): RoomElement[] => {
+  if (!result.ok) throw new Error(result.reason);
+  expect(RoomElementsSchema.safeParse(result.elements).success).toBe(true);
+  return result.elements;
+};
+
+const furnished = (...extra: RoomElement[]): LayoutRoom => ({
+  ...bedroom,
+  elements: [...structuredClone(defaults), ...extra],
+});
+
+const windowAt = (
+  clientId: string,
+  wall: PlacedOpening['wall'],
+  offsetMm: number,
+  widthMm = 600,
+  heightMm = 1500,
+  bottomMm = 850,
+) =>
+  entry(clientId, 'WINDOW', {
+    placement: { wall, offsetMm, bottomMm },
+    size: { widthMm, heightMm },
+  });
+
+const otherId = 'added:WINDOW:1';
+
+const withWindow = (window: RoomElement, ...extra: RoomElement[]) => ({
+  ...bedroom,
+  elements: [
+    ...defaults.filter((e) => e.clientId !== windowId),
+    window,
+    ...extra,
+  ],
+});
+
+describe('openingSizes', () => {
+  it('reads the shown sizes and the catalog limits', () => {
+    expect(openingSizes(bedroom, windowId, catalog)).toEqual({
+      widthMm: 1400,
+      heightMm: 1500,
+      bottomMm: 850,
+      width: { min: 600, max: 2400 },
+      height: { min: 900, max: 1800 },
+      maxBottomMm: 1100,
+    });
+    expect(openingSizes(bedroom, door, catalog)).toMatchObject({
+      widthMm: 800,
+      bottomMm: 0,
+      maxBottomMm: null,
+    });
+  });
+
+  it('reads the recorded sizes of a skipped window', () => {
+    const room = { ...furnished(windowAt(otherId, 'D', 300, 1000, 1800, 900)) };
+    expect(
+      openingSizes({ ...room, heightM: 2.4 }, otherId, catalog),
+    ).toMatchObject({
+      widthMm: 1000,
+      heightMm: 1800,
+      bottomMm: 900,
+      maxBottomMm: 500,
+    });
+  });
+
+  it('is null for a finish, an unknown id and a room without size', () => {
+    expect(openingSizes(bedroom, 'default:CASING:1', catalog)).toBeNull();
+    expect(openingSizes(bedroom, 'added:ARCH:9', catalog)).toBeNull();
+    expect(
+      openingSizes({ ...bedroom, widthM: null }, windowId, catalog),
+    ).toBeNull();
+  });
+});
+
+describe('resizeOpening', () => {
+  const resize = (
+    room: LayoutRoom,
+    size: Parameters<typeof resizeOpening>[2],
+    clientId = windowId,
+  ) => resizeOpening(room, clientId, size, catalog);
+
+  it('keeps the middle of the opening in place', () => {
+    const elements = sized(resize(bedroom, { widthMm: 1800 }));
+    expect(openingOf({ ...bedroom, elements }, windowId)).toMatchObject({
+      wall: 'B',
+      offsetMm: 1100,
+      widthMm: 1800,
+      heightMm: 1500,
+    });
+    expect(find(elements, windowId)?.size).toEqual({
+      widthMm: 1800,
+      heightMm: 1500,
+    });
+    expect(bedroom.elements).toBeNull();
+  });
+
+  it('shifts away from a corner', () => {
+    const room = withWindow(windowAt(windowId, 'B', 300));
+    const elements = sized(resize(room, { widthMm: 1400 }));
+    expect(openingOf({ ...room, elements }, windowId)).toMatchObject({
+      offsetMm: 300,
+      widthMm: 1400,
+    });
+  });
+
+  it('shifts away from a neighbour and leaves it as it was', () => {
+    const room = furnished(windowAt(otherId, 'B', 3000));
+    const elements = sized(resize(room, { widthMm: 1800 }));
+    const next = { ...room, elements };
+    expect(openingOf(next, windowId)).toMatchObject({
+      offsetMm: 900,
+      widthMm: 1800,
+    });
+    expect(openingOf(next, otherId)).toEqual(openingOf(room, otherId));
+    expect(openingOf(next, door)).toEqual(openingOf(room, door));
+  });
+
+  it('names the catalog limits', () => {
+    expect(resize(bedroom, { widthMm: 2500 })).toEqual({
+      ok: false,
+      reason: 'OUT_OF_RANGE',
+      minMm: 600,
+      maxMm: 2400,
+    });
+    expect(resize(bedroom, { heightMm: 800 })).toEqual({
+      ok: false,
+      reason: 'OUT_OF_RANGE',
+      minMm: 900,
+      maxMm: 1800,
+    });
+  });
+
+  it('names the widest width the wall takes', () => {
+    const room = withWindow(
+      windowAt(windowId, 'B', 300),
+      windowAt(otherId, 'B', 2005),
+    );
+    expect(resize(room, { widthMm: 1500 })).toEqual({
+      ok: false,
+      reason: 'NO_SPACE',
+      widestMm: 1400,
+    });
+    const elements = sized(resize(room, { widthMm: 1400 }));
+    expect(openingOf({ ...room, elements }, windowId)).toMatchObject({
+      offsetMm: 300,
+      widthMm: 1400,
+    });
+  });
+
+  it('names the tallest height under the ceiling', () => {
+    expect(resize(bedroom, { heightMm: 1800 })).toEqual({
+      ok: false,
+      reason: 'TOO_LOW',
+      limitMm: 1750,
+    });
+    const elements = sized(resize(bedroom, { heightMm: 1750 }));
+    expect(openingOf({ ...bedroom, elements }, windowId)).toMatchObject({
+      widthMm: 1400,
+      heightMm: 1750,
+    });
+  });
+
+  it('has no limit when even the smallest height does not fit', () => {
+    expect(resize({ ...bedroom, heightM: 1.8 }, { heightMm: 900 })).toEqual({
+      ok: false,
+      reason: 'TOO_LOW',
+      limitMm: null,
+    });
+  });
+
+  it('keeps the swing', () => {
+    const swing = { side: 'RIGHT', opens: 'OUT' } as const;
+    const room = {
+      ...bedroom,
+      elements: [entry(door, 'DOOR_INTERIOR', { ...at('A', 600), swing })],
+    };
+    const elements = sized(resize(room, { widthMm: 900 }, door));
+    expect(find(elements, door)).toMatchObject({
+      swing,
+      size: { widthMm: 900, heightMm: 2000 },
+      placement: { wall: 'A', offsetMm: 550, bottomMm: 0 },
+    });
+  });
+
+  it('records only the size of a skipped opening without a place', () => {
+    const room = { ...bedroom, heightM: 1.8 };
+    const elements = sized(resize(room, { widthMm: 1000 }));
+    expect(find(elements, windowId)).toEqual({
+      ...defaults[1],
+      size: { widthMm: 1000, heightMm: 900 },
+    });
+  });
+
+  it('pins a skipped opening without a place once it shows', () => {
+    const size = { widthMm: 1400, heightMm: 1800 };
+    const room = withWindow(entry(windowId, 'WINDOW', { size }));
+    const elements = sized(resize(room, { heightMm: 1500 }));
+    expect(find(elements, windowId)?.placement).toEqual({
+      wall: 'B',
+      offsetMm: 1300,
+      bottomMm: 850,
+    });
+  });
+
+  it('refuses a width no wall takes for an opening without a place', () => {
+    const balcony = entry('added:BALCONY_BLOCK:1', 'BALCONY_BLOCK');
+    const room = { ...tight, elements: [...defaults, balcony] };
+    expect(resize(room, { widthMm: 1300 }, balcony.clientId)).toEqual({
+      ok: false,
+      reason: 'NO_SPACE',
+      widestMm: null,
+    });
+  });
+
+  it.each([
+    [[{ widthMm: 1800 }, { heightMm: 1400 }]],
+    [[{ heightMm: 1400 }, { widthMm: 1800 }]],
+  ])('mends a window too wide and too tall with %o', ([first, second]) => {
+    const room = {
+      ...withWindow(windowAt(windowId, 'B', 300, 2400, 1800, 800)),
+      lengthM: 2.5,
+      heightM: 2.4,
+    };
+    const half = { ...room, elements: sized(resize(room, first)) };
+    expect(openingOf(half, windowId)).toBeUndefined();
+    const elements = sized(resize(half, second));
+    expect(openingOf({ ...room, elements }, windowId)).toMatchObject({
+      offsetMm: 400,
+      widthMm: 1800,
+      heightMm: 1400,
+    });
+  });
+
+  it('refuses a finish, an unknown id and a room without size', () => {
+    for (const clientId of ['added:ARCH:9', 'default:CASING:1']) {
+      const refusal = { ok: false, reason: 'NO_SPACE', widestMm: null };
+      expect(resize(bedroom, { widthMm: 900 }, clientId)).toEqual(refusal);
+      expect(setBottom(bedroom, clientId, 900, catalog)).toEqual(refusal);
+    }
+    const unsized = { ...bedroom, lengthM: null };
+    const noSize = { ok: false, reason: 'NO_SIZE' };
+    expect(resize(unsized, { widthMm: 900 })).toEqual(noSize);
+    expect(setBottom(unsized, windowId, 900, catalog)).toEqual(noSize);
+  });
+});
+
+describe('setBottom', () => {
+  it('names the highest bottom under the ceiling', () => {
+    const refusal = { ok: false, reason: 'TOO_LOW', limitMm: 1100 };
+    expect(setBottom(bedroom, windowId, 1200, catalog)).toEqual(refusal);
+    expect(setBottom(bedroom, windowId, -10, catalog)).toEqual(refusal);
+    const elements = sized(setBottom(bedroom, windowId, 1100, catalog));
+    expect(openingOf({ ...bedroom, elements }, windowId)).toMatchObject({
+      bottomMm: 1100,
+      offsetMm: 1300,
+    });
+  });
+
+  it('is only for a window', () => {
+    expect(setBottom(bedroom, door, 100, catalog)).toEqual({
+      ok: false,
+      reason: 'NO_SPACE',
+      widestMm: null,
+    });
+  });
+
+  it('makes a 180 by 140 window at 80 and keeps it through a smaller room', () => {
+    const room = furnished(windowAt(otherId, 'D', 1000));
+    const wide = {
+      ...room,
+      elements: sized(
+        resizeOpening(room, windowId, { widthMm: 1800 }, catalog),
+      ),
+    };
+    const short = {
+      ...room,
+      elements: sized(
+        resizeOpening(wide, windowId, { heightMm: 1400 }, catalog),
+      ),
+    };
+    const done = {
+      ...room,
+      elements: sized(setBottom(short, windowId, 800, catalog)),
+    };
+    const shown = {
+      wall: 'B',
+      offsetMm: 1100,
+      widthMm: 1800,
+      heightMm: 1400,
+      bottomMm: 800,
+    };
+    expect(openingOf(done, windowId)).toMatchObject(shown);
+    expect(openingOf(done, otherId)).toEqual(openingOf(room, otherId));
+    expect(openingOf(done, door)).toEqual(openingOf(room, door));
+
+    const low = { ...done, heightM: 2.2 };
+    expect(openingOf(low, windowId)).toBeUndefined();
+    const restored = { ...low, elements: pinRoom(low, catalog), heightM: 2.7 };
+    expect(openingOf(restored, windowId)).toMatchObject(shown);
+  });
+});
+
+describe('resizing next to other openings', () => {
+  const other = 'added:WINDOW:1';
+  const othersOf = (room: LayoutRoom, clientId: string) =>
+    openingsOf(room).filter((opening) => opening.clientId !== clientId);
+
+  it.each([
+    ['height', { heightMm: 1300 }],
+    ['bottom', 700],
+  ] as const)(
+    'brings a window back by its %s without moving the one that took its place',
+    (_, change) => {
+      const room = {
+        ...bedroom,
+        heightM: 2.3,
+        elements: [
+          windowAt(windowId, 'B', 1300),
+          windowAt(other, 'B', 1300, 600, 1200),
+        ],
+      };
+      expect(openingsOf(room).map(({ clientId }) => clientId)).toEqual([other]);
+      const result =
+        typeof change === 'number'
+          ? setBottom(room, windowId, change, catalog)
+          : resizeOpening(room, windowId, change, catalog);
+      const next = { ...room, elements: sized(result) };
+      expect(othersOf(next, windowId)).toEqual(othersOf(room, windowId));
+      expect(openingOf(next, windowId)).toMatchObject({
+        wall: 'B',
+        offsetMm: 400,
+      });
+    },
+  );
+
+  it('refuses a height that would take the place of a shown opening', () => {
+    const room = {
+      ...bedroom,
+      heightM: 2.3,
+      elements: [
+        windowAt(windowId, 'B', 1300),
+        windowAt(other, 'B', 900, 2200, 1200),
+      ],
+    };
+    expect(openingsOf(room).map(({ clientId }) => clientId)).toEqual([other]);
+    expect(resizeOpening(room, windowId, { heightMm: 1300 }, catalog)).toEqual({
+      ok: false,
+      reason: 'BLOCKED',
+    });
+  });
+
+  it('keeps the chosen place of a neighbour that gets space again', () => {
+    const waiting = windowAt(other, 'B', 3000, 800);
+    const room = {
+      ...bedroom,
+      lengthM: 3.2,
+      elements: [windowAt(windowId, 'B', 300, 2400), waiting],
+    };
+    expect(openingOf(room, other)).toBeUndefined();
+    const elements = sized(
+      resizeOpening(room, windowId, { widthMm: 600 }, catalog),
+    );
+    expect(openingOf({ ...room, elements }, other)).toBeDefined();
+    expect(find(elements, other)).toEqual(waiting);
+  });
+
+  it('records no size when only the bottom changes', () => {
+    const elements = sized(setBottom(bedroom, windowId, 900, catalog));
+    expect(find(elements, windowId)?.placement?.bottomMm).toBe(900);
+    expect(find(elements, windowId)?.size).toBeUndefined();
+    expect(
+      openingOf({ ...bedroom, heightM: 2.3, elements }, windowId),
+    ).toMatchObject({ heightMm: 900, reduced: true });
+  });
+});
+
+describe('resizing a hidden opening without its own size', () => {
+  const blocker = windowAt('added:WINDOW:1', 'B', 850, 2200);
+  const pinnedWindow = (bottomMm: number) =>
+    entry(windowId, 'WINDOW', {
+      placement: { wall: 'B', offsetMm: 300, bottomMm },
+    });
+
+  it('keeps the width small enough to move to another wall', () => {
+    const room = {
+      ...bedroom,
+      widthM: 1.4,
+      elements: [blocker, pinnedWindow(850)],
+    };
+    expect(openingOf(room, windowId)).toBeUndefined();
+    const elements = sized(
+      resizeOpening(room, windowId, { heightMm: 1200 }, catalog),
+    );
+    expect(find(elements, windowId)?.size).toEqual({
+      widthMm: 600,
+      heightMm: 1200,
+    });
+    const moved = moveOpening(
+      { ...room, elements },
+      windowId,
+      { wall: 'C', offsetMm: 300 },
+      catalog,
+    );
+    expect(moved.ok).toBe(true);
+  });
+
+  it('keeps the tallest height that fits when the width changes', () => {
+    const room = { ...bedroom, heightM: 2.5, elements: [pinnedWindow(1900)] };
+    const elements = sized(
+      resizeOpening(room, windowId, { widthMm: 1000 }, catalog),
+    );
+    expect(find(elements, windowId)?.size).toEqual({
+      widthMm: 1000,
+      heightMm: 900,
+    });
+    expect(
+      openingSizes({ ...room, elements }, windowId, catalog)?.maxBottomMm,
+    ).toBe(1500);
+  });
+
+  it('returns with the tallest height a new bottom leaves', () => {
+    const room = { ...bedroom, heightM: 2.5, elements: [pinnedWindow(1900)] };
+    const elements = sized(setBottom(room, windowId, 1000, catalog));
+    expect(openingOf({ ...room, elements }, windowId)).toMatchObject({
+      bottomMm: 1000,
+      widthMm: 1400,
+      heightMm: 1400,
+    });
+  });
+});
+
+describe('the limits of a new width', () => {
+  it('stays on its side of a neighbour', () => {
+    const room = {
+      ...bedroom,
+      lengthM: 6,
+      elements: [
+        windowAt(windowId, 'B', 300),
+        entry(door, 'DOOR_INTERIOR', at('B', 1500)),
+      ],
+    };
+    expect(resizeOpening(room, windowId, { widthMm: 1200 }, catalog)).toEqual({
+      ok: false,
+      reason: 'NO_SPACE',
+      widestMm: 900,
+    });
+    const elements = sized(
+      resizeOpening(room, windowId, { widthMm: 900 }, catalog),
+    );
+    expect(openingOf({ ...room, elements }, windowId)).toMatchObject({
+      offsetMm: 300,
+      widthMm: 900,
+    });
+  });
+
+  it('names catalog limits in whole centimetres', () => {
+    const odd = makeElementCatalog();
+    for (const type of odd.types) {
+      if (type.kind === 'WINDOW') {
+        type.widthMm = { ...type.widthMm, min: 605, max: 2405 };
+      }
+    }
+    expect(openingSizes(bedroom, windowId, odd)?.width).toEqual({
+      min: 610,
+      max: 2400,
+    });
+    expect(resizeOpening(bedroom, windowId, { widthMm: 2410 }, odd)).toEqual({
+      ok: false,
+      reason: 'OUT_OF_RANGE',
+      minMm: 610,
+      maxMm: 2400,
+    });
+  });
+});
+
+describe('a hidden window beside a neighbour', () => {
+  it.each([850, 1000])('takes the free width at bottom %i', (bottomMm) => {
+    const added = 'window-2';
+    const elements = [
+      entry(windowId, 'WINDOW', {
+        origin: 'DEFAULT',
+        placement: { wall: 'B', offsetMm: 1300, bottomMm: 1600 },
+      }),
+      entry(added, 'WINDOW', {
+        size: { widthMm: 1400, heightMm: 1500 },
+        placement: { wall: 'B', offsetMm: 1600, bottomMm: 850 },
+      }),
+    ];
+    const room = { ...bedroom, heightM: 2.5, elements };
+    expect(openingOf(room, windowId)).toBeUndefined();
+
+    const result = setBottom(room, windowId, bottomMm, catalog);
+    if (!result.ok) throw new Error(result.reason);
+    const next = { ...room, elements: result.elements };
+    expect(openingOf(next, windowId)).toMatchObject({
+      widthMm: 1000,
+      bottomMm,
+    });
+    expect(openingOf(next, added)).toMatchObject({
+      offsetMm: 1600,
+      widthMm: 1400,
+    });
   });
 });

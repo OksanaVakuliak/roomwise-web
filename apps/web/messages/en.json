@@ -1251,7 +1251,21 @@
     "skipped": "Didn't fit",
     "noSpaceOnWall": "There is no space left on wall {wall}",
     "noSpaceHere": "The opening doesn't fit there. The nearest allowed distance is {distance} cm",
-    "notANumber": "Enter the distance in centimetres as a number"
+    "notANumber": "Enter the distance in centimetres as a number",
+    "width": "Width",
+    "height": "Height",
+    "bottom": "Bottom above the floor",
+    "range": "From {min} to {max} cm",
+    "outOfRange": "Allowed from {min} to {max} cm",
+    "widest": "There isn't that much room. The widest available width is {width} cm",
+    "noWidth": "There is not enough room on this wall even for the smallest width",
+    "noWidthAnywhere": "No wall has enough room even for the smallest width",
+    "tooHigh": "Too tall for this ceiling. The tallest allowed is {height} cm",
+    "bottomTooHigh": "The top of the window is too close to the ceiling. The highest allowed bottom is {bottom} cm",
+    "noHeight": "With the bottom this high, the opening won't fit under the ceiling",
+    "noBottom": "Reduce the window height first",
+    "blocked": "This change would affect another opening. Move that one first",
+    "sizeNotANumber": "Enter the size in centimetres as a number"
   },
   "Specification": {
     "title": "Choose materials",
