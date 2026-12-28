@@ -269,7 +269,7 @@ for (const theme of themes) {
         name: messages.OpeningsEditor.title,
       });
       await dialog.locator('[data-opening-id]').first().press('Enter');
-      await expect(dialog.getByRole('textbox')).toBeVisible();
+      await expect(dialog.getByRole('textbox').first()).toBeVisible();
       await expect(
         dialog.getByRole('button', { name: messages.OpeningsEditor.close }),
       ).toBeInViewport({ ratio: 1 });
