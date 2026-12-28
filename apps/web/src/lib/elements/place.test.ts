@@ -15,6 +15,7 @@ import {
 import {
   isPinned,
   moveOpening,
+  nudgeOpening,
   openingSizes,
   type PlaceResult,
   pinElement,
@@ -793,5 +794,90 @@ describe('a hidden window beside a neighbour', () => {
       offsetMm: 1600,
       widthMm: 1400,
     });
+  });
+});
+
+describe('nudgeOpening', () => {
+  const placedAt = (offsetMm: number) => ({
+    ...bedroom,
+    elements: [
+      entry(door, 'DOOR_INTERIOR', at('A', 100)),
+      entry(windowId, 'WINDOW', {
+        placement: { wall: 'B', offsetMm, bottomMm: 850 },
+      }),
+    ],
+  });
+  const firstOffset = 300;
+  const lastOffset = 2300;
+  const nudged = (room: LayoutRoom, clientId: string, deltaMm: number) => {
+    const result = nudgeOpening(room, clientId, deltaMm, catalog);
+    if (!result?.ok) throw new Error('refused');
+    return result.elements;
+  };
+  const offsetOf = (elements: RoomElement[], clientId: string) =>
+    find(elements, clientId)?.placement?.offsetMm;
+
+  it.each([50, -50, 10])('moves by a step of %i mm', (delta) => {
+    const elements = nudged(placedAt(1000), windowId, delta);
+    expect(offsetOf(elements, windowId)).toBe(1000 + delta);
+  });
+
+  it('leaves the other openings where they were', () => {
+    const room = placedAt(1000);
+    const elements = nudged(room, windowId, 50);
+    expect(openingOf({ ...room, elements }, door)).toEqual(
+      openingOf(room, door),
+    );
+  });
+
+  it('lands on the limit when a step overshoots it', () => {
+    const elements = nudged(placedAt(320), windowId, -50);
+    expect(offsetOf(elements, windowId)).toBe(firstOffset);
+  });
+
+  it.each([
+    ['start', firstOffset, -50],
+    ['end', lastOffset, 50],
+  ] as const)('refuses at the corner at the %s', (_, offset, delta) => {
+    expect(nudgeOpening(placedAt(offset), windowId, delta, catalog)).toEqual({
+      ok: false,
+      neighbour: null,
+    });
+  });
+
+  const second = 'added:WINDOW:2';
+  const pair = () => ({
+    ...bedroom,
+    lengthM: 6,
+    elements: [
+      entry(windowId, 'WINDOW', {
+        placement: { wall: 'B', offsetMm: 500, bottomMm: 850 },
+      }),
+      entry(second, 'WINDOW', {
+        placement: { wall: 'B', offsetMm: 3500, bottomMm: 850 },
+      }),
+    ],
+  });
+
+  it.each([
+    [windowId, second, 3500, 50],
+    [second, windowId, 500, -50],
+  ] as const)('refuses %s beside %s', (moving, other, towards, delta) => {
+    const room = pair();
+    const elements = elementsOf(
+      moveOpening(room, moving, { wall: 'B', offsetMm: towards }, catalog),
+    );
+    const touching = { ...room, elements };
+    expect(nudgeOpening(touching, moving, delta, catalog)).toEqual({
+      ok: false,
+      neighbour: openingOf(touching, other),
+    });
+  });
+
+  it('is null for an opening that is not shown', () => {
+    expect(nudgeOpening(bedroom, 'unknown', 50, catalog)).toBeNull();
+    expect(
+      nudgeOpening({ ...bedroom, heightM: null }, windowId, 50, catalog),
+    ).toBeNull();
   });
 });

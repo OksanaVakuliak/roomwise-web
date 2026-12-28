@@ -175,6 +175,38 @@ export function moveOpening(
   return { ok: true, elements: pinShown(elements, [placed]) };
 }
 
+export type NudgeResult =
+  | { ok: true; elements: RoomElement[] }
+  | { ok: false; neighbour: PlacedOpening | null };
+
+export function nudgeOpening(
+  room: LayoutRoom,
+  clientId: string,
+  deltaMm: number,
+  catalog: ElementCatalog,
+): NudgeResult | null {
+  const openings = roomLayout(room, catalog)?.openings ?? [];
+  const shown = openings.find((opening) => opening.clientId === clientId);
+  if (!shown) return null;
+
+  const { wall, offsetMm } = shown;
+  const ahead = (offset: number) => (offset - offsetMm) * Math.sign(deltaMm);
+  const result = moveOpening(
+    room,
+    clientId,
+    { wall, offsetMm: offsetMm + deltaMm },
+    catalog,
+  );
+  if (result.ok) {
+    const moved = result.elements.find((entry) => entry.clientId === clientId);
+    if (ahead(moved?.placement?.offsetMm ?? offsetMm) > 0) return result;
+  }
+  const [neighbour] = openings
+    .filter((other) => other.wall === wall && ahead(other.offsetMm) > 0)
+    .sort((a, b) => ahead(a.offsetMm) - ahead(b.offsetMm));
+  return { ok: false, neighbour: neighbour ?? null };
+}
+
 type FoundOpening = Exclude<ReturnType<typeof findOpening>, string>;
 
 const clamp = (value: number, { min, max }: Range) =>
