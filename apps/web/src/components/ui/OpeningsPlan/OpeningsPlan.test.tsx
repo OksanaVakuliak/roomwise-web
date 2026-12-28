@@ -66,11 +66,11 @@ afterEach(() => {
 });
 
 describe('OpeningsPlan', () => {
-  it('is a named group with a button for every opening', () => {
+  it('is a named application with a button for every opening', () => {
     const { door, window } = setup();
-    expect(screen.getByRole('group', { name: 'Room plan' })).toContainElement(
-      door,
-    );
+    expect(
+      screen.getByRole('application', { name: 'Room plan' }),
+    ).toContainElement(door);
     expect(door).toHaveAttribute('type', 'button');
     expect(door).toHaveAttribute('data-opening-id', DOOR);
     expect(door).toHaveAttribute('data-wall', 'A');

@@ -227,7 +227,7 @@ describe('OpeningsEditor', () => {
 
     const dialog = screen.getByRole('dialog', { name: t('title') });
     expect(
-      within(dialog).getByRole('group', { name: t('plan') }),
+      within(dialog).getByRole('application', { name: t('plan') }),
     ).toBeInTheDocument();
     expect(screen.getByText(t('hint'))).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
@@ -765,7 +765,7 @@ describe('OpeningsEditor', () => {
       screen.getByText(en.RoomElements.refusal.NO_SIZE),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('group', { name: t('plan') }),
+      screen.queryByRole('application', { name: t('plan') }),
     ).not.toBeInTheDocument();
   });
 
@@ -774,7 +774,7 @@ describe('OpeningsEditor', () => {
 
     expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
     expect(
-      screen.queryByRole('group', { name: t('plan') }),
+      screen.queryByRole('application', { name: t('plan') }),
     ).not.toBeInTheDocument();
   });
 

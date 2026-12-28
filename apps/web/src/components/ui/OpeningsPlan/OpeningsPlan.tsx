@@ -373,7 +373,7 @@ export function OpeningsPlan({
 
   return (
     <div
-      role="group"
+      role="application"
       aria-label={label}
       className={cx(styles.root, className)}
       style={{ '--ratio': lengthCm / widthCm } as CSSProperties}
