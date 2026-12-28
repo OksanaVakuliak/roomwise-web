@@ -23,6 +23,7 @@ function setup(overrides: Partial<OpeningsPlanProps> = {}) {
     onMove: vi.fn(),
     onMoveEnd: vi.fn(),
     onMoveCancel: vi.fn(),
+    onNudge: vi.fn(),
     ...overrides,
   };
   const view = renderWithProviders(<OpeningsPlan {...props} />);
@@ -225,5 +226,60 @@ describe('OpeningsPlan', () => {
   it('has no axe violations', async () => {
     const { container } = setup({ selectedId: WINDOW });
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('OpeningsPlan arrow keys', () => {
+  const onWall = (wall: 'A' | 'B' | 'C' | 'D') => {
+    const layout = makeBedroomLayout();
+    return {
+      ...layout,
+      openings: layout.openings.map((opening) =>
+        opening.clientId === DOOR ? { ...opening, wall } : opening,
+      ),
+    };
+  };
+
+  it.each([
+    ['A', 'ArrowUp', 'ArrowLeft'],
+    ['B', 'ArrowRight', 'ArrowUp'],
+    ['C', 'ArrowDown', 'ArrowLeft'],
+    ['D', 'ArrowLeft', 'ArrowUp'],
+  ] as const)('nudges along wall %s', (wall, key, across) => {
+    const { door, props } = setup({ layout: onWall(wall), selectedId: DOOR });
+    expect(fireEvent.keyDown(door, { key })).toBe(false);
+    expect(props.onNudge).toHaveBeenCalledExactlyOnceWith(DOOR, 50);
+    fireEvent.keyDown(door, { key, shiftKey: true });
+    expect(props.onNudge).toHaveBeenLastCalledWith(DOOR, 10);
+    expect(fireEvent.keyDown(door, { key: across })).toBe(true);
+    expect(props.onNudge).toHaveBeenCalledTimes(2);
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it.each(['ctrlKey', 'altKey', 'metaKey'])('leaves %s alone', (modifier) => {
+    const { door, props } = setup();
+    const init = { key: 'ArrowUp', [modifier]: true };
+    expect(fireEvent.keyDown(door, init)).toBe(true);
+    expect(props.onNudge).not.toHaveBeenCalled();
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('selects an unselected opening before nudging it', () => {
+    const calls: string[] = [];
+    const { window } = setup({
+      selectedId: DOOR,
+      onSelect: (id) => calls.push(`select ${id}`),
+      onNudge: (id, delta) => calls.push(`nudge ${id} ${delta}`),
+    });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(calls).toEqual([`select ${WINDOW}`, `nudge ${WINDOW} -50`]);
+  });
+
+  it('does nothing during a drag', () => {
+    const { window, props } = setup();
+    startMove(window);
+    expect(fireEvent.keyDown(window, { key: 'ArrowRight' })).toBe(false);
+    expect(props.onNudge).not.toHaveBeenCalled();
+    expect(props.onSelect).toHaveBeenCalledTimes(1);
   });
 });

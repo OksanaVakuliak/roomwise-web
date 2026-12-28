@@ -15,10 +15,28 @@ export type DragInput = {
 
 const HYSTERESIS_MM = 150;
 const STEP_MM = 50;
+const FINE_STEP_MM = 10;
+const ARROWS: Record<Wall, { more: string; less: string }> = {
+  A: { more: 'ArrowUp', less: 'ArrowDown' },
+  B: { more: 'ArrowRight', less: 'ArrowLeft' },
+  C: { more: 'ArrowDown', less: 'ArrowUp' },
+  D: { more: 'ArrowLeft', less: 'ArrowRight' },
+};
 const WALLS: readonly Wall[] = ['A', 'B', 'C', 'D'];
 
 export function wallLength({ length, width }: RoomSizeMm, wall: Wall): number {
   return wall === 'A' || wall === 'C' ? width : length;
+}
+
+export function nudgeDelta(
+  wall: Wall,
+  key: string,
+  shiftKey: boolean,
+): number | null {
+  const { more, less } = ARROWS[wall];
+  if (key !== more && key !== less) return null;
+  const step = shiftKey ? FINE_STEP_MM : STEP_MM;
+  return key === more ? step : -step;
 }
 
 export function wallPoint(

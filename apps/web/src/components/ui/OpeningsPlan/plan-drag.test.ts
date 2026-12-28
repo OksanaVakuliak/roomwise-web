@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragTarget, wallPoint } from './plan-drag';
+import { dragTarget, nudgeDelta, wallPoint } from './plan-drag';
 
 const size = { length: 5000, width: 4000 };
 
@@ -78,4 +78,21 @@ describe('dragTarget', () => {
       expect(drag(point, 'B').wall).toBe(wall);
     },
   );
+});
+
+describe('nudgeDelta', () => {
+  it.each([
+    ['A', 'ArrowUp', 'ArrowDown', ['ArrowLeft', 'ArrowRight']],
+    ['B', 'ArrowRight', 'ArrowLeft', ['ArrowUp', 'ArrowDown']],
+    ['C', 'ArrowDown', 'ArrowUp', ['ArrowLeft', 'ArrowRight']],
+    ['D', 'ArrowLeft', 'ArrowRight', ['ArrowUp', 'ArrowDown']],
+  ] as const)('follows the screen on wall %s', (wall, more, less, others) => {
+    expect(nudgeDelta(wall, more, false)).toBe(50);
+    expect(nudgeDelta(wall, less, false)).toBe(-50);
+    expect(nudgeDelta(wall, more, true)).toBe(10);
+    expect(nudgeDelta(wall, less, true)).toBe(-10);
+    for (const key of [...others, 'Enter', ' ', 'Home']) {
+      expect(nudgeDelta(wall, key, false)).toBeNull();
+    }
+  });
 });

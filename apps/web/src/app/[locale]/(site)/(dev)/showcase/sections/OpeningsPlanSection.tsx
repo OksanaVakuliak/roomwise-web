@@ -81,6 +81,20 @@ export function OpeningsPlanSection() {
     },
     [layout],
   );
+  const nudge = useCallback((clientId: string, deltaMm: number) => {
+    setLayout((current) => ({
+      ...current,
+      openings: current.openings.map((opening) => {
+        if (opening.clientId !== clientId) return opening;
+        const last = current.walls[opening.wall].lengthMm - opening.widthMm;
+        const offsetMm = Math.min(
+          Math.max(opening.offsetMm + deltaMm, 0),
+          last,
+        );
+        return { ...opening, offsetMm };
+      }),
+    }));
+  }, []);
   const keep = useCallback(() => {
     beforeMove.current = null;
   }, []);
@@ -104,6 +118,7 @@ export function OpeningsPlanSection() {
         onMove={move}
         onMoveEnd={keep}
         onMoveCancel={restore}
+        onNudge={nudge}
       />
     </>
   );

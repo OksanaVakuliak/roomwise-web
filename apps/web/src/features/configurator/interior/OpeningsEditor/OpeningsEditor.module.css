@@ -35,9 +35,19 @@
   line-height: var(--text-title-s-line);
 }
 
-.note {
+.note,
+.status {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.status {
+  position: relative;
+}
+
+.announcement {
+  display: block;
+  margin-top: var(--space-8);
 }
 
 .items {
