@@ -123,6 +123,7 @@ export {
   makeExpiredVersionView,
   makeLatestVersionView,
   makeOldVersionView,
+  makePlacedVersionView,
   makeSaveCalculationResponse,
   makeUnavailableItemsVersionView,
   makeVersionView,
