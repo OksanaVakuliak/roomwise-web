@@ -55,6 +55,8 @@ export function SizeFields({
           return refusal.widestMm === null
             ? t('noWidth')
             : t('widest', { width: cm(refusal.widestMm) });
+        case 'BLOCKED':
+          return t('blocked');
         case 'TOO_LOW':
           if (dimension === 'bottom') {
             return refusal.limitMm === null

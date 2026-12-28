@@ -638,8 +638,7 @@ describe('resizing next to other openings', () => {
     expect(openingsOf(room).map(({ clientId }) => clientId)).toEqual([other]);
     expect(resizeOpening(room, windowId, { heightMm: 1300 }, catalog)).toEqual({
       ok: false,
-      reason: 'NO_SPACE',
-      widestMm: null,
+      reason: 'BLOCKED',
     });
   });
 

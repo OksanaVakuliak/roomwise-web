@@ -19,6 +19,7 @@ export type SizeRefusal =
   | { reason: 'NO_SIZE' }
   | { reason: 'OUT_OF_RANGE'; minMm: number; maxMm: number }
   | { reason: 'NO_SPACE'; widestMm: number | null }
+  | { reason: 'BLOCKED' }
   | { reason: 'TOO_LOW'; limitMm: number | null };
 
 export type SizeResult =
@@ -264,7 +265,7 @@ function applyResized(
   );
   const placed = openings.find(({ clientId }) => clientId === next.clientId);
   if (!othersStay || (shown && placed?.offsetMm !== next.placement?.offsetMm)) {
-    return noRoomFor();
+    return sizeRefusal({ reason: 'BLOCKED' });
   }
   return { ok: true, elements: pinShown(elements, placed ? [placed] : []) };
 }

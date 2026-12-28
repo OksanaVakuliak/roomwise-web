@@ -1263,6 +1263,7 @@
     "bottomTooHigh": "The top of the window is too close to the ceiling. The highest allowed bottom is {bottom} cm",
     "noHeight": "With the bottom this high, the opening won't fit under the ceiling",
     "noBottom": "Reduce the window height first",
+    "blocked": "This change would affect another opening. Move that one first",
     "sizeNotANumber": "Enter the size in centimetres as a number"
   },
   "Specification": {
