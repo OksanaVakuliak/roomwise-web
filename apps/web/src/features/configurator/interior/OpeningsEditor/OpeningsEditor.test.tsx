@@ -604,6 +604,52 @@ describe('OpeningsEditor', () => {
     expect(revision()).toBe(0);
   });
 
+  it('explains a height that would push another opening away', async () => {
+    const other = {
+      clientId: 'added:WINDOW:1',
+      typeId: elementTypeIds.WINDOW,
+      origin: 'ADDED' as const,
+      placement: { wall: 'A' as const, offsetMm: 900, bottomMm: 850 },
+      size: { widthMm: 2200, heightMm: 1200 },
+    };
+    const room = onlyWindow({ heightM: 2.3 }, 600);
+    await renderEditor({
+      room: {
+        ...room,
+        elements: [
+          ...(room.elements ?? []).map((entry) => ({
+            ...entry,
+            placement: { wall: 'A' as const, offsetMm: 1300, bottomMm: 850 },
+          })),
+          other,
+        ],
+      },
+    });
+    await click(skippedWindow('TOO_LOW'));
+
+    await enterSize('height', '130');
+
+    expect(screen.getByText(t('blocked'))).toBeInTheDocument();
+    expect(revision()).toBe(0);
+  });
+
+  it('drags from the place a typed width has just moved the window to', async () => {
+    await renderEditor();
+    const target = opening(windowAt(180));
+    await click(target);
+    sizeField('width').focus();
+    await act(async () => {
+      fireEvent.change(sizeField('width'), { target: { value: '180' } });
+    });
+
+    await press(target);
+    expect(element(WINDOW)?.placement?.offsetMm).toBe(1600);
+    await moveTo(target, 260);
+    await release(target, 260);
+
+    expect(element(WINDOW)?.placement?.offsetMm).toBe(1700);
+  });
+
   it('drops a size error once another size changes', async () => {
     await renderEditor();
     await selectWindow();

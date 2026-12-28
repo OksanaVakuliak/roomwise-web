@@ -47,6 +47,7 @@ type Drag = {
   start: { x: number; y: number };
   target: OpeningTarget;
   widthMm: number;
+  alongMm: number;
   grabMm: number;
   moving: boolean;
   listeners: AbortController;
@@ -250,6 +251,7 @@ export function OpeningsPlan({
         start: { x: clientX, y: clientY },
         target: { wall, offsetMm },
         widthMm,
+        alongMm: along,
         grabMm: along - offsetMm,
         moving: false,
         listeners,
@@ -274,7 +276,19 @@ export function OpeningsPlan({
       if (!active.moving && travelled <= MOVE_THRESHOLD_PX) {
         return;
       }
-      active.moving = true;
+      if (!active.moving) {
+        const shown = layout.openings.find(
+          ({ clientId }) => clientId === active.clientId,
+        );
+        if (!shown) {
+          return;
+        }
+        const { wall, offsetMm, widthMm } = shown;
+        active.target = { wall, offsetMm };
+        active.widthMm = widthMm;
+        active.grabMm = active.alongMm - offsetMm;
+        active.moving = true;
+      }
 
       const target = dragTarget({
         size,
@@ -290,7 +304,7 @@ export function OpeningsPlan({
       active.target = target;
       onMove(active.clientId, target);
     },
-    [size, onMove],
+    [size, layout, onMove],
   );
 
   const release = useCallback((event: PointerEvent<HTMLButtonElement>) => {
