@@ -765,3 +765,33 @@ describe('the limits of a new width', () => {
     });
   });
 });
+
+describe('a hidden window beside a neighbour', () => {
+  it.each([850, 1000])('takes the free width at bottom %i', (bottomMm) => {
+    const added = 'window-2';
+    const elements = [
+      entry(windowId, 'WINDOW', {
+        origin: 'DEFAULT',
+        placement: { wall: 'B', offsetMm: 1300, bottomMm: 1600 },
+      }),
+      entry(added, 'WINDOW', {
+        size: { widthMm: 1400, heightMm: 1500 },
+        placement: { wall: 'B', offsetMm: 1600, bottomMm: 850 },
+      }),
+    ];
+    const room = { ...bedroom, heightM: 2.5, elements };
+    expect(openingOf(room, windowId)).toBeUndefined();
+
+    const result = setBottom(room, windowId, bottomMm, catalog);
+    if (!result.ok) throw new Error(result.reason);
+    const next = { ...room, elements: result.elements };
+    expect(openingOf(next, windowId)).toMatchObject({
+      widthMm: 1000,
+      bottomMm,
+    });
+    expect(openingOf(next, added)).toMatchObject({
+      offsetMm: 1600,
+      widthMm: 1400,
+    });
+  });
+});

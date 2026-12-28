@@ -438,10 +438,10 @@ export function setBottom(
     return sizeRefusal({ reason: 'TOO_LOW', limitMm: wholeCm(highest, 0) });
   }
   const fitted = fittedSize(found, bottomMm, catalog);
-  const size =
-    !shown && fitted.heightMm < currentSize(found).heightMm
-      ? { size: fitted }
-      : {};
+  const current = currentSize(found);
+  const shrinks =
+    fitted.widthMm < current.widthMm || fitted.heightMm < current.heightMm;
+  const size = !shown && shrinks ? { size: fitted } : {};
   return applyResized(
     room,
     found,
