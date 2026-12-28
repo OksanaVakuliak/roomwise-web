@@ -1,9 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
+import { DRAFT_VERSION } from '@/lib/draft/migrate';
+import { DRAFT_STORAGE_KEY } from '@/stores/draft';
 import {
   calculationIds,
+  elementTypeIds,
   makeElementsVersionView,
+  makeInteriorDraft,
+  makePlacedVersionView,
   makeVersionView,
+  pinnedRoomLayoutInput,
 } from '@/test/fixtures';
 import { allowSoftwareWebGl } from './fixtures/webgl';
 import { catalogs, escapeRegExp, type Locale } from './keyboard';
@@ -13,6 +19,99 @@ const path = `calculations/${calculationIds.publicId}`;
 
 test.use({ launchOptions: { args: ['--enable-unsafe-swiftshader'] } });
 test.skip(isLive(), 'relies on the mocked snapshot');
+
+async function seedPlacedDraft(page: Page) {
+  const draft = makeInteriorDraft({ step: 'result', furthestStep: 'result' });
+  const [first, ...others] = draft.rooms;
+  const { elements } = pinnedRoomLayoutInput;
+  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+    DRAFT_STORAGE_KEY,
+    JSON.stringify({
+      state: { ...draft, rooms: [{ ...first, elements }, ...others] },
+      version: DRAFT_VERSION,
+    }),
+  ] as const);
+}
+
+const storedElements = (page: Page) =>
+  page.evaluate((key) => {
+    const { state } = JSON.parse(localStorage.getItem(key) ?? '{}');
+    return state?.rooms[0]?.elements;
+  }, DRAFT_STORAGE_KEY);
+
+const planOf = (page: Page) =>
+  page.locator('button svg:has([data-contour])').first();
+
+async function planMarkup(page: Page) {
+  await expect(planOf(page).locator('[data-opening]')).toHaveCount(2);
+  return planOf(page).innerHTML();
+}
+
+test('keeps the placed openings from the draft to the link and back', async ({
+  page,
+  browser,
+}) => {
+  const locale = test.info().project.name as Locale;
+  const messages = catalogs[locale];
+  const { elements } = pinnedRoomLayoutInput;
+  const arrange = { name: messages.RoomElements.arrange };
+  const store = await installMockApi(page.context());
+  await seedPlacedDraft(page);
+
+  await page.goto(`/${locale}/configurator/interior`);
+  const draftPlan = await planMarkup(page);
+
+  await page.goto(`/${locale}/configurator/result`);
+  const saving = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' &&
+      new URL(request.url()).pathname.endsWith('/public/calculations'),
+  );
+  await page
+    .getByRole('button', { name: messages.SaveCalculation.save })
+    .click();
+  const body = (await saving).postDataJSON();
+  const sent = body.configuration.rooms[0].elements;
+  expect(sent).toEqual(elements);
+  await expect(
+    page.getByRole('link', { name: messages.SavedLink.open }),
+  ).toBeVisible();
+
+  const version = makePlacedVersionView(sent);
+  store.calculations.set(calculationIds.publicId, version);
+  const fresh = await browser.newContext({
+    locale,
+    viewport: page.viewportSize(),
+  });
+  await installMockApi(fresh, store);
+  const reader = await fresh.newPage();
+  await allowSoftwareWebGl(reader);
+  await reader.goto(`/${locale}/${path}`);
+  expect(await planMarkup(reader)).toBe(draftPlan);
+
+  const nameOf = (id: string) =>
+    version.elements?.types.find((type) => type.id === id)?.name[locale] ??
+    'missing';
+  const scene = reader.locator('[data-openings]').first();
+  for (const size of [
+    `${nameOf(elementTypeIds.DOOR_INTERIOR)} 90 × 210`,
+    `${nameOf(elementTypeIds.WINDOW)} 120 × 140`,
+  ]) {
+    await expect(scene).toHaveAccessibleDescription(
+      new RegExp(escapeRegExp(size)),
+    );
+  }
+  await expect(reader.getByRole('button', arrange)).toHaveCount(0);
+
+  await reader
+    .getByRole('button', { name: messages.CalculationPage.edit.action })
+    .click();
+  await expect(reader).toHaveURL(/\/configurator\/result$/);
+  await expect.poll(() => storedElements(reader)).toEqual(elements);
+  await reader.goto(`/${locale}/configurator/interior`);
+  expect(await planMarkup(reader)).toBe(draftPlan);
+  await fresh.close();
+});
 
 test('shows the saved elements of every room without the element catalog', async ({
   page,

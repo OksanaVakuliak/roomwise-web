@@ -3,7 +3,10 @@ import {
   calculationIds,
   categoryIds,
   makeElementsVersionView,
+  makePinnedRoomLayout,
+  makePlacedVersionView,
   makeVersionView,
+  pinnedRoomLayoutInput,
   productIds,
 } from '@/test/fixtures';
 import {
@@ -172,6 +175,40 @@ describe('snapshotRoomViews', () => {
     expect(snapshotRoomViews(version)[0]?.layout.openings[0]?.widthMm).toBe(
       930,
     );
+  });
+
+  it('keeps the saved places and sizes of the openings', () => {
+    const [living] = snapshotRoomViews(makePlacedVersionView());
+
+    expect(living?.layout).toEqual(makePinnedRoomLayout());
+    expect(living?.room.elements).toEqual(pinnedRoomLayoutInput.elements);
+  });
+
+  it('shows the saved layout even when the elements would give another one', () => {
+    const version = makePlacedVersionView();
+    const window = version.elements?.rooms[0]?.layout.openings[1];
+    if (!window) throw new Error('opening expected');
+    Object.assign(window, { wall: 'B', offsetMm: 2000, widthMm: 1100 });
+
+    expect(snapshotRoomViews(version)[0]?.layout.openings[1]).toMatchObject({
+      wall: 'B',
+      offsetMm: 2000,
+      widthMm: 1100,
+    });
+  });
+
+  it('leaves a snapshot saved without a swing as it was', () => {
+    const version = makeElementsVersionView();
+    for (const { layout } of version.elements?.rooms ?? []) {
+      for (const opening of layout.openings) delete opening.swing;
+    }
+    const saved = structuredClone(version.elements?.rooms);
+    const views = snapshotRoomViews(version);
+
+    expect(views.map((view) => view.layout)).toStrictEqual(
+      saved?.map(({ layout }) => layout),
+    );
+    expect(views.map((view) => view.room.elements)).toEqual([null, null]);
   });
 
   it('takes the surface of every category from the saved cuts', () => {
