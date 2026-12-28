@@ -3,9 +3,17 @@ import { useCallback, useRef, useState } from 'react';
 import type { OpeningTarget } from '@/components/ui';
 import { useElementCatalog } from '@/lib/api/elements';
 import type { DraftRoom } from '@/lib/draft/schema';
-import { baseElements, moveOpening } from '@/lib/elements/place';
+import {
+  baseElements,
+  moveOpening,
+  openingSizes,
+  resizeOpening,
+  type SizeResult,
+  setBottom,
+} from '@/lib/elements/place';
 import { roomLayout, useRoomLayout } from '@/lib/elements/room-layout';
 import { useDraft } from '@/stores/draft';
+import { CM_MM } from './use-centimetres';
 
 type Wall = PlacedOpening['wall'];
 
@@ -14,8 +22,6 @@ type Preview = { room: DraftRoom; elements: RoomElement[] };
 export type DistanceResult =
   | { ok: true }
   | { ok: false; nearestMm: number | null };
-
-const CM_MM = 10;
 
 export function useOpeningsEditor(room: DraftRoom) {
   const { data: catalog, isError, refetch } = useElementCatalog();
@@ -37,6 +43,11 @@ export function useOpeningsEditor(room: DraftRoom) {
   ) {
     setSelectedId(null);
   }
+
+  const sizes =
+    catalog && selectedId !== null
+      ? openingSizes(shownRoom, selectedId, catalog)
+      : null;
 
   const latestRoom = useCallback(
     () =>
@@ -119,6 +130,35 @@ export function useOpeningsEditor(room: DraftRoom) {
     [catalog, latestRoom, roomId, setRoomElements],
   );
 
+  const write = useCallback(
+    (result: SizeResult) => {
+      if (result.ok) setRoomElements(roomId, result.elements);
+      return result;
+    },
+    [roomId, setRoomElements],
+  );
+
+  const resize = useCallback(
+    (
+      clientId: string,
+      size: { widthMm: number } | { heightMm: number },
+    ): SizeResult => {
+      const latest = latestRoom();
+      if (!catalog || !latest) return { ok: false, reason: 'NO_SIZE' };
+      return write(resizeOpening(latest, clientId, size, catalog));
+    },
+    [catalog, latestRoom, write],
+  );
+
+  const lift = useCallback(
+    (clientId: string, bottomMm: number): SizeResult => {
+      const latest = latestRoom();
+      if (!catalog || !latest) return { ok: false, reason: 'NO_SIZE' };
+      return write(setBottom(latest, clientId, bottomMm, catalog));
+    },
+    [catalog, latestRoom, write],
+  );
+
   return {
     catalog,
     isError,
@@ -132,5 +172,8 @@ export function useOpeningsEditor(room: DraftRoom) {
     moveCancel,
     placeOnWall,
     placeAt,
+    sizes,
+    resize,
+    lift,
   };
 }

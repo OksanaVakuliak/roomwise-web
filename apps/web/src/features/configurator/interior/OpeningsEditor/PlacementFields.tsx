@@ -2,24 +2,17 @@
 
 import type { PlacedOpening } from '@roomwise/calc-engine';
 import { useTranslations } from 'next-intl';
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  useCallback,
-  useMemo,
-  useState,
-} from 'react';
-import { NumberField, type OpeningTarget, Select } from '@/components/ui';
-import { useLang } from '@/lib/api/catalog';
+import { type ChangeEvent, useCallback, useState } from 'react';
+import { type OpeningTarget, Select } from '@/components/ui';
 import { NEIGHBOURS } from '@/lib/elements/describe';
-import { parseDecimal } from '@/lib/form/parseDecimal';
+import { CentimetreField } from './CentimetreField';
 import styles from './OpeningsEditor.module.css';
+import { useCentimetres } from './use-centimetres';
 import type { DistanceResult } from './use-openings-editor';
 
 type Wall = PlacedOpening['wall'];
 
 const WALLS: readonly Wall[] = ['A', 'B', 'C', 'D'];
-const CM_MM = 10;
 
 export type PlacementFieldsProps = {
   clientId: string;
@@ -30,14 +23,6 @@ export type PlacementFieldsProps = {
   lowCeiling: boolean;
   onWall: (clientId: string, wall: Wall, offsetMm: number) => boolean;
   onDistance: (clientId: string, target: OpeningTarget) => DistanceResult;
-};
-
-type Entry = {
-  key: string;
-  text: string;
-  submitted: string;
-  wallError: string | undefined;
-  error: string | undefined;
 };
 
 export function PlacementFields({
@@ -53,28 +38,9 @@ export function PlacementFields({
   const t = useTranslations('OpeningsEditor');
   const tWalls = useTranslations('RoomPreview.walls');
   const tRefusal = useTranslations('RoomElements.refusal');
-  const locale = useLang();
-  const centimetres = useMemo(
-    () =>
-      new Intl.NumberFormat(locale, {
-        maximumFractionDigits: 1,
-        useGrouping: false,
-      }),
-    [locale],
-  );
-  const cm = useCallback(
-    (mm: number) => centimetres.format(mm / CM_MM),
-    [centimetres],
-  );
-  const initial = cm(offsetMm);
-  const key = `${clientId}:${wall}:${offsetMm}:${restMm === null}`;
-  const fresh: Entry = {
-    key,
-    text: initial,
-    submitted: initial,
-    wallError: undefined,
-    error: undefined,
-  };
+  const cm = useCentimetres();
+  const key = `${clientId}:${wall}:${offsetMm}:${restMm}`;
+  const fresh = { key, wallError: undefined as string | undefined };
   const [stored, setEntry] = useState(fresh);
   const entry = stored.key === key ? stored : fresh;
   if (stored.key !== key) setEntry(fresh);
@@ -91,64 +57,17 @@ export function PlacementFields({
     [clientId, offsetMm, lowCeiling, onWall, t, tWalls, tRefusal],
   );
 
-  const changeText = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const { value } = event.target;
-    setEntry((current) => ({ ...current, text: value }));
-  }, []);
-
-  const settle = useCallback(
-    (changes: Partial<Entry>) =>
-      setEntry((current) => ({ ...current, error: undefined, ...changes })),
-    [],
-  );
-
-  const { text, submitted } = entry;
-  const apply = useCallback(() => {
-    if (wall === null || text === submitted) return;
-    const value = parseDecimal(text);
-    if (value === null || value === undefined) {
-      settle({ submitted: text, error: t('notANumber') });
-      return;
-    }
-    const target = Math.round(value) * CM_MM;
-    if (text === initial || target === offsetMm) {
-      settle({ text: initial, submitted: initial });
-      return;
-    }
-    const result = onDistance(clientId, { wall, offsetMm: target });
-    if (result.ok) {
-      settle({ submitted: text });
-      return;
-    }
-    const { nearestMm } = result;
-    settle({
-      submitted: text,
-      error:
-        nearestMm === null
-          ? t('noSpaceOnWall', { wall: tWalls(wall) })
-          : t('noSpaceHere', { distance: cm(nearestMm) }),
-    });
-  }, [
-    clientId,
-    wall,
-    offsetMm,
-    initial,
-    text,
-    submitted,
-    onDistance,
-    settle,
-    cm,
-    t,
-    tWalls,
-  ]);
-
-  const submit = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key !== 'Enter') return;
-      event.preventDefault();
-      apply();
+  const applyDistance = useCallback(
+    (mm: number) => {
+      if (wall === null) return undefined;
+      const result = onDistance(clientId, { wall, offsetMm: mm });
+      if (result.ok) return undefined;
+      const { nearestMm } = result;
+      return nearestMm === null
+        ? t('noSpaceOnWall', { wall: tWalls(wall) })
+        : t('noSpaceHere', { distance: cm(nearestMm) });
     },
-    [apply],
+    [clientId, wall, onDistance, cm, t, tWalls],
   );
 
   return (
@@ -169,15 +88,12 @@ export function PlacementFields({
       </Select>
       {wall !== null && restMm !== null ? (
         <>
-          <NumberField
-            decimal
+          <CentimetreField
             label={t('distance', { next: tWalls(NEIGHBOURS[wall].start) })}
-            unit={t('unit')}
-            value={entry.text}
-            error={entry.error}
-            onChange={changeText}
-            onBlur={apply}
-            onKeyDown={submit}
+            invalidMessage={t('notANumber')}
+            valueMm={offsetMm}
+            resetKey={key}
+            onApply={applyDistance}
           />
           <p className={styles.note}>
             {t('other', {
