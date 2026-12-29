@@ -1038,7 +1038,7 @@
     "empty": "No engineering options for this room"
   },
   "EngineeringStep": {
-    "apartmentTitle": "Engineering for the apartment",
+    "apartmentTitle": "Engineering for the whole apartment",
     "additionalTitle": "Additional services",
     "roomFallback": "Room"
   },
@@ -1314,7 +1314,7 @@
     "addCoveringLabel": "Add {category} covering for {room}"
   },
   "RoomOptions": {
-    "title": "Engineering for this room"
+    "limitReached": "The apartment maximum of {max} is already chosen"
   },
   "ProductShowcase": {
     "loading": "Loading products",
@@ -1552,10 +1552,6 @@
       "ROOM": "{price} per room",
       "ROOM_SQM": "{price} per m²"
     }
-  },
-  "PieceRooms": {
-    "title": "Where installed",
-    "roomFallback": "Room"
   },
   "OptionList": {
     "priced": "{description} · {cost}",

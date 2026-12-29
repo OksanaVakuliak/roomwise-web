@@ -417,3 +417,22 @@ describe('reconcile', () => {
     expect(draft).toEqual(snapshot);
   });
 });
+
+describe('reconcile with pieces per room', () => {
+  it('drops the split when the total is clamped', () => {
+    const draft = makeEmptyDraft({
+      options: {
+        'opt-ac': {
+          quantity: 12,
+          roomClientIds: ['a', 'b'],
+          roomQuantities: { a: 6, b: 6 },
+        },
+      },
+    });
+
+    expect(reconcile(draft, makeCatalog()).draft.options['opt-ac']).toEqual({
+      quantity: 10,
+      roomClientIds: ['a', 'b'],
+    });
+  });
+});

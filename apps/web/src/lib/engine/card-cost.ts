@@ -143,16 +143,17 @@ export function optionRoomLine(
   context: CardCostContext,
   roomClientId: string,
   optionId: string,
+  quantity = 1,
 ): EstimateLine | null {
   return engineeringLine(
     context,
-    'option',
+    `option:${quantity}`,
     context.shape,
     roomClientId,
     optionId,
     (draft) => ({
       ...draft,
-      options: { [optionId]: { quantity: 1, roomClientIds: [roomClientId] } },
+      options: { [optionId]: { quantity, roomClientIds: [roomClientId] } },
       rooms: draft.rooms.map((room) => ({ ...room, selections: {} })),
     }),
   );

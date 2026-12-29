@@ -569,27 +569,3 @@ export function makePricingData(
     ...overrides,
   };
 }
-
-export function withOptionLayer(
-  data: PricingData,
-  optionId: string,
-): PricingData {
-  return {
-    ...data,
-    layerTemplates: (data.layerTemplates ?? []).map((template) => ({
-      ...template,
-      layers: [
-        ...template.layers,
-        {
-          key: 'option_insert',
-          name: { en: 'Option insert', uk: 'Закладна опції' },
-          hatch: 'cable',
-          thicknessMm: 15,
-          binding: { kind: 'OPTION', optionId },
-          existingFrom: [],
-          role: 'INSERT',
-        },
-      ],
-    })),
-  };
-}

@@ -1,20 +1,21 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { clearCardCostCache } from '@/lib/engine/card-cost';
-import { clearEstimateCache } from '@/lib/engine/run-estimate';
+import { clearEstimateCache, runEstimate } from '@/lib/engine/run-estimate';
 import { installMemoryStorage } from '@/lib/theme/test-utils';
 import { resetWarmup } from '@/lib/warmup/warmup';
 import { useDraft } from '@/stores/draft';
 import { makeEngineering } from '@/test/fixtures/catalog';
-import { makePricingData, withOptionLayer } from '@/test/fixtures/pricing-data';
+import type { DraftV1 } from '@/test/fixtures/draft';
+import { makePricingData } from '@/test/fixtures/pricing-data';
 import {
   createTestQueryClient,
   renderWithProviders,
   seedCatalog,
 } from '@/test/render-with-providers';
 import { setViewport } from '@/test/viewports';
+import en from '../../../../../messages/en.json';
 import {
-  bathroomId,
   bedroomId,
   livingId,
   makeCatalog,
@@ -59,7 +60,7 @@ const textsWithNew = {
 };
 
 const base = makePricingData();
-const pricingWithNew = makePricingData({
+const pricing = makePricingData({
   options: [
     ...base.options,
     {
@@ -81,11 +82,9 @@ const pricingWithNew = makePricingData({
   ],
 });
 
-const pricing = withOptionLayer(pricingWithNew, SPOTS_ID);
-
-async function renderEngineering() {
+async function renderEngineering(options: DraftV1['options'] = {}) {
   setViewport(1024);
-  useDraft.setState({ ...makeDraft(), revision: 1 });
+  useDraft.setState({ ...makeDraft(), options, revision: 1 });
   const queryClient = createTestQueryClient();
   seedCatalog(queryClient, 'en');
   queryClient.setQueryData(['room-types', 'en'], makeCatalog());
@@ -120,64 +119,110 @@ describe('engineering step new options', () => {
     expect(screen.getAllByRole('switch', { name: VENTILATION })).toHaveLength(
       3,
     );
-    expect(screen.getByRole('switch', { name: SPOTS })).toBeInTheDocument();
+    expect(screen.getAllByRole('switch', { name: SPOTS })).toHaveLength(2);
   });
 
-  it('offers rooms only after the piece option is switched on', async () => {
+  function sectionOf(name: string) {
+    return within(screen.getByRole('region', { name: new RegExp(`^${name}`) }));
+  }
+
+  async function switchOn(room: string) {
+    await act(async () => {
+      fireEvent.click(sectionOf(room).getByRole('switch', { name: SPOTS }));
+    });
+  }
+
+  async function type(room: string, value: string) {
+    const input = sectionOf(room).getByRole('spinbutton');
+    await act(async () => {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+    });
+  }
+
+  it('keeps independent quantities and adds up their price', async () => {
     await renderEngineering();
-    expect(
-      screen.queryByRole('group', { name: 'Where installed' }),
-    ).not.toBeInTheDocument();
+    await switchOn('Living room');
+    await switchOn('Bedroom');
+    await type('Living room', '2');
+    await type('Bedroom', '5');
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('switch', { name: SPOTS }));
-    });
-
-    const group = within(
-      screen.getByRole('group', { name: 'Where installed' }),
-    );
-    expect(group.getAllByRole('switch')).toHaveLength(2);
-  });
-
-  it('offers no rooms for a piece option that no cut shows', async () => {
-    await renderEngineering();
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('switch', { name: 'Air conditioner' }));
-    });
-
-    expect(screen.getByRole('spinbutton')).toHaveValue(1);
-    expect(
-      screen.queryByRole('group', { name: 'Where installed' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('stores the chosen rooms next to the quantity and keeps them project-wide when cleared', async () => {
-    await renderEngineering();
-    await act(async () => {
-      fireEvent.click(screen.getByRole('switch', { name: SPOTS }));
-    });
-    const group = within(
-      screen.getByRole('group', { name: 'Where installed' }),
-    );
-    const [living, bedroom] = group.getAllByRole('switch');
-
-    await act(async () => {
-      fireEvent.click(living as HTMLElement);
-      fireEvent.click(bedroom as HTMLElement);
-    });
     expect(useDraft.getState().options[SPOTS_ID]).toEqual({
-      quantity: 1,
+      quantity: 7,
       roomClientIds: [livingId, bedroomId],
+      roomQuantities: { [livingId]: 2, [bedroomId]: 5 },
     });
-    expect(useDraft.getState().options[SPOTS_ID]?.roomClientIds).not.toContain(
-      bathroomId,
+    expect(sectionOf('Living room').getByRole('spinbutton')).toHaveValue(2);
+    expect(sectionOf('Bedroom').getByRole('spinbutton')).toHaveValue(5);
+
+    const draft = useDraft.getState();
+    const { estimate } = runEstimate({
+      draft,
+      draftRevision: draft.revision,
+      pricing,
+      pricingVersion: pricing.version,
+      currency: 'USD',
+    });
+    const spots = estimate?.lines.find(
+      (line) => line.id === `ENGINEERING:option:${SPOTS_ID}`,
     );
+    const unit = pricing.options.find((o) => o.id === SPOTS_ID)?.priceCents;
+    expect(spots?.amountCents).toBe(7 * (unit ?? 0));
+  });
+
+  it('shares the apartment maximum between rooms', async () => {
+    await renderEngineering();
+    await switchOn('Living room');
+    await type('Living room', '20');
+
+    const other = sectionOf('Bedroom').getByRole('switch', { name: SPOTS });
+    expect(other).toBeDisabled();
+    expect(other).toHaveAccessibleDescription(/maximum of 20/);
+
+    await type('Living room', '15');
+    await switchOn('Bedroom');
+    await type('Bedroom', '9');
+
+    expect(sectionOf('Bedroom').getByRole('spinbutton')).toHaveValue(5);
+  });
+
+  it('shows an old apartment quantity split between rooms', async () => {
+    await renderEngineering({ [SPOTS_ID]: { quantity: 2 } });
+
+    for (const room of ['Living room', 'Bedroom']) {
+      expect(sectionOf(room).getByRole('spinbutton')).toHaveValue(1);
+    }
+    expect(useDraft.getState().options[SPOTS_ID]).toEqual({ quantity: 2 });
+  });
+
+  it('switches off one room only', async () => {
+    await renderEngineering({ [SPOTS_ID]: { quantity: 4 } });
+    await switchOn('Living room');
+
+    expect(useDraft.getState().options[SPOTS_ID]).toEqual({
+      quantity: 2,
+      roomClientIds: [bedroomId],
+      roomQuantities: { [bedroomId]: 2 },
+    });
+  });
+
+  it('blocks Next at the first room with an invalid quantity', async () => {
+    await renderEngineering({
+      [SPOTS_ID]: {
+        quantity: 2.5,
+        roomClientIds: [livingId, bedroomId],
+        roomQuantities: { [livingId]: 1, [bedroomId]: 1.5 },
+      },
+    });
 
     await act(async () => {
-      fireEvent.click(living as HTMLElement);
-      fireEvent.click(bedroom as HTMLElement);
+      fireEvent.click(
+        screen.getByRole('button', { name: en.Configurator.next }),
+      );
     });
-    expect(useDraft.getState().options[SPOTS_ID]).toEqual({ quantity: 1 });
+
+    expect(
+      document.getElementById(`option-quantity-${SPOTS_ID}-${bedroomId}`),
+    ).toHaveFocus();
   });
 });

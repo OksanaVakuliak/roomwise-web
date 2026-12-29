@@ -5,7 +5,6 @@ import { useCallback, useId, useMemo } from 'react';
 import { SectionHeader, Stepper, SwitchRow } from '@/components/ui';
 import { useEngineering } from '@/lib/api/catalog';
 import { optionUnitPriceCents } from '@/lib/engine/option-price';
-import { hasCutLayer } from '@/lib/engine/room-options';
 import { useDraft } from '@/stores/draft';
 import type { RoomPricing } from '../../shell/use-room-pricing';
 import { type ApartmentOption, apartmentOptions } from '../apartment-options';
@@ -14,7 +13,6 @@ import {
   optionQuantityId,
   quantityBounds,
 } from '../option-quantity';
-import { PieceRooms } from '../PieceRooms/PieceRooms';
 import styles from './OptionList.module.css';
 
 type OptionKind = 'ENGINEERING' | 'ADDITIONAL';
@@ -95,12 +93,6 @@ function OptionItem({ kind, pricing, option }: OptionItemProps) {
           onValueChange={handleQuantity}
           error={error}
         />
-      ) : null}
-      {on &&
-      piece &&
-      kind === 'ENGINEERING' &&
-      hasCutLayer(pricing.pricing, option.id) ? (
-        <PieceRooms option={option} />
       ) : null}
     </li>
   );

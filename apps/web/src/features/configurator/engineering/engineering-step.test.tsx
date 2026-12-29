@@ -7,6 +7,7 @@ import { installMemoryStorage } from '@/lib/theme/test-utils';
 import { resetWarmup } from '@/lib/warmup/warmup';
 import { useDraft } from '@/stores/draft';
 import { axe } from '@/test/axe';
+import { makeEngineering } from '@/test/fixtures/catalog';
 import type { DraftV1 } from '@/test/fixtures/draft';
 import {
   createTestQueryClient,
@@ -18,6 +19,7 @@ import { setViewport } from '@/test/viewports';
 import {
   catalogs,
   currentDraft,
+  livingId,
   makeCatalog,
   makeDraft,
   noLandmarkRule,
@@ -27,17 +29,21 @@ import { ConfiguratorShell } from '../shell/ConfiguratorShell/ConfiguratorShell'
 import { EngineeringStep } from './EngineeringStep/EngineeringStep';
 
 const AC_PRICE_CENTS = 45000;
-const AC_QUANTITY_ID = 'option-quantity-opt-ac';
+const AC_QUANTITY_ID = `option-quantity-opt-ac-${livingId}`;
 
 async function renderEngineering(
   locale: 'en' | 'uk' = 'en',
   draft: DraftV1 = makeDraft(),
+  engineering?: ReturnType<typeof makeEngineering>,
 ) {
   setViewport(1024);
   useDraft.setState({ ...draft, revision: 1 });
   const queryClient = createTestQueryClient();
   seedCatalog(queryClient, locale);
   queryClient.setQueryData(['room-types', locale], makeCatalog());
+  if (engineering) {
+    queryClient.setQueryData(['engineering', locale], engineering);
+  }
   let result!: ReturnType<typeof renderWithProviders>;
   await act(async () => {
     result = renderWithProviders(
@@ -119,7 +125,9 @@ describe('engineering step', () => {
 
       await act(async () => {
         fireEvent.click(
-          screen.getByRole('switch', { name: 'Air conditioner' }),
+          screen.getAllByRole('switch', {
+            name: 'Air conditioner',
+          })[0] as HTMLElement,
         );
       });
       const input = document.getElementById(AC_QUANTITY_ID) as HTMLInputElement;
@@ -128,7 +136,11 @@ describe('engineering step', () => {
         fireEvent.blur(input);
       });
 
-      expect(currentDraft().options['opt-ac']).toEqual({ quantity: 3 });
+      expect(currentDraft().options['opt-ac']).toEqual({
+        quantity: 3,
+        roomClientIds: [livingId],
+        roomQuantities: { [livingId]: 3 },
+      });
       const after = panelEngineeringCents(currentDraft());
       expect(after - before).toBe(3 * AC_PRICE_CENTS);
       expect(engineeringRow(text.CostPanel.engineering).textContent).toBe(
@@ -143,7 +155,15 @@ describe('engineering step', () => {
       options: { 'opt-ac': { quantity: 1 } },
     });
     act(() => {
-      useDraft.setState({ options: { 'opt-ac': { quantity: 99 } } });
+      useDraft.setState({
+        options: {
+          'opt-ac': {
+            quantity: 99,
+            roomClientIds: [livingId],
+            roomQuantities: { [livingId]: 99 },
+          },
+        },
+      });
     });
 
     expect(
@@ -162,6 +182,26 @@ describe('engineering step', () => {
 
     expect(router.push).not.toHaveBeenCalled();
     expect(document.getElementById(AC_QUANTITY_ID)).toHaveFocus();
+  });
+
+  it('shows the engineering of the whole apartment after the rooms', async () => {
+    const engineering = makeEngineering();
+    await renderEngineering('en', makeDraft(), {
+      ...engineering,
+      options: engineering.options.map((option) =>
+        option.id === 'opt-design'
+          ? { ...option, kind: 'ENGINEERING' as const }
+          : option,
+      ),
+    });
+
+    const names = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent);
+    const apartment = names.indexOf(catalogs.en.EngineeringStep.apartmentTitle);
+    expect(apartment).toBeGreaterThan(
+      names.findIndex((name) => name?.startsWith('Living room')),
+    );
   });
 
   it('toggles an additional option into the draft', async () => {

@@ -5,7 +5,6 @@ import {
   makeDraftRoom,
   makeInteriorDraft,
   makePricingData,
-  withOptionLayer,
 } from '@/test/fixtures';
 import { optionRoomIds } from './option-room-ids';
 
@@ -21,7 +20,8 @@ const bedroom = makeDraftRoom({
 });
 const kitchen = makeDraftRoom({ clientId: 'kitchen', roomTypeCode: 'KITCHEN' });
 
-function roomsOf(draft: DraftV1, pricing = makePricingData()) {
+function roomsOf(draft: DraftV1) {
+  const pricing = makePricingData();
   const configuration = toConfiguration(draft, pricing, {
     mode: 'preview',
     currency: 'USD',
@@ -54,11 +54,7 @@ describe('optionRoomIds', () => {
       options: { 'opt-ac': { quantity: 1, roomClientIds: ['bed'] } },
     });
 
-    expect(
-      roomsOf(draft, withOptionLayer(makePricingData(), 'opt-ac')).get(
-        'opt-ac',
-      ),
-    ).toEqual(['bed']);
+    expect(roomsOf(draft).get('opt-ac')).toEqual(['bed']);
   });
 
   it('skips a piece option for the whole apartment', () => {

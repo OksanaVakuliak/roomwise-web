@@ -44,6 +44,7 @@ export const DraftRoomSchema = z.object({
 export const DraftOptionSchema = z.object({
   quantity: amount.optional(),
   roomClientIds: z.array(id).max(MAX_ROOMS_STORED).optional(),
+  roomQuantities: z.record(id, amount).optional(),
 });
 
 export const DraftObjectSchema = z.object({

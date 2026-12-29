@@ -1,5 +1,3 @@
-import type { PricingData } from '@roomwise/calc-engine';
-
 export type OptionScope = 'FULL' | 'PARTIAL';
 
 export const HEATED_FLOOR_CODE = 'HEATED_FLOOR';
@@ -8,6 +6,7 @@ export type RoomOptionLike = {
   code: string | null;
   kind: string;
   perRoom: boolean;
+  unit: string;
   roomTypeCodes: readonly string[];
   available?: boolean;
   scopes: readonly OptionScope[];
@@ -24,19 +23,6 @@ export function isOptionAllowedForRoom(
   );
 }
 
-export function hasCutLayer(
-  pricing: Pick<PricingData, 'layerTemplates'>,
-  optionId: string,
-): boolean {
-  return (pricing.layerTemplates ?? []).some((template) =>
-    template.layers.some(
-      ({ binding, when }) =>
-        (binding.kind === 'OPTION' && binding.optionId === optionId) ||
-        when?.optionId === optionId,
-    ),
-  );
-}
-
 export function roomOptionsFor<T extends RoomOptionLike & { id: string }>(
   options: readonly T[],
   roomTypeCode: string | null,
@@ -49,9 +35,21 @@ export function roomOptionsFor<T extends RoomOptionLike & { id: string }>(
   return options.filter(
     (option) =>
       option.kind === 'ENGINEERING' &&
-      option.perRoom &&
+      (option.perRoom || option.unit === 'PIECE') &&
       option.code !== HEATED_FLOOR_CODE &&
       isOptionAllowedForRoom(option, roomTypeCode) &&
       (option.scopes.includes(scope) || chosen[option.id] !== undefined),
+  );
+}
+
+export function allowedRoomIds(
+  option: Pick<RoomOptionLike, 'roomTypeCodes' | 'available'>,
+  rooms: readonly { clientId: string; roomTypeCode: string | null }[],
+): string[] {
+  return rooms.flatMap((room) =>
+    room.roomTypeCode !== null &&
+    isOptionAllowedForRoom(option, room.roomTypeCode)
+      ? [room.clientId]
+      : [],
   );
 }

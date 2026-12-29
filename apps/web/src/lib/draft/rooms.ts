@@ -1,4 +1,5 @@
 import { roomVariables } from '@roomwise/calc-engine';
+import { withRoomQuantities } from './room-quantities';
 import {
   type DraftOption,
   type DraftRoom,
@@ -142,6 +143,16 @@ export function withRoomClientIds(
   option: DraftOption,
   roomClientIds: string[],
 ): DraftOption | undefined {
+  const { roomQuantities } = option;
+  if (roomQuantities) {
+    return withRoomQuantities(
+      Object.fromEntries(
+        Object.entries(roomQuantities).filter(([id]) =>
+          roomClientIds.includes(id),
+        ),
+      ),
+    );
+  }
   const { roomClientIds: _, ...rest } = option;
   if (roomClientIds.length > 0) {
     return { ...rest, roomClientIds };

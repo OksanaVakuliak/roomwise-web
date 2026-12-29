@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { makeDraftRoom, makeEmptyDraft } from '@/test/fixtures';
+import {
+  makeDraftRoom,
+  makeEmptyDraft,
+  makeInteriorDraft,
+} from '@/test/fixtures';
 import { categoryIds, makeRoomTypes } from '@/test/fixtures/catalog';
 import {
   addRoom,
@@ -239,5 +243,37 @@ describe('roomMetrics', () => {
     expect(
       roomMetrics(makeDraftRoom({ lengthM: 4, widthM: null, heightM: 2.5 })),
     ).toBeNull();
+  });
+});
+
+describe('removeRoom with pieces per room', () => {
+  function draftWith(roomQuantities: Record<string, number>) {
+    return makeInteriorDraft({
+      rooms: [
+        makeDraftRoom({ clientId: 'a' }),
+        makeDraftRoom({ clientId: 'b' }),
+      ],
+      options: {
+        'opt-ac': {
+          quantity: Object.values(roomQuantities).reduce((x, y) => x + y, 0),
+          roomClientIds: Object.keys(roomQuantities),
+          roomQuantities,
+        },
+      },
+    });
+  }
+
+  it('removes only the pieces of the deleted room', () => {
+    expect(removeRoom(draftWith({ a: 2, b: 3 }), 'a').options).toEqual({
+      'opt-ac': {
+        quantity: 3,
+        roomClientIds: ['b'],
+        roomQuantities: { b: 3 },
+      },
+    });
+  });
+
+  it('drops the option with the last room that had pieces', () => {
+    expect(removeRoom(draftWith({ a: 2 }), 'a').options).toEqual({});
   });
 });

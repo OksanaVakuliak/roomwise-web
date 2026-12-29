@@ -11,7 +11,10 @@ import { useStepValidation } from '../../shell/StepValidation/step-validation-co
 import { useRoomPricing } from '../../shell/use-room-pricing';
 import { apartmentOptions } from '../apartment-options';
 import { OptionList } from '../OptionList/OptionList';
-import { firstInvalidQuantityId } from '../option-quantity';
+import {
+  firstInvalidQuantityId,
+  firstInvalidRoomQuantityId,
+} from '../option-quantity';
 import { PackageList } from '../PackageList/PackageList';
 import { RoomEngineering } from '../RoomEngineering/RoomEngineering';
 import styles from './EngineeringStep.module.css';
@@ -35,12 +38,27 @@ export function EngineeringStep() {
     if (!pricingOptions) {
       return null;
     }
-    const { options: chosen, object } = useDraft.getState();
+    const { options: chosen, object, rooms } = useDraft.getState();
     const texts = engineeringQuery.data?.options;
-    const rendered = (['ENGINEERING', 'ADDITIONAL'] as const).flatMap((kind) =>
-      apartmentOptions(texts, pricingOptions, kind, object.scope, chosen),
+    return (
+      firstInvalidRoomQuantityId(
+        texts ?? [],
+        pricingOptions,
+        rooms,
+        object.scope,
+        chosen,
+      ) ??
+      firstInvalidQuantityId(
+        apartmentOptions(
+          texts,
+          pricingOptions,
+          'ADDITIONAL',
+          object.scope,
+          chosen,
+        ),
+        chosen,
+      )
     );
-    return firstInvalidQuantityId(rendered, chosen);
   });
 
   if (roomTypesQuery.isError || engineeringQuery.isError) {
@@ -60,11 +78,6 @@ export function EngineeringStep() {
   return (
     <div className={styles.root}>
       <PackageList pricing={pricing} />
-      <OptionList
-        kind="ENGINEERING"
-        title={t('apartmentTitle')}
-        pricing={pricing}
-      />
       {rooms.map((room) => (
         <RoomEngineering
           key={room.clientId}
@@ -78,6 +91,11 @@ export function EngineeringStep() {
           pricing={pricing}
         />
       ))}
+      <OptionList
+        kind="ENGINEERING"
+        title={t('apartmentTitle')}
+        pricing={pricing}
+      />
       <OptionList
         kind="ADDITIONAL"
         title={t('additionalTitle')}

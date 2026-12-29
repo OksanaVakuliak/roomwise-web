@@ -9,7 +9,6 @@ import {
   makePartialDraft,
   makePricingData,
   productIds,
-  withOptionLayer,
 } from '@/test/fixtures';
 import type { DraftV1 } from '@/test/fixtures/draft';
 import { IncompleteDraftError, toConfiguration } from './to-configuration';
@@ -433,11 +432,9 @@ describe('toConfiguration options', () => {
     makeDraftRoom({ clientId: 'b', roomTypeCode: 'BEDROOM' }),
   ];
 
-  const pricingWithLayer = withOptionLayer(pricing, 'opt-ac');
-
-  function optionsOf(options: DraftV1['options'], data = pricing) {
+  function optionsOf(options: DraftV1['options']) {
     const draft = makeInteriorDraft({ rooms, options });
-    return toConfiguration(draft, data, preview)?.options;
+    return toConfiguration(draft, pricing, preview)?.options;
   }
 
   it('maps each unit', () => {
@@ -497,28 +494,13 @@ describe('toConfiguration options', () => {
 
   it('sends the chosen rooms of a piece option next to its quantity', () => {
     expect(
-      optionsOf(
-        { 'opt-ac': { quantity: 2, roomClientIds: ['a', 'b'] } },
-        pricingWithLayer,
-      ),
+      optionsOf({ 'opt-ac': { quantity: 2, roomClientIds: ['a', 'b'] } }),
     ).toEqual([{ optionId: 'opt-ac', quantity: 2, roomClientIds: ['a', 'b'] }]);
-  });
-
-  it('ignores stored rooms of a piece option that no cut shows', () => {
-    const options = { 'opt-ac': { quantity: 2, roomClientIds: ['a', 'b'] } };
-
-    expect(optionsOf(options)).toEqual([{ optionId: 'opt-ac', quantity: 2 }]);
-    expect(
-      optionsOf(options, { ...pricing, layerTemplates: undefined }),
-    ).toEqual([{ optionId: 'opt-ac', quantity: 2 }]);
   });
 
   it('keeps a piece option project-wide when no room survives', () => {
     expect(
-      optionsOf(
-        { 'opt-ac': { quantity: 2, roomClientIds: ['gone'] } },
-        pricingWithLayer,
-      ),
+      optionsOf({ 'opt-ac': { quantity: 2, roomClientIds: ['gone'] } }),
     ).toEqual([{ optionId: 'opt-ac', quantity: 2 }]);
   });
 
@@ -531,9 +513,47 @@ describe('toConfiguration options', () => {
       rooms: [...rooms, bathroom],
       options: { 'opt-ac': { quantity: 1, roomClientIds: ['a', 'bath'] } },
     });
-    expect(toConfiguration(draft, pricingWithLayer, preview)?.options).toEqual([
+    expect(toConfiguration(draft, pricing, preview)?.options).toEqual([
       { optionId: 'opt-ac', quantity: 1, roomClientIds: ['a'] },
     ]);
+  });
+
+  it('sends the total of the pieces per room without the split', () => {
+    expect(
+      optionsOf({
+        'opt-ac': {
+          quantity: 5,
+          roomClientIds: ['a', 'b'],
+          roomQuantities: { a: 2, b: 3 },
+        },
+      }),
+    ).toStrictEqual([
+      { optionId: 'opt-ac', quantity: 5, roomClientIds: ['a', 'b'] },
+    ]);
+  });
+
+  it('counts only the pieces of rooms that survive', () => {
+    expect(
+      optionsOf({
+        'opt-ac': {
+          quantity: 5,
+          roomClientIds: ['a', 'gone'],
+          roomQuantities: { a: 2, gone: 3 },
+        },
+      }),
+    ).toEqual([{ optionId: 'opt-ac', quantity: 2, roomClientIds: ['a'] }]);
+  });
+
+  it('skips pieces per room when no room survives', () => {
+    expect(
+      optionsOf({
+        'opt-ac': {
+          quantity: 3,
+          roomClientIds: ['gone'],
+          roomQuantities: { gone: 3 },
+        },
+      }),
+    ).toEqual([]);
   });
 
   it('sends a piece option without quantity at its minimum', () => {

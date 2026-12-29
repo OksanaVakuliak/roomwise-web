@@ -144,7 +144,8 @@ function reconcileOptions(
       result[id] = chosen;
     } else {
       changed = true;
-      result[id] = { ...chosen, quantity };
+      const { roomQuantities: _, ...rest } = chosen;
+      result[id] = { ...rest, quantity };
     }
   }
   return changed ? result : options;

@@ -13,6 +13,10 @@ import {
   reconcile,
 } from '@/lib/draft/reconcile';
 import {
+  roomQuantitiesOf,
+  withRoomQuantities,
+} from '@/lib/draft/room-quantities';
+import {
   addRoom as addDraftRoom,
   createRoom,
   removeRoom as removeDraftRoom,
@@ -112,10 +116,12 @@ type DraftState = DraftV1 & {
   setHeatedFloor: (clientId: string, on: boolean) => void;
   setRoomElements: (clientId: string, elements: DraftElement[]) => void;
   resetRoomElements: (clientId: string) => void;
-  toggleRoomOption: (
+  toggleRoomOption: (optionId: string, clientId: string) => void;
+  setRoomOptionQuantity: (
     optionId: string,
     clientId: string,
-    quantity?: number,
+    quantity: number,
+    roomIds: readonly string[],
   ) => void;
   toggleOption: (optionId: string, on: boolean, quantity?: number) => void;
   setOptionQuantity: (optionId: string, quantity: number) => void;
@@ -334,13 +340,10 @@ export const useDraft = create<DraftState>()(
           ),
           revision: state.revision + 1,
         })),
-      toggleRoomOption: (optionId, clientId, quantity) =>
+      toggleRoomOption: (optionId, clientId) =>
         set((state) => {
           const { [optionId]: current, ...others } = state.options;
-          const chosen =
-            current?.quantity === undefined && quantity !== undefined
-              ? { ...current, quantity }
-              : { ...current };
+          const chosen = { ...current };
           const ids = chosen.roomClientIds ?? [];
           const next = withRoomClientIds(
             chosen,
@@ -348,6 +351,18 @@ export const useDraft = create<DraftState>()(
               ? ids.filter((id) => id !== clientId)
               : [...ids, clientId],
           );
+          return {
+            options: next ? { ...others, [optionId]: next } : others,
+            revision: state.revision + 1,
+          };
+        }),
+      setRoomOptionQuantity: (optionId, clientId, quantity, roomIds) =>
+        set((state) => {
+          const { [optionId]: current, ...others } = state.options;
+          const next = withRoomQuantities({
+            ...roomQuantitiesOf(current, roomIds),
+            [clientId]: quantity,
+          });
           return {
             options: next ? { ...others, [optionId]: next } : others,
             revision: state.revision + 1,
