@@ -76,13 +76,13 @@ type RoomQuantityOption = RoomOptionLike & {
   maxQuantity?: number | null;
 };
 
-export function firstInvalidRoomQuantityId(
+export function firstInvalidRoomQuantity(
   options: readonly RoomQuantityOption[],
   pricingOptions: readonly PricedOption[],
   rooms: readonly DraftRoom[],
   scope: OptionScope,
   chosen: Readonly<Record<string, DraftOption>>,
-): string | null {
+): { roomClientId: string; fieldId: string } | null {
   for (const room of rooms) {
     for (const option of roomOptionsFor(
       options,
@@ -111,7 +111,10 @@ export function firstInvalidRoomQuantityId(
           roomQuantityBounds(bounds, quantities, room.clientId),
         )
       ) {
-        return optionQuantityId(option.id, room.clientId);
+        return {
+          roomClientId: room.clientId,
+          fieldId: optionQuantityId(option.id, room.clientId),
+        };
       }
     }
   }

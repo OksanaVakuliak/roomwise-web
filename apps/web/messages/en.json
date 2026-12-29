@@ -1038,6 +1038,7 @@
     "empty": "No engineering options for this room"
   },
   "EngineeringStep": {
+    "chosenCount": "chosen: {count}",
     "apartmentTitle": "Engineering for the whole apartment",
     "additionalTitle": "Additional services",
     "roomFallback": "Room"

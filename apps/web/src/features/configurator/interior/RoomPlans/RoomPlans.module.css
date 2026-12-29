@@ -10,3 +10,11 @@
 .root > * {
   flex: none;
 }
+
+.root.wrap {
+  flex-wrap: wrap;
+  max-height: 50dvh;
+  overflow: auto;
+  margin-inline: calc(var(--space-8) * -1);
+  padding: var(--space-8);
+}

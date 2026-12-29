@@ -32,6 +32,7 @@ const CONTENT_SKELETONS: Record<StepId, ZoneSkeletonKind> = {
 
 const SHOWCASE_SKELETONS: Partial<Record<StepId, ZoneSkeletonKind>> = {
   object: 'plan',
+  engineering: 'plan',
   interior: 'showcase',
 };
 

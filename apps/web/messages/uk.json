@@ -1038,6 +1038,7 @@
     "empty": "Для цього приміщення інженерних опцій немає"
   },
   "EngineeringStep": {
+    "chosenCount": "обрано: {count}",
     "apartmentTitle": "Інженерія для всієї квартири",
     "additionalTitle": "Додаткові послуги",
     "roomFallback": "Приміщення"

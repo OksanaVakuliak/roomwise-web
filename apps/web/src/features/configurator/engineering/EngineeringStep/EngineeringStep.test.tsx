@@ -82,6 +82,15 @@ const pricing = makePricingData({
   ],
 });
 
+async function openRoom(name: string) {
+  const plans = screen.getByRole('group', { name: en.ObjectStep.plan });
+  await act(async () => {
+    fireEvent.click(
+      within(plans).getByRole('button', { name: new RegExp(`^${name}`) }),
+    );
+  });
+}
+
 async function renderEngineering(options: DraftV1['options'] = {}) {
   setViewport(1024);
   useDraft.setState({ ...makeDraft(), options, revision: 1 });
@@ -116,10 +125,20 @@ describe('engineering step new options', () => {
   it('renders the per-room and the piece option from pricing data', async () => {
     await renderEngineering();
 
-    expect(screen.getAllByRole('switch', { name: VENTILATION })).toHaveLength(
-      3,
-    );
-    expect(screen.getAllByRole('switch', { name: SPOTS })).toHaveLength(2);
+    for (const room of ['Living room', 'Bedroom']) {
+      await openRoom(room);
+      expect(
+        screen.getByRole('switch', { name: VENTILATION }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('switch', { name: SPOTS })).toBeInTheDocument();
+    }
+    await openRoom('Bathroom');
+    expect(
+      screen.getByRole('switch', { name: VENTILATION }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('switch', { name: SPOTS }),
+    ).not.toBeInTheDocument();
   });
 
   function sectionOf(name: string) {
@@ -127,12 +146,14 @@ describe('engineering step new options', () => {
   }
 
   async function switchOn(room: string) {
+    await openRoom(room);
     await act(async () => {
       fireEvent.click(sectionOf(room).getByRole('switch', { name: SPOTS }));
     });
   }
 
   async function type(room: string, value: string) {
+    await openRoom(room);
     const input = sectionOf(room).getByRole('spinbutton');
     await act(async () => {
       fireEvent.change(input, { target: { value } });
@@ -152,7 +173,9 @@ describe('engineering step new options', () => {
       roomClientIds: [livingId, bedroomId],
       roomQuantities: { [livingId]: 2, [bedroomId]: 5 },
     });
+    await openRoom('Living room');
     expect(sectionOf('Living room').getByRole('spinbutton')).toHaveValue(2);
+    await openRoom('Bedroom');
     expect(sectionOf('Bedroom').getByRole('spinbutton')).toHaveValue(5);
 
     const draft = useDraft.getState();
@@ -175,6 +198,7 @@ describe('engineering step new options', () => {
     await switchOn('Living room');
     await type('Living room', '20');
 
+    await openRoom('Bedroom');
     const other = sectionOf('Bedroom').getByRole('switch', { name: SPOTS });
     expect(other).toBeDisabled();
     expect(other).toHaveAccessibleDescription(/maximum of 20/);
@@ -190,6 +214,7 @@ describe('engineering step new options', () => {
     await renderEngineering({ [SPOTS_ID]: { quantity: 2 } });
 
     for (const room of ['Living room', 'Bedroom']) {
+      await openRoom(room);
       expect(sectionOf(room).getByRole('spinbutton')).toHaveValue(1);
     }
     expect(useDraft.getState().options[SPOTS_ID]).toEqual({ quantity: 2 });

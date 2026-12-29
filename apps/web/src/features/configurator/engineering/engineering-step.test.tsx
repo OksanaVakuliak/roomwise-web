@@ -17,6 +17,7 @@ import {
 } from '@/test/render-with-providers';
 import { setViewport } from '@/test/viewports';
 import {
+  bedroomId,
   catalogs,
   currentDraft,
   livingId,
@@ -59,6 +60,12 @@ async function renderEngineering(
     );
   });
   return result;
+}
+
+function roomPlan(name: string) {
+  return within(
+    screen.getByRole('group', { name: catalogs.en.ObjectStep.plan }),
+  ).getByRole('button', { name: new RegExp(`^${name}`) });
 }
 
 function panelEngineeringCents(draft: DraftV1) {
@@ -125,9 +132,7 @@ describe('engineering step', () => {
 
       await act(async () => {
         fireEvent.click(
-          screen.getAllByRole('switch', {
-            name: 'Air conditioner',
-          })[0] as HTMLElement,
+          screen.getByRole('switch', { name: 'Air conditioner' }),
         );
       });
       const input = document.getElementById(AC_QUANTITY_ID) as HTMLInputElement;
@@ -182,6 +187,31 @@ describe('engineering step', () => {
 
     expect(router.push).not.toHaveBeenCalled();
     expect(document.getElementById(AC_QUANTITY_ID)).toHaveFocus();
+  });
+
+  it('switches to the hidden room with an invalid quantity on Next', async () => {
+    const { router } = await renderEngineering('en', {
+      ...makeDraft(),
+      options: {
+        'opt-ac': {
+          quantity: 2.5,
+          roomClientIds: [livingId, bedroomId],
+          roomQuantities: { [livingId]: 1, [bedroomId]: 1.5 },
+        },
+      },
+    });
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: catalogs.en.Configurator.next }),
+      );
+    });
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(roomPlan('Bedroom')).toHaveAttribute('aria-current', 'true');
+    expect(
+      document.getElementById(`option-quantity-opt-ac-${bedroomId}`),
+    ).toHaveFocus();
   });
 
   it('shows the engineering of the whole apartment after the rooms', async () => {
