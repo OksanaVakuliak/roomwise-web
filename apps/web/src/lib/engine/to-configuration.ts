@@ -11,7 +11,7 @@ import {
 import { normalizeRoomName } from '@/lib/draft/rooms';
 import type { DraftRoom, DraftV1 } from '@/lib/draft/schema';
 import { findHeatedFloorOption, isHeatedFloorAllowed } from './heated-floor';
-import { isOptionAllowedForRoom } from './room-options';
+import { hasCutLayer, isOptionAllowedForRoom } from './room-options';
 
 export type ConfigurationMode = 'preview' | 'strict';
 
@@ -140,7 +140,8 @@ function optionsOf(
         result.push({
           optionId: option.id,
           quantity: chosen.quantity ?? option.minQuantity ?? 1,
-          ...(roomClientIds.length > 0 && { roomClientIds }),
+          ...(roomClientIds.length > 0 &&
+            hasCutLayer(pricing, option.id) && { roomClientIds }),
         });
         break;
       case 'PROJECT':

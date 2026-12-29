@@ -205,7 +205,7 @@ export {
   makeLeadCreated,
   makeLeadFormSettings,
 } from './lead';
-export { makePricingData } from './pricing-data';
+export { makePricingData, withOptionLayer } from './pricing-data';
 export { makeProduct, type Product } from './product';
 export { makeRate, type RateFixture } from './rate';
 export {

@@ -1,3 +1,5 @@
+import type { PricingData } from '@roomwise/calc-engine';
+
 export type OptionScope = 'FULL' | 'PARTIAL';
 
 export const HEATED_FLOOR_CODE = 'HEATED_FLOOR';
@@ -19,6 +21,19 @@ export function isOptionAllowedForRoom(
     option.available !== false &&
     (option.roomTypeCodes.length === 0 ||
       option.roomTypeCodes.includes(roomTypeCode))
+  );
+}
+
+export function hasCutLayer(
+  pricing: Pick<PricingData, 'layerTemplates'>,
+  optionId: string,
+): boolean {
+  return (pricing.layerTemplates ?? []).some((template) =>
+    template.layers.some(
+      ({ binding, when }) =>
+        (binding.kind === 'OPTION' && binding.optionId === optionId) ||
+        when?.optionId === optionId,
+    ),
   );
 }
 

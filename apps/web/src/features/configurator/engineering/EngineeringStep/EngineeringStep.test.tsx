@@ -6,7 +6,7 @@ import { installMemoryStorage } from '@/lib/theme/test-utils';
 import { resetWarmup } from '@/lib/warmup/warmup';
 import { useDraft } from '@/stores/draft';
 import { makeEngineering } from '@/test/fixtures/catalog';
-import { makePricingData } from '@/test/fixtures/pricing-data';
+import { makePricingData, withOptionLayer } from '@/test/fixtures/pricing-data';
 import {
   createTestQueryClient,
   renderWithProviders,
@@ -59,7 +59,7 @@ const textsWithNew = {
 };
 
 const base = makePricingData();
-const pricing = makePricingData({
+const pricingWithNew = makePricingData({
   options: [
     ...base.options,
     {
@@ -80,6 +80,8 @@ const pricing = makePricingData({
     },
   ],
 });
+
+const pricing = withOptionLayer(pricingWithNew, SPOTS_ID);
 
 async function renderEngineering() {
   setViewport(1024);
@@ -135,6 +137,19 @@ describe('engineering step new options', () => {
       screen.getByRole('group', { name: 'Where installed' }),
     );
     expect(group.getAllByRole('switch')).toHaveLength(2);
+  });
+
+  it('offers no rooms for a piece option that no cut shows', async () => {
+    await renderEngineering();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('switch', { name: 'Air conditioner' }));
+    });
+
+    expect(screen.getByRole('spinbutton')).toHaveValue(1);
+    expect(
+      screen.queryByRole('group', { name: 'Where installed' }),
+    ).not.toBeInTheDocument();
   });
 
   it('stores the chosen rooms next to the quantity and keeps them project-wide when cleared', async () => {

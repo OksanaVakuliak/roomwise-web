@@ -6,7 +6,7 @@ import { installMemoryStorage } from '@/lib/theme/test-utils';
 import { useDraft } from '@/stores/draft';
 import { makeEngineering } from '@/test/fixtures/catalog';
 import { makeInteriorDraft } from '@/test/fixtures/draft';
-import { makePricingData } from '@/test/fixtures/pricing-data';
+import { makePricingData, withOptionLayer } from '@/test/fixtures/pricing-data';
 import {
   createTestQueryClient,
   renderWithProviders,
@@ -119,8 +119,24 @@ describe('OptionList', () => {
     expect(screen.getByRole('spinbutton')).toHaveValue(1);
   });
 
-  it('lets an engineering piece option name its rooms', async () => {
+  it('asks only for the quantity when no cut shows the piece option', async () => {
     await renderList();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('switch', { name: 'Air conditioner' }));
+    });
+
+    expect(screen.getByRole('spinbutton')).toHaveValue(1);
+    expect(
+      screen.queryByRole('group', { name: en.PieceRooms.title }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lets a piece option with a layer in a cut name its rooms', async () => {
+    await renderList(
+      'ENGINEERING',
+      withOptionLayer(makePricingData(), 'opt-ac'),
+    );
 
     await act(async () => {
       fireEvent.click(screen.getByRole('switch', { name: 'Air conditioner' }));
@@ -142,7 +158,7 @@ describe('OptionList', () => {
     });
     await act(async () => {
       renderWithProviders(<Harness kind="ADDITIONAL" />, {
-        pricing: makePricingData(),
+        pricing: withOptionLayer(makePricingData(), 'opt-ac'),
         queryClient,
         catalog: false,
       });
