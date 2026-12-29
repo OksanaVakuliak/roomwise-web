@@ -152,6 +152,19 @@ describe('OpeningsPlan', () => {
     expect(props.onMoveCancel).not.toHaveBeenCalled();
   });
 
+  it('only previews while the pointer is down', () => {
+    const { window, props } = setup();
+    startMove(window);
+    fireEvent.pointerMove(window, at(260, 0));
+    fireEvent.pointerMove(window, at(400, 200));
+    expect(props.onMove).toHaveBeenCalledTimes(3);
+    expect(props.onMoveEnd).not.toHaveBeenCalled();
+    expect(props.onNudge).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window, at(400, 200));
+    expect(props.onMove).toHaveBeenCalledTimes(3);
+    expect(props.onMoveEnd).toHaveBeenCalledExactlyOnceWith(WINDOW);
+  });
+
   it('centres under the pointer on a new wall, also after coming back', () => {
     const { window, props } = setup();
     startMove(window);

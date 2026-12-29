@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { createTranslator, type Locale } from 'next-intl';
+import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RoomCanvasProps } from '@/components/ui';
 import { createDefaultDraft, type DraftRoom } from '@/lib/draft/schema';
 import { roomLayout } from '@/lib/elements/room-layout';
 import { installMemoryStorage } from '@/lib/theme/test-utils';
@@ -16,7 +18,25 @@ import {
 } from '@/test/render-with-providers';
 import en from '../../../../../messages/en.json';
 import uk from '../../../../../messages/uk.json';
+import { RoomPreview } from '../RoomPreview/RoomPreview';
 import { OpeningsEditor } from './OpeningsEditor';
+
+const scene = vi.hoisted(() => ({
+  layouts: [] as RoomCanvasProps['layout'][],
+}));
+
+vi.mock('@/lib/room-3d/support', () => ({ isWebGlSupported: () => true }));
+
+vi.mock('@/components/ui', async (importActual) => {
+  const actual = await importActual<typeof import('@/components/ui')>();
+  function RoomCanvas({ layout }: RoomCanvasProps) {
+    useEffect(() => {
+      scene.layouts.push(layout);
+    }, [layout]);
+    return null;
+  }
+  return { ...actual, RoomCanvas };
+});
 
 const catalogs = { en, uk };
 const catalog = makeElementCatalog();
@@ -68,10 +88,21 @@ function Harness() {
   return room ? <OpeningsEditor room={room} onClose={onClose} /> : null;
 }
 
+function HarnessWithScene() {
+  const room = useDraft((state) => state.rooms[0]);
+  return (
+    <>
+      <RoomPreview room={room} name="Living room" />
+      <Harness />
+    </>
+  );
+}
+
 async function renderEditor({
   room = living(),
   locale = 'en' as Locale,
   seed = true,
+  withScene = false,
 } = {}) {
   useDraft.setState({ rooms: [room] });
   const queryClient = createTestQueryClient();
@@ -79,7 +110,10 @@ async function renderEditor({
     queryClient.setQueryData(['elements'], { catalog, etag: null });
   }
   await act(async () => {
-    renderWithProviders(<Harness />, { locale, queryClient });
+    renderWithProviders(withScene ? <HarnessWithScene /> : <Harness />, {
+      locale,
+      queryClient,
+    });
   });
 }
 
@@ -211,6 +245,7 @@ describe('OpeningsEditor', () => {
     installMemoryStorage();
     resetWarmup();
     onClose.mockReset();
+    scene.layouts = [];
     useDraft.setState({ ...createDefaultDraft(), revision: 0 });
     HTMLElement.prototype.setPointerCapture = vi.fn();
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
@@ -275,6 +310,24 @@ describe('OpeningsEditor', () => {
       bottomMm: 850,
     });
     expect(target).toHaveAccessibleName(windowAt(250));
+  });
+
+  it('rebuilds the 3D scene once, after the drag', async () => {
+    await renderEditor({ withScene: true });
+    const target = opening(windowAt(180));
+    expect(scene.layouts).toEqual([layout()]);
+
+    await press(target);
+    for (const x of [280, 300, 310, 320]) {
+      await moveTo(target, x);
+    }
+    expect(target).toHaveAccessibleName(windowAt(250));
+    expect(scene.layouts).toHaveLength(1);
+
+    await release(target, 320);
+
+    expect(scene.layouts).toHaveLength(2);
+    expect(scene.layouts[1]).toEqual(layout());
   });
 
   it('restores the opening when a drag is cancelled', async () => {
