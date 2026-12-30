@@ -42,6 +42,19 @@ export function roomOptionsFor<T extends RoomOptionLike & { id: string }>(
   );
 }
 
+export function withAvailability<T extends { id: string }>(
+  options: readonly T[],
+  priced: readonly { id: string; available: boolean }[],
+): (T & { available: boolean })[] {
+  const available = new Set(
+    priced.filter((option) => option.available).map((option) => option.id),
+  );
+  return options.map((option) => ({
+    ...option,
+    available: available.has(option.id),
+  }));
+}
+
 export function allowedRoomIds(
   option: Pick<RoomOptionLike, 'roomTypeCodes' | 'available'>,
   rooms: readonly { clientId: string; roomTypeCode: string | null }[],

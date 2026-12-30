@@ -49,7 +49,16 @@ describe('withRoomQuantities', () => {
     });
   });
 
+  it('adds the missing pieces to the first room', () => {
+    expect(withRoomQuantities({ a: 1, c: 1 }, 4)).toEqual({
+      quantity: 4,
+      roomClientIds: ['a', 'c'],
+      roomQuantities: { a: 3, c: 1 },
+    });
+  });
+
   it('drops the option when nothing is left', () => {
+    expect(withRoomQuantities({ a: 0 }, 2)).toBeUndefined();
     expect(withRoomQuantities({ a: 0 })).toBeUndefined();
     expect(withRoomQuantities({})).toBeUndefined();
   });

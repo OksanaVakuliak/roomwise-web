@@ -82,8 +82,14 @@ function PieceRow({ room, pricing, option }: PieceRowProps) {
 
   const handleToggle = useCallback(
     (next: boolean) =>
-      setQuantity(option.id, clientId, next ? bounds.min : 0, roomIds),
-    [bounds.min, clientId, option.id, roomIds, setQuantity],
+      setQuantity(
+        option.id,
+        clientId,
+        next ? bounds.min : 0,
+        roomIds,
+        total.min,
+      ),
+    [bounds.min, clientId, option.id, roomIds, setQuantity, total.min],
   );
   const handleQuantity = useCallback(
     (value: number) =>

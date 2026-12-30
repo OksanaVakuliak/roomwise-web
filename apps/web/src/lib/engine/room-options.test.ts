@@ -3,6 +3,7 @@ import {
   HEATED_FLOOR_CODE,
   isOptionAllowedForRoom,
   roomOptionsFor,
+  withAvailability,
 } from './room-options';
 
 const base = {
@@ -62,6 +63,23 @@ describe('roomOptionsFor', () => {
     ];
     expect(
       roomOptionsFor(pieces, 'BEDROOM', 'FULL', {}).map((o) => o.id),
+    ).toEqual(['p']);
+  });
+
+  it('hides options that pricing no longer offers', () => {
+    const pieces = ['p', 'q', 'r'].map((id) => ({
+      ...base,
+      id,
+      perRoom: false,
+      unit: 'PIECE',
+    }));
+    const offered = withAvailability(pieces, [
+      { id: 'p', available: true },
+      { id: 'q', available: false },
+    ]);
+
+    expect(
+      roomOptionsFor(offered, 'BEDROOM', 'FULL', { q: {} }).map((o) => o.id),
     ).toEqual(['p']);
   });
 

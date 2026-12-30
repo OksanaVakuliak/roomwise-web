@@ -9,8 +9,10 @@ import {
   type OptionScope,
   type RoomOptionLike,
   roomOptionsFor,
+  withAvailability,
 } from '@/lib/engine/room-options';
 import { useDraft } from '@/stores/draft';
+import { usePricingData } from '@/stores/pricing-data';
 
 type PieceOption = Pick<RoomOptionLike, 'roomTypeCodes' | 'available'> & {
   id: string;
@@ -18,13 +20,21 @@ type PieceOption = Pick<RoomOptionLike, 'roomTypeCodes' | 'available'> & {
 
 type EngineeringText = RoomOptionLike & { id: string; name: string };
 
+export function useEngineeringOptions() {
+  const texts = useEngineering().data?.options;
+  const priced = usePricingData((state) => state.data?.options);
+  return useMemo(
+    () => (priced ? withAvailability(texts ?? [], priced) : (texts ?? [])),
+    [texts, priced],
+  );
+}
+
 export function useRoomOptions(room: DraftRoom) {
-  const engineering = useEngineering();
-  const options = engineering.data?.options;
+  const options = useEngineeringOptions();
   const scope = useDraft((state) => state.object.scope);
   const chosen = useDraft((state) => state.options);
   return useMemo(
-    () => roomOptionsFor(options ?? [], room.roomTypeCode, scope, chosen),
+    () => roomOptionsFor(options, room.roomTypeCode, scope, chosen),
     [options, room.roomTypeCode, scope, chosen],
   );
 }
@@ -69,12 +79,12 @@ export function chosenRoomOptionsOf(
 }
 
 export function useChosenRoomOptions(room: DraftRoom): ChosenRoomOption[] {
-  const texts = useEngineering().data?.options;
+  const texts = useEngineeringOptions();
   const scope = useDraft((state) => state.object.scope);
   const chosen = useDraft((state) => state.options);
   const rooms = useDraft((state) => state.rooms);
   return useMemo(
-    () => chosenRoomOptionsOf(texts ?? [], room, rooms, scope, chosen),
+    () => chosenRoomOptionsOf(texts, room, rooms, scope, chosen),
     [texts, room, rooms, scope, chosen],
   );
 }

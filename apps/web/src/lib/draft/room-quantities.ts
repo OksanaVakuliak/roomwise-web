@@ -33,15 +33,20 @@ export function roomQuantitiesOf(
 
 export function withRoomQuantities(
   quantities: Readonly<Record<string, number>>,
+  minQuantity = 0,
 ): DraftOption | undefined {
   const entries = Object.entries(quantities).filter(
     ([, quantity]) => quantity > 0,
   );
-  if (entries.length === 0) {
+  const [first] = entries;
+  if (!first) {
     return undefined;
   }
+  const sum = entries.reduce((total, [, quantity]) => total + quantity, 0);
+  const quantity = Math.max(sum, minQuantity);
+  first[1] += quantity - sum;
   return {
-    quantity: entries.reduce((sum, [, quantity]) => sum + quantity, 0),
+    quantity,
     roomClientIds: entries.map(([id]) => id),
     roomQuantities: Object.fromEntries(entries),
   };

@@ -419,6 +419,22 @@ describe('reconcile', () => {
 });
 
 describe('reconcile with pieces per room', () => {
+  it('forgets the pieces when the option is no longer sold by the piece', () => {
+    const draft = makeEmptyDraft({
+      options: {
+        'opt-soundproofing': {
+          quantity: 1,
+          roomClientIds: ['a'],
+          roomQuantities: { a: 1 },
+        },
+      },
+    });
+
+    expect(reconcile(draft, makeCatalog()).draft.options).toEqual({
+      'opt-soundproofing': { roomClientIds: ['a'] },
+    });
+  });
+
   it('drops the split when the total is clamped', () => {
     const draft = makeEmptyDraft({
       options: {

@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { createPortal } from 'react-dom';
 import { SectionHeader } from '@/components/ui';
-import { useEngineering } from '@/lib/api/catalog';
 import type { DraftRoom } from '@/lib/draft/schema';
 import { isHeatedFloorOffered } from '@/lib/engine/heated-floor';
 import { useIsDesktop } from '@/lib/media';
@@ -12,7 +11,10 @@ import { useDraft } from '@/stores/draft';
 import { RoomPlans } from '../../interior/RoomPlans/RoomPlans';
 import { usePlanItem } from '../../interior/RoomPlans/use-plan-item';
 import { useShowcaseSlot } from '../../shell/ShowcaseSlot/showcase-slot-context';
-import { chosenRoomOptionsOf } from '../../shell/use-room-options';
+import {
+  chosenRoomOptionsOf,
+  useEngineeringOptions,
+} from '../../shell/use-room-options';
 import type { RoomPricing } from '../../shell/use-room-pricing';
 import styles from './RoomPicker.module.css';
 
@@ -38,7 +40,7 @@ export function RoomPicker({
   const rooms = useDraft((state) => state.rooms);
   const scope = useDraft((state) => state.object.scope);
   const chosen = useDraft((state) => state.options);
-  const texts = useEngineering().data?.options ?? [];
+  const texts = useEngineeringOptions();
 
   const items = rooms.map((room) => {
     const item = planItem(room, nameOf(room));

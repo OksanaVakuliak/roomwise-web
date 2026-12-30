@@ -778,6 +778,22 @@ describe('useDraft one finish per surface', () => {
       expect(useDraft.getState().options).toEqual({});
     });
 
+    it('keeps the rest at the minimum when a room is switched off', () => {
+      const [first, second] = twoRooms();
+      const ids = [first, second];
+      const { setRoomOptionQuantity } = useDraft.getState();
+
+      setRoomOptionQuantity('opt-ac', first, 1, ids, 2);
+      setRoomOptionQuantity('opt-ac', second, 1, ids, 2);
+      setRoomOptionQuantity('opt-ac', first, 0, ids, 2);
+
+      expect(useDraft.getState().options['opt-ac']).toEqual({
+        quantity: 2,
+        roomClientIds: [second],
+        roomQuantities: { [second]: 2 },
+      });
+    });
+
     it('keeps the other rooms of an old draft', () => {
       const [first, second] = twoRooms();
       useDraft.setState({ options: { 'opt-ac': { quantity: 4 } } });
@@ -975,7 +991,7 @@ describe('useDraft one finish per surface', () => {
       expect(useDraft.getState().options).toEqual({});
     });
 
-    it('keeps a piece option apartment-wide when its only room is no longer allowed', () => {
+    it('drops a piece option when its only room is no longer allowed', () => {
       const id = roomWithAc('BEDROOM');
       useDraft.getState().setOptionQuantity(acId, 2);
 
@@ -988,7 +1004,7 @@ describe('useDraft one finish per surface', () => {
           pricingOptions,
         );
 
-      expect(useDraft.getState().options[acId]).toEqual({ quantity: 2 });
+      expect(useDraft.getState().options[acId]).toBeUndefined();
     });
 
     it('keeps the room when the new type is allowed', () => {

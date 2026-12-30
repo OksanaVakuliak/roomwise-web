@@ -7,6 +7,7 @@ import { ErrorState, ZoneSkeleton } from '@/components/system';
 import { useEngineering, useRoomTypes } from '@/lib/api/catalog';
 import { roomDisplayName } from '@/lib/draft/rooms';
 import type { DraftRoom } from '@/lib/draft/schema';
+import { withAvailability } from '@/lib/engine/room-options';
 import { useDraft } from '@/stores/draft';
 import { checkPricingData, usePricingData } from '@/stores/pricing-data';
 import { useStepValidation } from '../../shell/StepValidation/step-validation-context';
@@ -68,7 +69,7 @@ export function EngineeringStep() {
     const { options: chosen, object, rooms } = useDraft.getState();
     const texts = engineeringQuery.data?.options;
     const invalid = firstInvalidRoomQuantity(
-      texts ?? [],
+      withAvailability(texts ?? [], pricingOptions),
       pricingOptions,
       rooms,
       object.scope,

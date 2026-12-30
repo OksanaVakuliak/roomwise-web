@@ -159,7 +159,7 @@ describe('removeRoom', () => {
     });
   });
 
-  it('keeps a piece option apartment-wide when its last room goes', () => {
+  it('drops a piece option with its last room', () => {
     const next = removeRoom(
       makeEmptyDraft({
         rooms: [makeDraftRoom({ clientId: 'a' })],
@@ -167,7 +167,7 @@ describe('removeRoom', () => {
       }),
       'a',
     );
-    expect(next.options).toEqual({ piece: { quantity: 3 } });
+    expect(next.options).toEqual({});
   });
 
   it('does not mutate the source draft', () => {
@@ -269,6 +269,41 @@ describe('removeRoom with pieces per room', () => {
         quantity: 3,
         roomClientIds: ['b'],
         roomQuantities: { b: 3 },
+      },
+    });
+  });
+
+  it('removes the share of the room from an option without a split', () => {
+    const draft = {
+      ...draftWith({}),
+      options: { 'opt-ac': { quantity: 5, roomClientIds: ['b', 'a'] } },
+    };
+
+    expect(removeRoom(draft, 'a').options).toEqual({
+      'opt-ac': {
+        quantity: 2,
+        roomClientIds: ['b'],
+        roomQuantities: { b: 2 },
+      },
+    });
+  });
+
+  it('keeps an apartment-wide quantity', () => {
+    const draft = { ...draftWith({}), options: { extra: { quantity: 5 } } };
+
+    expect(removeRoom(draft, 'a').options).toEqual({ extra: { quantity: 5 } });
+  });
+
+  it('raises the rest to the minimum of the option', () => {
+    expect(
+      removeRoom(draftWith({ a: 1, b: 1 }), 'a', [
+        { id: 'opt-ac', minQuantity: 2 },
+      ]).options,
+    ).toEqual({
+      'opt-ac': {
+        quantity: 2,
+        roomClientIds: ['b'],
+        roomQuantities: { b: 2 },
       },
     });
   });

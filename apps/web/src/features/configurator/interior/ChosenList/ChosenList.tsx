@@ -253,12 +253,15 @@ function ChosenOptionRow({
   const setQuantity = useDraft((state) => state.setRoomOptionQuantity);
   const { clientId } = room;
   const { id: optionId, name, piece } = option;
+  const minQuantity =
+    pricing?.pricing.options.find((item) => item.id === optionId)
+      ?.minQuantity ?? undefined;
   const remove = useCallback(
     () =>
       piece
-        ? setQuantity(optionId, clientId, 0, piece.roomIds)
+        ? setQuantity(optionId, clientId, 0, piece.roomIds, minQuantity)
         : toggle(optionId, clientId),
-    [clientId, optionId, piece, setQuantity, toggle],
+    [clientId, minQuantity, optionId, piece, setQuantity, toggle],
   );
   const line = pricing
     ? optionRoomLine(pricing.context, clientId, optionId, piece?.quantity)
