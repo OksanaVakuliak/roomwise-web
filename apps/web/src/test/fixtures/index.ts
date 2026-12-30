@@ -123,6 +123,7 @@ export {
   makeExpiredVersionView,
   makeLatestVersionView,
   makeOldVersionView,
+  makePlacedVersionView,
   makeSaveCalculationResponse,
   makeUnavailableItemsVersionView,
   makeVersionView,
@@ -186,8 +187,11 @@ export {
   makeBedroomLayout,
   makeElementCatalog,
   makeLivingRoomLayout,
+  makePinnedRoomLayout,
   makeTightRoomLayout,
+  pinnedRoomLayoutInput,
   tightRoomLayoutInput,
+  withDefaultSwing,
 } from './elements';
 export {
   type Estimate,

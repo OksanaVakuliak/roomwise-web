@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { makeDraftRoom } from '@/test/fixtures/draft';
+import { makeDraftRoom, makeEmptyDraft } from '@/test/fixtures/draft';
+import { pinnedRoomLayoutInput } from '@/test/fixtures/elements';
+import { DRAFT_VERSION, migrate } from './migrate';
 import {
   type DraftElement,
   DraftElementSchema,
   DraftRoomSchema,
+  DraftV1Schema,
 } from './schema';
 
 const element = (index: number): DraftElement => ({
@@ -28,6 +31,21 @@ describe('DraftElementSchema', () => {
 
     expect(DraftElementSchema.parse(element(0))).toEqual(element(0));
     expect(DraftElementSchema.parse(placed)).toEqual(placed);
+  });
+});
+
+describe('draft v4 elements', () => {
+  it.each([
+    ['without the new fields', elements(2)],
+    ['with a placement, a size and a swing', pinnedRoomLayoutInput.elements],
+  ])('loads a stored draft %s unchanged', (_, list) => {
+    const draft = makeEmptyDraft({
+      rooms: [makeDraftRoom({ elements: list })],
+    });
+
+    expect(DRAFT_VERSION).toBe(4);
+    expect(DraftV1Schema.parse(draft)).toEqual(draft);
+    expect(migrate(draft, 4)).toEqual({ draft });
   });
 });
 

@@ -1,8 +1,8 @@
 import type { PlacedOpening } from '@roomwise/calc-engine';
 import { contourPath, openingParts, type PlanSize } from './plan-geometry';
-import styles from './RoomPlan.module.css';
+import styles from './RoomPlanDrawing.module.css';
 
-type RoomPlanDrawingProps = PlanSize & {
+export type RoomPlanDrawingProps = PlanSize & {
   openings: readonly PlacedOpening[];
 };
 

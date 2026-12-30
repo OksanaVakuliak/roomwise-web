@@ -3,11 +3,12 @@ import {
   cuts,
   estimate,
   layoutRoom,
+  type RoomElement,
   resolveRoomElements,
 } from '@roomwise/calc-engine';
 import type { components } from '@/generated/api';
 import { categoryIds, productIds } from './catalog';
-import { makeElementCatalog } from './elements';
+import { makeElementCatalog, pinnedRoomLayoutInput } from './elements';
 import { makePricingData } from './pricing-data';
 
 type Schemas = components['schemas'];
@@ -411,10 +412,7 @@ export function makeCutsVersionView(
   });
 }
 
-export function makeElementsVersionView(
-  overrides: Partial<VersionView> = {},
-): VersionView {
-  const base = makeCutsVersionView();
+function withElements(base: VersionView): VersionView {
   const catalog = makeElementCatalog();
   const rooms = base.configuration.rooms.map((room) => {
     const { lengthM, widthM, heightM, roomTypeCode } = room;
@@ -423,7 +421,7 @@ export function makeElementsVersionView(
       layout: layoutRoom({
         room: { lengthM, widthM, heightM },
         elements: resolveRoomElements(
-          { roomTypeCode, elements: null },
+          { roomTypeCode, elements: room.elements ?? null },
           catalog,
         ),
         catalog,
@@ -454,8 +452,31 @@ export function makeElementsVersionView(
       types,
       rooms,
     },
-    ...overrides,
   };
+}
+
+export function makeElementsVersionView(
+  overrides: Partial<VersionView> = {},
+): VersionView {
+  return { ...withElements(makeCutsVersionView()), ...overrides };
+}
+
+export function makePlacedVersionView(
+  elements: RoomElement[] = pinnedRoomLayoutInput.elements,
+): VersionView {
+  const base = makeCutsVersionView();
+  const { configuration } = base;
+  return withElements({
+    ...base,
+    configuration: {
+      ...configuration,
+      rooms: configuration.rooms.map((room) =>
+        room.clientId === calculationIds.livingRoom
+          ? { ...room, elements }
+          : room,
+      ),
+    },
+  });
 }
 
 export function makeLatestVersionView(

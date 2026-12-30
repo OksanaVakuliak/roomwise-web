@@ -7,6 +7,7 @@ import {
   makeBedroomLayout,
   makeDraftRoom,
   makeElementCatalog,
+  withDefaultSwing,
 } from '@/test/fixtures';
 import {
   roomElementTypes,
@@ -34,7 +35,9 @@ const kinds = (layout: ReturnType<typeof roomLayout>) =>
 
 describe('roomLayout', () => {
   it('lays out the default set of the room type', () => {
-    expect(roomLayout(bedroom, catalog)).toEqual(makeBedroomLayout());
+    expect(roomLayout(bedroom, catalog)).toEqual(
+      withDefaultSwing(makeBedroomLayout()),
+    );
   });
 
   it('takes the default set of the new type when the type changes', () => {
@@ -45,7 +48,9 @@ describe('roomLayout', () => {
       widthM: 2,
       heightM: 2.5,
     };
-    expect(roomLayout(bathroom, catalog)).toEqual(makeBathroomLayout());
+    expect(roomLayout(bathroom, catalog)).toEqual(
+      withDefaultSwing(makeBathroomLayout()),
+    );
   });
 
   it('keeps an empty set empty', () => {
@@ -120,7 +125,7 @@ describe('useRoomLayout', () => {
     expect(result.current).toBeNull();
     query.data = catalog;
     rerender();
-    expect(result.current).toEqual(makeBedroomLayout());
+    expect(result.current).toEqual(withDefaultSwing(makeBedroomLayout()));
   });
 
   it('keeps the same layout while unrelated room fields change', () => {

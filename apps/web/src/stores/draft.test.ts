@@ -725,20 +725,6 @@ describe('useDraft one finish per surface', () => {
       expect(useDraft.getState().options).toEqual({});
     });
 
-    it('keeps a piece option on with its quantity when its last room is cleared', () => {
-      const id = useDraft.getState().addRoom() as string;
-      useDraft.setState({ options: { 'opt-ac': {} } });
-
-      useDraft.getState().toggleRoomOption('opt-ac', id, 1);
-      expect(useDraft.getState().options['opt-ac']).toEqual({
-        quantity: 1,
-        roomClientIds: [id],
-      });
-
-      useDraft.getState().toggleRoomOption('opt-ac', id, 1);
-      expect(useDraft.getState().options['opt-ac']).toEqual({ quantity: 1 });
-    });
-
     it('leaves other options untouched', () => {
       const id = useDraft.getState().addRoom() as string;
       useDraft.setState({ options: { 'opt-ac': { quantity: 2 } } });
@@ -748,6 +734,78 @@ describe('useDraft one finish per surface', () => {
       expect(useDraft.getState().options).toEqual({
         'opt-ac': { quantity: 2 },
         'opt-soundproofing': { roomClientIds: [id] },
+      });
+    });
+  });
+
+  describe('setRoomOptionQuantity', () => {
+    beforeEach(() => {
+      useDraft.setState({ ...createDefaultDraft(), revision: 0 });
+    });
+
+    function twoRooms() {
+      const first = useDraft.getState().addRoom() as string;
+      const second = useDraft.getState().addRoom() as string;
+      return [first, second] as const;
+    }
+
+    it('keeps an own quantity for every room', () => {
+      const [first, second] = twoRooms();
+      const ids = [first, second];
+      const revision = useDraft.getState().revision;
+
+      useDraft.getState().setRoomOptionQuantity('opt-ac', first, 2, ids);
+      useDraft.getState().setRoomOptionQuantity('opt-ac', second, 3, ids);
+
+      expect(useDraft.getState().options['opt-ac']).toEqual({
+        quantity: 5,
+        roomClientIds: [first, second],
+        roomQuantities: { [first]: 2, [second]: 3 },
+      });
+      expect(useDraft.getState().revision).toBe(revision + 2);
+    });
+
+    it('drops the option with the last piece', () => {
+      const [first, second] = twoRooms();
+
+      useDraft
+        .getState()
+        .setRoomOptionQuantity('opt-ac', first, 2, [first, second]);
+      useDraft
+        .getState()
+        .setRoomOptionQuantity('opt-ac', first, 0, [first, second]);
+
+      expect(useDraft.getState().options).toEqual({});
+    });
+
+    it('keeps the rest at the minimum when a room is switched off', () => {
+      const [first, second] = twoRooms();
+      const ids = [first, second];
+      const { setRoomOptionQuantity } = useDraft.getState();
+
+      setRoomOptionQuantity('opt-ac', first, 1, ids, 2);
+      setRoomOptionQuantity('opt-ac', second, 1, ids, 2);
+      setRoomOptionQuantity('opt-ac', first, 0, ids, 2);
+
+      expect(useDraft.getState().options['opt-ac']).toEqual({
+        quantity: 2,
+        roomClientIds: [second],
+        roomQuantities: { [second]: 2 },
+      });
+    });
+
+    it('keeps the other rooms of an old draft', () => {
+      const [first, second] = twoRooms();
+      useDraft.setState({ options: { 'opt-ac': { quantity: 4 } } });
+
+      useDraft
+        .getState()
+        .setRoomOptionQuantity('opt-ac', first, 5, [first, second]);
+
+      expect(useDraft.getState().options['opt-ac']).toEqual({
+        quantity: 7,
+        roomClientIds: [first, second],
+        roomQuantities: { [first]: 5, [second]: 2 },
       });
     });
   });
@@ -933,7 +991,7 @@ describe('useDraft one finish per surface', () => {
       expect(useDraft.getState().options).toEqual({});
     });
 
-    it('keeps a piece option apartment-wide when its only room is no longer allowed', () => {
+    it('drops a piece option when its only room is no longer allowed', () => {
       const id = roomWithAc('BEDROOM');
       useDraft.getState().setOptionQuantity(acId, 2);
 
@@ -946,7 +1004,7 @@ describe('useDraft one finish per surface', () => {
           pricingOptions,
         );
 
-      expect(useDraft.getState().options[acId]).toEqual({ quantity: 2 });
+      expect(useDraft.getState().options[acId]).toBeUndefined();
     });
 
     it('keeps the room when the new type is allowed', () => {

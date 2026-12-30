@@ -175,6 +175,14 @@ describe('optionRoomLine', () => {
     expect(line?.amountCents).toBeGreaterThan(0);
   });
 
+  it('prices a number of pieces and memoizes each number apart', () => {
+    const one = optionRoomLine(context(), living, 'opt-ac');
+    const three = optionRoomLine(context(), living, 'opt-ac', 3);
+
+    expect(three?.amountCents).toBe(3 * (one?.amountCents ?? 0));
+    expect(optionRoomLine(context(), living, 'opt-ac')).toBe(one);
+  });
+
   it('returns the memoized line on a repeated call', () => {
     expect(optionRoomLine(context(), living, 'opt-soundproofing')).toBe(
       optionRoomLine(context(), living, 'opt-soundproofing'),

@@ -7,6 +7,7 @@ export const SHOWCASE_SECTIONS = [
   'stepTape',
   'actions',
   'roomPlan',
+  'openingsPlan',
   'roomCanvas',
   'sceneToolbar',
   'sectionCut',

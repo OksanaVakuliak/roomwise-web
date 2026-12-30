@@ -51,6 +51,17 @@ describe('Modal', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('fills the screen on request and returns focus to the opener', () => {
+    renderWithProviders(<Harness placement="full" />);
+    const trigger = openModal();
+    const dialog = screen.getByRole('dialog', { name: 'Estimate' });
+    expect(dialog).toHaveClass(/full/);
+    expect(dialog.parentElement).toHaveClass(/fullRoot/);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
   it('is a named modal dialog that takes focus', () => {
     renderWithProviders(<Harness />);
     openModal();

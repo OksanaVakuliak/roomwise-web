@@ -240,6 +240,60 @@ for (const theme of themes) {
   }
 }
 
+for (const theme of themes) {
+  for (const mode of modes) {
+    test(`openings editor in ${theme} theme fits and has no axe violations at ${mode.name}`, async ({
+      page,
+    }) => {
+      test.skip(isLive(), 'relies on the mocked catalog');
+      const locale = test.info().project.name as Locale;
+      const messages = catalogs[locale];
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await installMockApi(page.context());
+      await seed(page, theme, makeInteriorDraft());
+      await page.setViewportSize(NARROW);
+      await page.goto(`/${locale}/configurator/interior`);
+      await page
+        .getByRole('button', { name: messages.ChosenList.openPicker })
+        .click();
+      await page.getByRole('tab', { name: messages.RoomElements.tab }).click();
+      await page
+        .getByRole('button', { name: messages.RoomElements.arrange })
+        .click();
+      await page.addStyleTag({
+        content: `html { font-size: ${mode.textScale}; }`,
+      });
+      await expect(page.locator('html')).toHaveCSS('font-size', mode.fontPx);
+
+      const dialog = page.getByRole('dialog', {
+        name: messages.OpeningsEditor.title,
+      });
+      await dialog.locator('[data-opening-id]').first().press('Enter');
+      await expect(dialog.getByRole('textbox').first()).toBeVisible();
+      await expect(
+        dialog.getByRole('button', { name: messages.OpeningsEditor.close }),
+      ).toBeInViewport({ ratio: 1 });
+      const outside = await dialog.evaluate((root) =>
+        [root, ...root.querySelectorAll('*')]
+          .filter((element) => {
+            const { left, right } = element.getBoundingClientRect();
+            return left < -0.5 || right > innerWidth + 0.5;
+          })
+          .map((element) => element.outerHTML.slice(0, 80)),
+      );
+      expect(outside).toEqual([]);
+
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(
+        violations.map(({ id, nodes }) => ({
+          id,
+          targets: nodes.map(({ target }) => target.join(' ')),
+        })),
+      ).toEqual([]);
+    });
+  }
+}
+
 test.describe('construction cut accessibility', () => {
   for (const theme of themes) {
     test(`interior with cut and note in ${theme} theme has no axe violations`, async ({

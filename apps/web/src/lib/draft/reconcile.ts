@@ -139,12 +139,19 @@ function reconcileOptions(
       result[id] = chosen;
       continue;
     }
+    if (option.unit !== 'PIECE' && chosen.roomClientIds) {
+      changed = true;
+      const { quantity: _quantity, roomQuantities: _rooms, ...rest } = chosen;
+      result[id] = rest;
+      continue;
+    }
     const quantity = clampQuantity(chosen.quantity, option);
     if (quantity === chosen.quantity) {
       result[id] = chosen;
     } else {
       changed = true;
-      result[id] = { ...chosen, quantity };
+      const { roomQuantities: _, ...rest } = chosen;
+      result[id] = { ...rest, quantity };
     }
   }
   return changed ? result : options;

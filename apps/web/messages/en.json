@@ -120,6 +120,7 @@
       "stepTape": "Step tape",
       "actions": "Actions and toggles",
       "roomPlan": "Room plan",
+      "openingsPlan": "Openings plan",
       "roomCanvas": "Room canvas",
       "sceneToolbar": "Scene toolbar",
       "sectionCut": "Section cut",
@@ -296,6 +297,17 @@
     "wallsDesktop": "walls {walls}, perimeter {perimeter}",
     "sceneDescription": "{name} {length} by {width}, height {height}"
   },
+  "ShowcaseOpeningsPlan": {
+    "hint": "Drag the door or the window along the walls",
+    "label": "Bedroom top view",
+    "door": "Interior door",
+    "window": "Bedroom window",
+    "wallA": "A",
+    "wallB": "B",
+    "wallC": "C",
+    "wallD": "D",
+    "distance": "{value}"
+  },
   "ShowcaseRoomCanvas": {
     "intro": "The 3D room that loads three.js lazily. Drag to rotate, scroll or pinch to zoom, arrow keys move the camera.",
     "neutralHeading": "RoomCanvas: neutral surfaces",
@@ -342,6 +354,9 @@
     "modalButton": "Open modal",
     "modalHeading": "Confirm the estimate",
     "modalBody": "Focus stays inside the dialog until it closes. Escape and the backdrop close it.",
+    "fullButton": "Open full-screen window",
+    "fullHeading": "Room plan",
+    "fullBody": "Fills the screen on a phone and keeps margins on wider screens.",
     "sheetButton": "Open bottom sheet",
     "sheetHeading": "Choose a finish",
     "sheetBody": "A sheet that rises from the bottom edge on narrow screens.",
@@ -1023,7 +1038,8 @@
     "empty": "No engineering options for this room"
   },
   "EngineeringStep": {
-    "apartmentTitle": "Engineering for the apartment",
+    "chosenCount": "chosen: {count}",
+    "apartmentTitle": "Engineering for the whole apartment",
     "additionalTitle": "Additional services",
     "roomFallback": "Room"
   },
@@ -1213,12 +1229,48 @@
     "addConfirm": "Add",
     "addPlaceholder": "Choose an element",
     "reset": "Reset to the default set",
+    "arrange": "Arrange",
     "refusal": {
       "NO_SPACE": "There is no space left on the walls",
       "TOO_LOW": "The ceiling is too low for this element",
       "NO_SIZE": "Enter the room dimensions first",
       "LIMIT": "A room can have up to {max} elements"
     }
+  },
+  "OpeningsEditor": {
+    "title": "Arrange openings",
+    "close": "Close",
+    "plan": "Room plan",
+    "hint": "Select an opening on the plan to set its place, or move it along the walls by dragging or with the arrow keys.",
+    "opening": "{name}, wall {wall}, {distance} cm from the corner with wall {next}",
+    "value": "{value} cm",
+    "wall": "Wall",
+    "choosePlace": "Choose a wall",
+    "distance": "From the corner with wall {next}",
+    "unit": "cm",
+    "other": "To the corner with wall {next}: {distance} cm",
+    "skipped": "Didn't fit",
+    "noSpaceOnWall": "There is no space left on wall {wall}",
+    "noSpaceHere": "The opening doesn't fit there. The nearest allowed distance is {distance} cm",
+    "notANumber": "Enter the distance in centimetres as a number",
+    "width": "Width",
+    "height": "Height",
+    "bottom": "Bottom above the floor",
+    "range": "From {min} to {max} cm",
+    "outOfRange": "Allowed from {min} to {max} cm",
+    "widest": "There isn't that much room. The widest available width is {width} cm",
+    "noWidth": "There is not enough room on this wall even for the smallest width",
+    "noWidthAnywhere": "No wall has enough room even for the smallest width",
+    "tooHigh": "Too tall for this ceiling. The tallest allowed is {height} cm",
+    "bottomTooHigh": "The top of the window is too close to the ceiling. The highest allowed bottom is {bottom} cm",
+    "noHeight": "With the bottom this high, the opening won't fit under the ceiling",
+    "noBottom": "Reduce the window height first",
+    "blocked": "This change would affect another opening. Move that one first",
+    "sizeNotANumber": "Enter the size in centimetres as a number",
+    "placed": "{place}. Width {width} cm, height {height} cm",
+    "placedWindow": "{place}. Width {width} cm, height {height} cm, bottom {bottom} cm above the floor",
+    "atCorner": "It can't go any closer to the corner with wall {next}",
+    "atOpening": "It can't go any closer to the next opening: {name}"
   },
   "Specification": {
     "title": "Choose materials",
@@ -1263,7 +1315,7 @@
     "addCoveringLabel": "Add {category} covering for {room}"
   },
   "RoomOptions": {
-    "title": "Engineering for this room"
+    "limitReached": "The apartment maximum of {max} is already chosen"
   },
   "ProductShowcase": {
     "loading": "Loading products",
@@ -1501,10 +1553,6 @@
       "ROOM": "{price} per room",
       "ROOM_SQM": "{price} per m²"
     }
-  },
-  "PieceRooms": {
-    "title": "Where installed",
-    "roomFallback": "Room"
   },
   "OptionList": {
     "priced": "{description} · {cost}",

@@ -81,6 +81,31 @@ describe('InteriorStep elements tab', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('stays chosen when the room redirect repeats before it settles', async () => {
+    const { router, location } = await renderElementsStep(
+      `/configurator/interior?room=${livingId}`,
+    );
+    const pending: string[] = [];
+    router.replace.mockImplementation((href) => {
+      pending.push(href);
+    });
+    const lastQuery = () => {
+      const { searchParams } = new URL(pending.at(-1) ?? '', location());
+      return Object.fromEntries(searchParams);
+    };
+
+    await act(async () => useDraft.getState().removeRoom(livingId));
+    const [{ clientId: room }] = useDraft.getState().rooms;
+    expect(lastQuery()).toEqual({ room });
+
+    await click(tab(catalogs.en.RoomElements.tab));
+    expect(lastQuery()).toEqual({ room, category: 'elements' });
+
+    await act(async () => useDraft.getState().updateRoom(room, { lengthM: 5 }));
+    expect(pending).toHaveLength(3);
+    expect(lastQuery()).toEqual({ room, category: 'elements' });
+  });
+
   it('is left by choosing a row of the chosen list', async () => {
     const { location } = await renderElementsStep(
       `/configurator/interior?room=${livingId}&category=elements`,

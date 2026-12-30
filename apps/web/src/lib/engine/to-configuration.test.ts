@@ -518,9 +518,82 @@ describe('toConfiguration options', () => {
     ]);
   });
 
+  it('sends the total of the pieces per room without the split', () => {
+    expect(
+      optionsOf({
+        'opt-ac': {
+          quantity: 5,
+          roomClientIds: ['a', 'b'],
+          roomQuantities: { a: 2, b: 3 },
+        },
+      }),
+    ).toStrictEqual([
+      { optionId: 'opt-ac', quantity: 5, roomClientIds: ['a', 'b'] },
+    ]);
+  });
+
+  it('counts only the pieces of rooms that survive', () => {
+    expect(
+      optionsOf({
+        'opt-ac': {
+          quantity: 5,
+          roomClientIds: ['a', 'gone'],
+          roomQuantities: { a: 2, gone: 3 },
+        },
+      }),
+    ).toEqual([{ optionId: 'opt-ac', quantity: 2, roomClientIds: ['a'] }]);
+  });
+
+  it('skips pieces per room when no room survives', () => {
+    expect(
+      optionsOf({
+        'opt-ac': {
+          quantity: 3,
+          roomClientIds: ['gone'],
+          roomQuantities: { gone: 3 },
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('leaves out rooms that get none of the pieces', () => {
+    expect(
+      optionsOf({ 'opt-ac': { quantity: 1, roomClientIds: ['a', 'b'] } }),
+    ).toEqual([{ optionId: 'opt-ac', quantity: 1, roomClientIds: ['a'] }]);
+  });
+
+  it('names the rooms when there are fewer pieces than rooms', () => {
+    expect(optionsOf({ 'opt-ac': { quantity: 1 } })).toEqual([
+      { optionId: 'opt-ac', quantity: 1, roomClientIds: ['a'] },
+    ]);
+    expect(optionsOf({ 'opt-ac': { quantity: 9 } })).toEqual([
+      { optionId: 'opt-ac', quantity: 9 },
+    ]);
+  });
+
+  it('lists the rooms in the same order however they were chosen', () => {
+    expect(
+      optionsOf({
+        'opt-ac': {
+          quantity: 2,
+          roomClientIds: ['b', 'a'],
+          roomQuantities: { b: 1, a: 1 },
+        },
+      }),
+    ).toEqual([{ optionId: 'opt-ac', quantity: 2, roomClientIds: ['a', 'b'] }]);
+  });
+
+  it('skips a piece option that no room allows', () => {
+    const draft = makeInteriorDraft({
+      rooms: [makeDraftRoom({ clientId: 'bath', roomTypeCode: 'BATHROOM' })],
+      options: { 'opt-ac': { quantity: 3 } },
+    });
+    expect(toConfiguration(draft, pricing, preview)?.options).toEqual([]);
+  });
+
   it('sends a piece option without quantity at its minimum', () => {
     expect(optionsOf({ 'opt-ac': {} })).toEqual([
-      { optionId: 'opt-ac', quantity: 1 },
+      { optionId: 'opt-ac', quantity: 1, roomClientIds: ['a'] },
     ]);
   });
 });

@@ -2576,6 +2576,16 @@ export interface components {
                             offsetMm: number;
                             bottomMm: number;
                         };
+                        size?: {
+                            widthMm: number;
+                            heightMm: number;
+                        };
+                        swing?: {
+                            /** @enum {string} */
+                            side: "LEFT" | "RIGHT";
+                            /** @enum {string} */
+                            opens: "IN" | "OUT";
+                        };
                     }[] | null;
                 }[];
                 options: {
@@ -3685,6 +3695,16 @@ export interface components {
                             offsetMm: number;
                             bottomMm: number;
                         };
+                        size?: {
+                            widthMm: number;
+                            heightMm: number;
+                        };
+                        swing?: {
+                            /** @enum {string} */
+                            side: "LEFT" | "RIGHT";
+                            /** @enum {string} */
+                            opens: "IN" | "OUT";
+                        };
                     }[] | null;
                 }[];
                 options: {
@@ -3751,6 +3771,16 @@ export interface components {
                                 offsetMm: number;
                                 bottomMm: number;
                             };
+                            size?: {
+                                widthMm: number;
+                                heightMm: number;
+                            };
+                            swing?: {
+                                /** @enum {string} */
+                                side: "LEFT" | "RIGHT";
+                                /** @enum {string} */
+                                opens: "IN" | "OUT";
+                            };
                         }[] | null;
                     }[];
                     options: {
@@ -3812,6 +3842,12 @@ export interface components {
                                 sill: {
                                     depthMm: number;
                                     thicknessMm: number;
+                                } | null;
+                                swing?: {
+                                    /** @enum {string} */
+                                    side: "LEFT" | "RIGHT";
+                                    /** @enum {string} */
+                                    opens: "IN" | "OUT";
                                 } | null;
                             }[];
                             skirting: {
@@ -4118,6 +4154,16 @@ export interface components {
                             offsetMm: number;
                             bottomMm: number;
                         };
+                        size?: {
+                            widthMm: number;
+                            heightMm: number;
+                        };
+                        swing?: {
+                            /** @enum {string} */
+                            side: "LEFT" | "RIGHT";
+                            /** @enum {string} */
+                            opens: "IN" | "OUT";
+                        };
                     }[] | null;
                 }[];
                 options: {
@@ -4179,6 +4225,12 @@ export interface components {
                             sill: {
                                 depthMm: number;
                                 thicknessMm: number;
+                            } | null;
+                            swing?: {
+                                /** @enum {string} */
+                                side: "LEFT" | "RIGHT";
+                                /** @enum {string} */
+                                opens: "IN" | "OUT";
                             } | null;
                         }[];
                         skirting: {
@@ -4468,6 +4520,16 @@ export interface components {
                                 offsetMm: number;
                                 bottomMm: number;
                             };
+                            size?: {
+                                widthMm: number;
+                                heightMm: number;
+                            };
+                            swing?: {
+                                /** @enum {string} */
+                                side: "LEFT" | "RIGHT";
+                                /** @enum {string} */
+                                opens: "IN" | "OUT";
+                            };
                         }[] | null;
                     }[];
                     options: {
@@ -4657,6 +4719,16 @@ export interface components {
                                 offsetMm: number;
                                 bottomMm: number;
                             };
+                            size?: {
+                                widthMm: number;
+                                heightMm: number;
+                            };
+                            swing?: {
+                                /** @enum {string} */
+                                side: "LEFT" | "RIGHT";
+                                /** @enum {string} */
+                                opens: "IN" | "OUT";
+                            };
                         }[] | null;
                     }[];
                     options: {
@@ -4718,6 +4790,12 @@ export interface components {
                                 sill: {
                                     depthMm: number;
                                     thicknessMm: number;
+                                } | null;
+                                swing?: {
+                                    /** @enum {string} */
+                                    side: "LEFT" | "RIGHT";
+                                    /** @enum {string} */
+                                    opens: "IN" | "OUT";
                                 } | null;
                             }[];
                             skirting: {

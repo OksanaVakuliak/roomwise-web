@@ -31,6 +31,7 @@ export function apartmentOptions(
       !price ||
       text.kind !== kind ||
       text.perRoom ||
+      (kind === 'ENGINEERING' && price.unit === 'PIECE') ||
       text.code === 'HEATED_FLOOR' ||
       ((price.available === false || !price.scopes.includes(scope)) &&
         chosen[text.id] === undefined)

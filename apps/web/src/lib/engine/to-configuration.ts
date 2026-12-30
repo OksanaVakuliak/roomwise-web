@@ -11,7 +11,11 @@ import {
 import { normalizeRoomName } from '@/lib/draft/rooms';
 import type { DraftRoom, DraftV1 } from '@/lib/draft/schema';
 import { findHeatedFloorOption, isHeatedFloorAllowed } from './heated-floor';
-import { isOptionAllowedForRoom } from './room-options';
+import {
+  allowedRoomIds,
+  isOptionAllowedForRoom,
+  pieceRoomIds,
+} from './room-options';
 
 export type ConfigurationMode = 'preview' | 'strict';
 
@@ -136,13 +140,30 @@ function optionsOf(
       );
     });
     switch (option.unit) {
-      case 'PIECE':
+      case 'PIECE': {
+        const { roomQuantities } = chosen;
+        if (
+          (roomQuantities && roomClientIds.length === 0) ||
+          (option.kind === 'ENGINEERING' &&
+            allowedRoomIds(option, draft.rooms).length === 0)
+        ) {
+          break;
+        }
+        const filledRoomIds = pieceRoomIds(option, chosen, draft.rooms).filter(
+          (id) => roomTypes.has(id),
+        );
         result.push({
           optionId: option.id,
-          quantity: chosen.quantity ?? option.minQuantity ?? 1,
-          ...(roomClientIds.length > 0 && { roomClientIds }),
+          quantity: roomQuantities
+            ? roomClientIds.reduce(
+                (sum, id) => sum + (roomQuantities[id] ?? 0),
+                0,
+              )
+            : (chosen.quantity ?? option.minQuantity ?? 1),
+          ...(filledRoomIds.length > 0 && { roomClientIds: filledRoomIds }),
         });
         break;
+      }
       case 'PROJECT':
         result.push({ optionId: option.id });
         break;

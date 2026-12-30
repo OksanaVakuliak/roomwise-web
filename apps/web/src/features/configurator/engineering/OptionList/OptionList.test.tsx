@@ -11,7 +11,6 @@ import {
   createTestQueryClient,
   renderWithProviders,
 } from '@/test/render-with-providers';
-import en from '../../../../../messages/en.json';
 import { useRoomPricing } from '../../shell/use-room-pricing';
 import { OptionList } from './OptionList';
 
@@ -22,12 +21,28 @@ function Harness({ kind }: { kind: 'ENGINEERING' | 'ADDITIONAL' }) {
   ) : null;
 }
 
+function engineeringWithAc(kind: 'ADDITIONAL' | 'ENGINEERING') {
+  const engineering = makeEngineering();
+  return {
+    ...engineering,
+    options: engineering.options.map((option) =>
+      option.id === 'opt-ac' ? { ...option, kind } : option,
+    ),
+  };
+}
+
 async function renderList(
-  kind: 'ENGINEERING' | 'ADDITIONAL' = 'ENGINEERING',
+  kind: 'ENGINEERING' | 'ADDITIONAL' = 'ADDITIONAL',
   pricing = makePricingData(),
 ) {
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(['engineering', 'en'], engineeringWithAc(kind));
   await act(async () => {
-    renderWithProviders(<Harness kind={kind} />, { pricing });
+    renderWithProviders(<Harness kind={kind} />, {
+      pricing,
+      queryClient,
+      catalog: false,
+    });
   });
 }
 
@@ -39,13 +54,10 @@ describe('OptionList', () => {
     useDraft.setState({ ...makeInteriorDraft(), revision: 1, options: {} });
   });
 
-  it('lists only apartment-level options of the kind', async () => {
-    await renderList();
+  it('leaves piece engineering options to the rooms', async () => {
+    await renderList('ENGINEERING');
 
-    expect(
-      screen.getByRole('switch', { name: 'Air conditioner' }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole('switch')).toHaveLength(1);
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
   it('adds and removes a project option in the draft', async () => {
@@ -67,7 +79,7 @@ describe('OptionList', () => {
   it('prices a coefficient option from the pricing coefficients', async () => {
     const base = makePricingData();
     await renderList(
-      'ENGINEERING',
+      'ADDITIONAL',
       makePricingData({
         options: base.options.map((option) =>
           option.id === 'opt-ac'
@@ -89,7 +101,7 @@ describe('OptionList', () => {
   it('says the price is not set when a coefficient is missing', async () => {
     const base = makePricingData();
     await renderList(
-      'ENGINEERING',
+      'ADDITIONAL',
       makePricingData({
         options: base.options.map((option) =>
           option.id === 'opt-ac'
@@ -119,45 +131,6 @@ describe('OptionList', () => {
     expect(screen.getByRole('spinbutton')).toHaveValue(1);
   });
 
-  it('lets an engineering piece option name its rooms', async () => {
-    await renderList();
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('switch', { name: 'Air conditioner' }));
-    });
-
-    expect(
-      screen.getByRole('group', { name: en.PieceRooms.title }),
-    ).toBeInTheDocument();
-  });
-
-  it('keeps an additional piece option apartment-wide', async () => {
-    const queryClient = createTestQueryClient();
-    const engineering = makeEngineering();
-    queryClient.setQueryData(['engineering', 'en'], {
-      ...engineering,
-      options: engineering.options.map((option) =>
-        option.id === 'opt-ac' ? { ...option, kind: 'ADDITIONAL' } : option,
-      ),
-    });
-    await act(async () => {
-      renderWithProviders(<Harness kind="ADDITIONAL" />, {
-        pricing: makePricingData(),
-        queryClient,
-        catalog: false,
-      });
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('switch', { name: 'Air conditioner' }));
-    });
-
-    expect(screen.getByRole('spinbutton')).toHaveValue(1);
-    expect(
-      screen.queryByRole('group', { name: en.PieceRooms.title }),
-    ).not.toBeInTheDocument();
-  });
-
   it('shows the allowed range when the quantity is out of bounds', async () => {
     useDraft.setState({ options: { 'opt-ac': { quantity: 11 } } });
     await renderList();
@@ -183,7 +156,7 @@ describe('OptionList', () => {
   it('keeps a chosen option that became unavailable and lets it be turned off', async () => {
     useDraft.setState({ options: { 'opt-ac': { quantity: 2 } } });
     const pricing = makePricingData();
-    await renderList('ENGINEERING', {
+    await renderList('ADDITIONAL', {
       ...pricing,
       options: pricing.options.map((o) =>
         o.id === 'opt-ac' ? { ...o, available: false } : o,
