@@ -8,11 +8,14 @@ import {
   type RoomConfiguration,
   type RoomTypeCode,
 } from '@roomwise/calc-engine';
-import { roomQuantitiesOf } from '@/lib/draft/room-quantities';
 import { normalizeRoomName } from '@/lib/draft/rooms';
 import type { DraftRoom, DraftV1 } from '@/lib/draft/schema';
 import { findHeatedFloorOption, isHeatedFloorAllowed } from './heated-floor';
-import { allowedRoomIds, isOptionAllowedForRoom } from './room-options';
+import {
+  allowedRoomIds,
+  isOptionAllowedForRoom,
+  pieceRoomIds,
+} from './room-options';
 
 export type ConfigurationMode = 'preview' | 'strict';
 
@@ -139,15 +142,16 @@ function optionsOf(
     switch (option.unit) {
       case 'PIECE': {
         const { roomQuantities } = chosen;
-        const roomIds = allowedRoomIds(option, draft.rooms);
         if (
           (roomQuantities && roomClientIds.length === 0) ||
-          (option.kind === 'ENGINEERING' && roomIds.length === 0)
+          (option.kind === 'ENGINEERING' &&
+            allowedRoomIds(option, draft.rooms).length === 0)
         ) {
           break;
         }
-        const quantities = roomQuantitiesOf(chosen, roomIds);
-        const filledRoomIds = roomClientIds.filter((id) => id in quantities);
+        const filledRoomIds = pieceRoomIds(option, chosen, draft.rooms).filter(
+          (id) => roomTypes.has(id),
+        );
         result.push({
           optionId: option.id,
           quantity: roomQuantities

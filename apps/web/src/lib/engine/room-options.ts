@@ -1,3 +1,6 @@
+import { roomQuantitiesOf } from '@/lib/draft/room-quantities';
+import type { DraftOption } from '@/lib/draft/schema';
+
 export type OptionScope = 'FULL' | 'PARTIAL';
 
 export const HEATED_FLOOR_CODE = 'HEATED_FLOOR';
@@ -65,4 +68,19 @@ export function allowedRoomIds(
       ? [room.clientId]
       : [],
   );
+}
+
+export function pieceRoomIds(
+  option: Pick<RoomOptionLike, 'kind' | 'roomTypeCodes' | 'available'>,
+  chosen: DraftOption,
+  rooms: readonly { clientId: string; roomTypeCode: string | null }[],
+): string[] {
+  const allowed = allowedRoomIds(option, rooms);
+  const picked = allowed.filter((id) => chosen.roomClientIds?.includes(id));
+  if (option.kind !== 'ENGINEERING') {
+    return picked;
+  }
+  const quantities = roomQuantitiesOf(chosen, allowed);
+  const filled = allowed.filter((id) => id in quantities);
+  return picked.length === 0 && filled.length === allowed.length ? [] : filled;
 }

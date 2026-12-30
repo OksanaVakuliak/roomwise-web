@@ -139,7 +139,7 @@ function reconcileOptions(
       result[id] = chosen;
       continue;
     }
-    if (option.unit !== 'PIECE' && chosen.roomQuantities) {
+    if (option.unit !== 'PIECE' && chosen.roomClientIds) {
       changed = true;
       const { quantity: _quantity, roomQuantities: _rooms, ...rest } = chosen;
       result[id] = rest;

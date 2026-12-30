@@ -1,5 +1,6 @@
-import type { Configuration } from '@roomwise/calc-engine';
+import type { Configuration, PricingData } from '@roomwise/calc-engine';
 import type { VersionView } from '@/lib/api/calculations';
+import { pieceRoomIds } from '@/lib/engine/room-options';
 import { configurationHash } from './hash';
 import { normalizeRoomName } from './rooms';
 import type { DraftOption, DraftRoom, DraftV1 } from './schema';
@@ -52,7 +53,24 @@ function toDraftOptions(
   return result;
 }
 
-function toSavedConfiguration(source: VersionConfiguration): Configuration {
+function savedRoomIds(
+  selection: VersionConfiguration['options'][number],
+  rooms: VersionConfiguration['rooms'],
+  pricingOptions: PricingData['options'],
+): string[] | undefined {
+  const option = pricingOptions.find(({ id }) => id === selection.optionId);
+  if (option?.unit !== 'PIECE') {
+    return selection.roomClientIds;
+  }
+  const { quantity, roomClientIds } = selection;
+  const ids = pieceRoomIds(option, { quantity, roomClientIds }, rooms);
+  return ids.length > 0 ? ids : undefined;
+}
+
+function toSavedConfiguration(
+  source: VersionConfiguration,
+  pricingOptions: PricingData['options'],
+): Configuration {
   return {
     scope: source.scope ?? 'FULL',
     finishLevel: source.finishLevel,
@@ -79,13 +97,14 @@ function toSavedConfiguration(source: VersionConfiguration): Configuration {
         ...(Array.isArray(room.elements) && { elements: room.elements }),
       };
     }),
-    options: source.options.map((option) => ({
-      optionId: option.optionId,
-      ...(option.quantity !== undefined && { quantity: option.quantity }),
-      ...(option.roomClientIds !== undefined && {
-        roomClientIds: option.roomClientIds,
-      }),
-    })),
+    options: source.options.map((option) => {
+      const roomClientIds = savedRoomIds(option, source.rooms, pricingOptions);
+      return {
+        optionId: option.optionId,
+        ...(option.quantity !== undefined && { quantity: option.quantity }),
+        ...(roomClientIds !== undefined && { roomClientIds }),
+      };
+    }),
     currency: 'USD',
   };
 }
@@ -93,6 +112,7 @@ function toSavedConfiguration(source: VersionConfiguration): Configuration {
 export function fromVersion(
   version: VersionView,
   heatedFloorOptionId: string | null,
+  pricingOptions: PricingData['options'] = [],
 ): DraftV1 {
   const { configuration } = version;
   const styleId = version.style?.id ?? null;
@@ -118,7 +138,7 @@ export function fromVersion(
       publicId: version.publicId,
       versionNumber: version.number,
       configurationHash: configurationHash(
-        toSavedConfiguration(configuration),
+        toSavedConfiguration(configuration, pricingOptions),
         styleId,
       ),
     },
