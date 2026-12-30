@@ -10,3 +10,10 @@
 .root > * {
   flex: none;
 }
+
+.root.wrap {
+  flex-wrap: wrap;
+  max-height: var(--scene-max-height);
+  overflow: auto;
+  padding: var(--space-8);
+}

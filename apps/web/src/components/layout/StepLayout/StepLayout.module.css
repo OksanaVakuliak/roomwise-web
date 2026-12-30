@@ -61,6 +61,10 @@
   .showcase {
     padding: 0 var(--space-16) var(--space-16);
   }
+
+  .showcase:has(> div:only-child:empty) {
+    display: none;
+  }
 }
 
 @media (min-width: 768px) {

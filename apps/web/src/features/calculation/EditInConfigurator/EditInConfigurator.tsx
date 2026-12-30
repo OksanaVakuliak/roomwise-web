@@ -55,7 +55,7 @@ export function EditInConfigurator({ version }: EditInConfiguratorProps) {
       }
       const heatedFloorOptionId =
         findHeatedFloorOption(data.options)?.id ?? null;
-      replaceDraft(fromVersion(version, heatedFloorOptionId));
+      replaceDraft(fromVersion(version, heatedFloorOptionId, data.options));
       router.push(STEP_PATHS.result);
     } finally {
       busy.current = false;

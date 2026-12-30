@@ -1038,7 +1038,8 @@
     "empty": "Для цього приміщення інженерних опцій немає"
   },
   "EngineeringStep": {
-    "apartmentTitle": "Інженерія для квартири",
+    "chosenCount": "обрано: {count}",
+    "apartmentTitle": "Інженерія для всієї квартири",
     "additionalTitle": "Додаткові послуги",
     "roomFallback": "Приміщення"
   },
@@ -1314,7 +1315,7 @@
     "addCoveringLabel": "Додати покриття {category} до приміщення {room}"
   },
   "RoomOptions": {
-    "title": "Інженерія для цього приміщення"
+    "limitReached": "Уже обрано максимум на квартиру: {max} шт."
   },
   "ProductShowcase": {
     "loading": "Завантаження товарів",
@@ -1552,10 +1553,6 @@
       "ROOM": "{price} за приміщення",
       "ROOM_SQM": "{price} за м²"
     }
-  },
-  "PieceRooms": {
-    "title": "Де стоять",
-    "roomFallback": "Кімната"
   },
   "OptionList": {
     "priced": "{description} · {cost}",

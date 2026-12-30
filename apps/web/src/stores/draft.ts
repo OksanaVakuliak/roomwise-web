@@ -13,10 +13,16 @@ import {
   reconcile,
 } from '@/lib/draft/reconcile';
 import {
+  roomQuantitiesOf,
+  withRoomQuantities,
+} from '@/lib/draft/room-quantities';
+import {
   addRoom as addDraftRoom,
   createRoom,
+  type OptionMinimum,
   removeRoom as removeDraftRoom,
   renameRoom as renameDraftRoom,
+  withoutRoom,
   withRoomClientIds,
 } from '@/lib/draft/rooms';
 import {
@@ -57,6 +63,7 @@ function dropDisallowedRoomOptions(
   options: DraftV1['options'],
   clientId: string,
   roomTypeCode: RoomTypeCode | null,
+  rooms: readonly DraftRoom[],
   pricingOptions: readonly PricingData['options'][number][],
 ): DraftV1['options'] {
   const result: DraftV1['options'] = {};
@@ -65,15 +72,9 @@ function dropDisallowedRoomOptions(
     const stale =
       option !== undefined &&
       (roomTypeCode === null || !isOptionAllowedForRoom(option, roomTypeCode));
-    const ids = chosen.roomClientIds;
-    if (!stale || !ids?.includes(clientId)) {
-      result[id] = chosen;
-      continue;
-    }
-    const next = withRoomClientIds(
-      chosen,
-      ids.filter((item) => item !== clientId),
-    );
+    const next = stale
+      ? withoutRoom(chosen, clientId, rooms, option.minQuantity)
+      : chosen;
     if (next) {
       result[id] = next;
     }
@@ -112,15 +113,18 @@ type DraftState = DraftV1 & {
   setHeatedFloor: (clientId: string, on: boolean) => void;
   setRoomElements: (clientId: string, elements: DraftElement[]) => void;
   resetRoomElements: (clientId: string) => void;
-  toggleRoomOption: (
+  toggleRoomOption: (optionId: string, clientId: string) => void;
+  setRoomOptionQuantity: (
     optionId: string,
     clientId: string,
-    quantity?: number,
+    quantity: number,
+    roomIds: readonly string[],
+    minQuantity?: number,
   ) => void;
   toggleOption: (optionId: string, on: boolean, quantity?: number) => void;
   setOptionQuantity: (optionId: string, quantity: number) => void;
   renameRoom: (clientId: string, name: string) => void;
-  removeRoom: (clientId: string) => void;
+  removeRoom: (clientId: string, minimums?: readonly OptionMinimum[]) => void;
   selectProduct: (
     roomClientId: string,
     categoryId: string,
@@ -284,6 +288,7 @@ export const useDraft = create<DraftState>()(
                 options,
                 clientId,
                 patch.roomTypeCode,
+                state.rooms,
                 pricingOptions,
               );
             }
@@ -334,19 +339,37 @@ export const useDraft = create<DraftState>()(
           ),
           revision: state.revision + 1,
         })),
-      toggleRoomOption: (optionId, clientId, quantity) =>
+      toggleRoomOption: (optionId, clientId) =>
         set((state) => {
           const { [optionId]: current, ...others } = state.options;
-          const chosen =
-            current?.quantity === undefined && quantity !== undefined
-              ? { ...current, quantity }
-              : { ...current };
+          const chosen = { ...current };
           const ids = chosen.roomClientIds ?? [];
           const next = withRoomClientIds(
             chosen,
             ids.includes(clientId)
               ? ids.filter((id) => id !== clientId)
               : [...ids, clientId],
+          );
+          return {
+            options: next ? { ...others, [optionId]: next } : others,
+            revision: state.revision + 1,
+          };
+        }),
+      setRoomOptionQuantity: (
+        optionId,
+        clientId,
+        quantity,
+        roomIds,
+        minQuantity,
+      ) =>
+        set((state) => {
+          const { [optionId]: current, ...others } = state.options;
+          const next = withRoomQuantities(
+            {
+              ...roomQuantitiesOf(current, roomIds),
+              [clientId]: quantity,
+            },
+            quantity === 0 ? minQuantity : undefined,
           );
           return {
             options: next ? { ...others, [optionId]: next } : others,
@@ -379,9 +402,9 @@ export const useDraft = create<DraftState>()(
           ...renameDraftRoom(pickDraft(state), clientId, name),
           revision: state.revision + 1,
         })),
-      removeRoom: (clientId) =>
+      removeRoom: (clientId, minimums) =>
         set((state) => ({
-          ...removeDraftRoom(pickDraft(state), clientId),
+          ...removeDraftRoom(pickDraft(state), clientId, minimums),
           heatedFloorReset: false,
           revision: state.revision + 1,
         })),

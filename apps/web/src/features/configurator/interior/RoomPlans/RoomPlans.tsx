@@ -1,6 +1,7 @@
 import type { RoomLayout } from '@roomwise/calc-engine';
 import { useCallback } from 'react';
 import { RoomPlan } from '@/components/ui';
+import { cx } from '@/lib/cx';
 import { type LayoutRoom, useRoomLayout } from '@/lib/elements/room-layout';
 import styles from './RoomPlans.module.css';
 
@@ -23,6 +24,7 @@ export type RoomPlansProps = {
   items: readonly RoomPlansItem[];
   value: string;
   size: 'mobile' | 'desktop';
+  wrap?: boolean;
   onValueChange: (clientId: string) => void;
 };
 
@@ -75,10 +77,15 @@ export function RoomPlans({
   items,
   value,
   size,
+  wrap = false,
   onValueChange,
 }: RoomPlansProps) {
   return (
-    <div className={styles.root} role="group" aria-label={label}>
+    <div
+      className={cx(styles.root, wrap && styles.wrap)}
+      role="group"
+      aria-label={label}
+    >
       {items.map((item) => {
         const props = {
           item,

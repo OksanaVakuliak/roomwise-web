@@ -407,3 +407,28 @@ describe('ConfiguratorShell', () => {
     },
   );
 });
+
+describe('ConfiguratorShell engineering showcase', () => {
+  beforeEach(() => {
+    installMemoryStorage();
+    useDraft.setState({ ...createDefaultDraft(), revision: 0, notice: null });
+  });
+
+  it('holds the place of the room plans while loading', async () => {
+    setViewport(1440);
+    useDraft.setState({ ...makeInteriorDraft(), revision: 0 });
+    await act(async () => {
+      renderWithProviders(
+        <ConfiguratorShell>
+          <Page />
+        </ConfiguratorShell>,
+        { url: '/configurator/engineering', pricing: false },
+      );
+    });
+
+    expect(
+      screen.getByRole('region', { name: en.StepLayout.showcase })
+        .childElementCount,
+    ).toBe(2);
+  });
+});

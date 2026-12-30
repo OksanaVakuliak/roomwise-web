@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildSaveRequest } from '@/features/configurator/result/build-save-request';
 import type { VersionView } from '@/lib/api/calculations';
-import { makeVersionView } from '@/test/fixtures/calculation';
+import { calculationIds, makeVersionView } from '@/test/fixtures/calculation';
 import { categoryIds, productIds } from '@/test/fixtures/catalog';
 import { pinnedRoomLayoutInput } from '@/test/fixtures/elements';
 import { makePricingData } from '@/test/fixtures/pricing-data';
@@ -216,6 +216,33 @@ describe('fromVersion', () => {
       scope: 'FULL',
     });
     expect(draft.lastSaved?.configurationHash).toBe(request?.hash);
+  });
+
+  it.each([
+    { quantity: 1 },
+    { quantity: 1, roomClientIds: ['second', calculationIds.livingRoom] },
+    { quantity: 3, roomClientIds: ['second', calculationIds.livingRoom] },
+  ])('stays saved when untouched with pieces as %o', (pieces) => {
+    const pricing = makePricingData();
+    const [living, ...others] = makeVersionView().configuration.rooms;
+    if (!living) {
+      throw new Error('no room');
+    }
+    const draft = fromVersion(
+      versionWith({
+        rooms: [living, { ...living, clientId: 'second' }, ...others],
+        options: [
+          { optionId: 'opt-ac', ...pieces },
+          { optionId: heatedFloorId, roomClientIds: [calculationIds.bathroom] },
+        ],
+      }),
+      heatedFloorId,
+      pricing.options,
+    );
+
+    expect(draft.lastSaved?.configurationHash).toBe(
+      buildSaveRequest(draft, pricing)?.hash,
+    );
   });
 
   it('matches the save request hash without balcony and options', () => {
