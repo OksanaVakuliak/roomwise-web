@@ -26,7 +26,10 @@ import { optionRoomLine } from '@/lib/engine/card-cost';
 import { hasHeatedFloorWarning } from '@/lib/engine/heated-floor';
 import { area } from '@/lib/format';
 import { useDraft } from '@/stores/draft';
-import { useChosenRoomOptions } from '../../shell/use-room-options';
+import {
+  type ChosenRoomOption,
+  useChosenRoomOptions,
+} from '../../shell/use-room-options';
 import type { RoomPricing } from '../../shell/use-room-pricing';
 import { type LineDetails, useSpecComponents } from '../use-spec-components';
 import styles from './ChosenList.module.css';
@@ -236,26 +239,32 @@ type ChosenOptionRowProps = {
   room: DraftRoom;
   roomName: string;
   pricing: RoomPricing | null;
-  optionId: string;
-  name: string;
+  option: ChosenRoomOption;
 };
 
 function ChosenOptionRow({
   room,
   roomName,
   pricing,
-  optionId,
-  name,
+  option,
 }: ChosenOptionRowProps) {
   const t = useTranslations('ChosenList');
   const toggle = useDraft((state) => state.toggleRoomOption);
+  const setQuantity = useDraft((state) => state.setRoomOptionQuantity);
   const { clientId } = room;
+  const { id: optionId, name, piece } = option;
+  const minQuantity =
+    pricing?.pricing.options.find((item) => item.id === optionId)
+      ?.minQuantity ?? undefined;
   const remove = useCallback(
-    () => toggle(optionId, clientId),
-    [clientId, optionId, toggle],
+    () =>
+      piece
+        ? setQuantity(optionId, clientId, 0, piece.roomIds, minQuantity)
+        : toggle(optionId, clientId),
+    [clientId, minQuantity, optionId, piece, setQuantity, toggle],
   );
   const line = pricing
-    ? optionRoomLine(pricing.context, clientId, optionId)
+    ? optionRoomLine(pricing.context, clientId, optionId, piece?.quantity)
     : null;
   const sum =
     pricing && line?.status === 'OK' ? pricing.formatLine(line) : null;
@@ -285,7 +294,7 @@ type ChosenOptionsProps = {
   room: DraftRoom;
   roomName: string;
   pricing: RoomPricing | null;
-  chosen: ReturnType<typeof useChosenRoomOptions>;
+  chosen: readonly ChosenRoomOption[];
 };
 
 function ChosenOptions({
@@ -300,8 +309,7 @@ function ChosenOptions({
       room={room}
       roomName={roomName}
       pricing={pricing}
-      optionId={option.id}
-      name={option.name}
+      option={option}
     />
   ));
 }
@@ -475,7 +483,12 @@ function ChosenSection({
           pricing.materialsLine(room.clientId, category.id),
         ),
         ...chosenOptions.map((option) =>
-          optionRoomLine(pricing.context, room.clientId, option.id),
+          optionRoomLine(
+            pricing.context,
+            room.clientId,
+            option.id,
+            option.piece?.quantity,
+          ),
         ),
       ].flatMap((line) => (line?.status === 'OK' ? [line] : []))
     : [];

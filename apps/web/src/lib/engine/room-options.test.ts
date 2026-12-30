@@ -3,12 +3,14 @@ import {
   HEATED_FLOOR_CODE,
   isOptionAllowedForRoom,
   roomOptionsFor,
+  withAvailability,
 } from './room-options';
 
 const base = {
   code: null,
   kind: 'ENGINEERING',
   perRoom: true,
+  unit: 'ROOM',
   roomTypeCodes: [] as string[],
   scopes: ['FULL', 'PARTIAL'] as ('FULL' | 'PARTIAL')[],
 };
@@ -51,6 +53,34 @@ describe('roomOptionsFor', () => {
     expect(
       roomOptionsFor(options, 'BATHROOM', 'FULL', {}).map((o) => o.id),
     ).toEqual(['a', 'b']);
+  });
+
+  it('offers piece engineering options in every allowed room', () => {
+    const pieces = [
+      { ...base, id: 'p', perRoom: false, unit: 'PIECE' },
+      { ...base, id: 'q', perRoom: false, unit: 'PROJECT' },
+      { ...base, id: 'r', perRoom: false, unit: 'PIECE', kind: 'ADDITIONAL' },
+    ];
+    expect(
+      roomOptionsFor(pieces, 'BEDROOM', 'FULL', {}).map((o) => o.id),
+    ).toEqual(['p']);
+  });
+
+  it('hides options that pricing no longer offers', () => {
+    const pieces = ['p', 'q', 'r'].map((id) => ({
+      ...base,
+      id,
+      perRoom: false,
+      unit: 'PIECE',
+    }));
+    const offered = withAvailability(pieces, [
+      { id: 'p', available: true },
+      { id: 'q', available: false },
+    ]);
+
+    expect(
+      roomOptionsFor(offered, 'BEDROOM', 'FULL', { q: {} }).map((o) => o.id),
+    ).toEqual(['p']);
   });
 
   it('returns nothing without a room type', () => {

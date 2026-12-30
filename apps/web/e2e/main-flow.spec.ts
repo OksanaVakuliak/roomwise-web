@@ -49,19 +49,15 @@ test('keyboard-only main flow', async ({ page, browser }) => {
   await expect(
     page.getByRole('status', { name: messages.ZoneStates.loading.engineering }),
   ).toBeHidden();
-  const apartmentSwitches = page
-    .getByRole('region', { name: messages.EngineeringStep.apartmentTitle })
-    .getByRole('switch');
-  if ((await apartmentSwitches.count()) > 0) {
-    const checkedSwitches = apartmentSwitches.and(
+  const switches = page.getByRole('switch');
+  if ((await switches.count()) > 0) {
+    const checkedSwitches = switches.and(
       page.getByRole('switch', { checked: true }),
     );
     const checkedBefore = await checkedSwitches.count();
     await tabTo(
       page,
-      apartmentSwitches
-        .and(page.getByRole('switch', { checked: false }))
-        .first(),
+      switches.and(page.getByRole('switch', { checked: false })).first(),
     );
     await page.keyboard.press('Space');
     await expect(checkedSwitches).toHaveCount(checkedBefore + 1);

@@ -44,21 +44,44 @@ const texts = [
 ];
 
 describe('apartmentOptions', () => {
+  const project = options.map((o) =>
+    o.id === 'opt-ac' ? { ...o, unit: 'PROJECT' as const } : o,
+  );
+
   it('keeps only rendered apartment options of the kind', () => {
     expect(
-      apartmentOptions(texts, options, 'ENGINEERING', 'FULL', {}).map(
+      apartmentOptions(texts, project, 'ENGINEERING', 'FULL', {}).map(
         (o) => o.id,
       ),
     ).toEqual(['opt-ac']);
     expect(
-      apartmentOptions(texts, options, 'ADDITIONAL', 'FULL', {}).map(
+      apartmentOptions(texts, project, 'ADDITIONAL', 'FULL', {}).map(
         (o) => o.id,
       ),
     ).toEqual(['opt-design']);
   });
 
+  it('leaves piece engineering options to the rooms', () => {
+    expect(
+      apartmentOptions(texts, options, 'ENGINEERING', 'FULL', {
+        'opt-ac': { quantity: 2 },
+      }),
+    ).toEqual([]);
+  });
+
+  it('keeps additional piece options for the apartment', () => {
+    const additional = texts.map((text) =>
+      text.id === 'opt-ac' ? { ...text, kind: 'ADDITIONAL' } : text,
+    );
+    expect(
+      apartmentOptions(additional, options, 'ADDITIONAL', 'FULL', {}).map(
+        (o) => o.id,
+      ),
+    ).toEqual(['opt-ac', 'opt-design']);
+  });
+
   it('hides an unavailable option unless it is chosen', () => {
-    const unavailable = options.map((o) =>
+    const unavailable = project.map((o) =>
       o.id === 'opt-ac' ? { ...o, available: false } : o,
     );
     expect(
@@ -72,7 +95,7 @@ describe('apartmentOptions', () => {
   });
 
   it('hides an option outside the scope unless it is chosen', () => {
-    const fullOnly = options.map((o) =>
+    const fullOnly = project.map((o) =>
       o.id === 'opt-ac' ? { ...o, scopes: ['FULL' as const] } : o,
     );
     expect(

@@ -1,4 +1,5 @@
 import { roomVariables } from '@roomwise/calc-engine';
+import { roomQuantitiesOf, withRoomQuantities } from './room-quantities';
 import {
   type DraftOption,
   type DraftRoom,
@@ -149,16 +150,45 @@ export function withRoomClientIds(
   return rest.quantity === undefined ? undefined : rest;
 }
 
-export function removeRoom(draft: DraftV1, clientId: string): DraftV1 {
+export type OptionMinimum = { id: string; minQuantity: number | null };
+
+export function withoutRoom(
+  option: DraftOption,
+  clientId: string,
+  rooms: readonly Pick<DraftRoom, 'clientId'>[],
+  minQuantity: number | null | undefined,
+): DraftOption | undefined {
+  const { roomClientIds } = option;
+  if (!roomClientIds?.includes(clientId)) {
+    return option;
+  }
+  if (option.quantity === undefined) {
+    return withRoomClientIds(
+      option,
+      roomClientIds.filter((id) => id !== clientId),
+    );
+  }
+  const { [clientId]: _, ...others } = roomQuantitiesOf(
+    option,
+    rooms
+      .map((room) => room.clientId)
+      .filter((id) => roomClientIds.includes(id)),
+  );
+  return withRoomQuantities(others, minQuantity ?? undefined);
+}
+
+export function removeRoom(
+  draft: DraftV1,
+  clientId: string,
+  minimums: readonly OptionMinimum[] = [],
+): DraftV1 {
   const options: Record<string, DraftOption> = {};
   for (const [optionId, option] of Object.entries(draft.options)) {
-    if (!option.roomClientIds) {
-      options[optionId] = option;
-      continue;
-    }
-    const next = withRoomClientIds(
+    const next = withoutRoom(
       option,
-      option.roomClientIds.filter((id) => id !== clientId),
+      clientId,
+      draft.rooms,
+      minimums.find(({ id }) => id === optionId)?.minQuantity,
     );
     if (next) {
       options[optionId] = next;

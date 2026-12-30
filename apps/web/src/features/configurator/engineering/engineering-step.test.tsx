@@ -7,6 +7,7 @@ import { installMemoryStorage } from '@/lib/theme/test-utils';
 import { resetWarmup } from '@/lib/warmup/warmup';
 import { useDraft } from '@/stores/draft';
 import { axe } from '@/test/axe';
+import { makeEngineering } from '@/test/fixtures/catalog';
 import type { DraftV1 } from '@/test/fixtures/draft';
 import {
   createTestQueryClient,
@@ -16,8 +17,10 @@ import {
 } from '@/test/render-with-providers';
 import { setViewport } from '@/test/viewports';
 import {
+  bedroomId,
   catalogs,
   currentDraft,
+  livingId,
   makeCatalog,
   makeDraft,
   noLandmarkRule,
@@ -27,17 +30,21 @@ import { ConfiguratorShell } from '../shell/ConfiguratorShell/ConfiguratorShell'
 import { EngineeringStep } from './EngineeringStep/EngineeringStep';
 
 const AC_PRICE_CENTS = 45000;
-const AC_QUANTITY_ID = 'option-quantity-opt-ac';
+const AC_QUANTITY_ID = `option-quantity-opt-ac-${livingId}`;
 
 async function renderEngineering(
   locale: 'en' | 'uk' = 'en',
   draft: DraftV1 = makeDraft(),
+  engineering?: ReturnType<typeof makeEngineering>,
 ) {
   setViewport(1024);
   useDraft.setState({ ...draft, revision: 1 });
   const queryClient = createTestQueryClient();
   seedCatalog(queryClient, locale);
   queryClient.setQueryData(['room-types', locale], makeCatalog());
+  if (engineering) {
+    queryClient.setQueryData(['engineering', locale], engineering);
+  }
   let result!: ReturnType<typeof renderWithProviders>;
   await act(async () => {
     result = renderWithProviders(
@@ -53,6 +60,12 @@ async function renderEngineering(
     );
   });
   return result;
+}
+
+function roomPlan(name: string) {
+  return within(
+    screen.getByRole('group', { name: catalogs.en.ObjectStep.plan }),
+  ).getByRole('button', { name: new RegExp(`^${name}`) });
 }
 
 function panelEngineeringCents(draft: DraftV1) {
@@ -128,7 +141,11 @@ describe('engineering step', () => {
         fireEvent.blur(input);
       });
 
-      expect(currentDraft().options['opt-ac']).toEqual({ quantity: 3 });
+      expect(currentDraft().options['opt-ac']).toEqual({
+        quantity: 3,
+        roomClientIds: [livingId],
+        roomQuantities: { [livingId]: 3 },
+      });
       const after = panelEngineeringCents(currentDraft());
       expect(after - before).toBe(3 * AC_PRICE_CENTS);
       expect(engineeringRow(text.CostPanel.engineering).textContent).toBe(
@@ -143,7 +160,15 @@ describe('engineering step', () => {
       options: { 'opt-ac': { quantity: 1 } },
     });
     act(() => {
-      useDraft.setState({ options: { 'opt-ac': { quantity: 99 } } });
+      useDraft.setState({
+        options: {
+          'opt-ac': {
+            quantity: 99,
+            roomClientIds: [livingId],
+            roomQuantities: { [livingId]: 99 },
+          },
+        },
+      });
     });
 
     expect(
@@ -162,6 +187,51 @@ describe('engineering step', () => {
 
     expect(router.push).not.toHaveBeenCalled();
     expect(document.getElementById(AC_QUANTITY_ID)).toHaveFocus();
+  });
+
+  it('switches to the hidden room with an invalid quantity on Next', async () => {
+    const { router } = await renderEngineering('en', {
+      ...makeDraft(),
+      options: {
+        'opt-ac': {
+          quantity: 2.5,
+          roomClientIds: [livingId, bedroomId],
+          roomQuantities: { [livingId]: 1, [bedroomId]: 1.5 },
+        },
+      },
+    });
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: catalogs.en.Configurator.next }),
+      );
+    });
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(roomPlan('Bedroom')).toHaveAttribute('aria-current', 'true');
+    expect(
+      document.getElementById(`option-quantity-opt-ac-${bedroomId}`),
+    ).toHaveFocus();
+  });
+
+  it('shows the engineering of the whole apartment after the rooms', async () => {
+    const engineering = makeEngineering();
+    await renderEngineering('en', makeDraft(), {
+      ...engineering,
+      options: engineering.options.map((option) =>
+        option.id === 'opt-design'
+          ? { ...option, kind: 'ENGINEERING' as const }
+          : option,
+      ),
+    });
+
+    const names = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent);
+    const apartment = names.indexOf(catalogs.en.EngineeringStep.apartmentTitle);
+    expect(apartment).toBeGreaterThan(
+      names.findIndex((name) => name?.startsWith('Living room')),
+    );
   });
 
   it('toggles an additional option into the draft', async () => {

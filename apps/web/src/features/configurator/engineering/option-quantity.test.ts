@@ -5,6 +5,7 @@ import {
   isQuantityValid,
   optionQuantityId,
   quantityBounds,
+  roomQuantityBounds,
 } from './option-quantity';
 
 const { options } = makePricingData();
@@ -50,5 +51,23 @@ describe('firstInvalidQuantityId', () => {
     expect(
       firstInvalidQuantityId(options, { 'opt-design': { quantity: 99 } }),
     ).toBe(null);
+  });
+});
+
+describe('roomQuantityBounds', () => {
+  const bounds = { min: 3, max: 10 };
+
+  it('shares the apartment limits between the rooms', () => {
+    expect(roomQuantityBounds(bounds, { a: 2, b: 4 }, 'a')).toEqual({
+      min: 1,
+      max: 6,
+    });
+    expect(roomQuantityBounds(bounds, {}, 'a')).toEqual({ min: 3, max: 10 });
+  });
+
+  it('leaves the maximum open', () => {
+    expect(
+      roomQuantityBounds({ min: 1, max: undefined }, { b: 4 }, 'a'),
+    ).toEqual({ min: 1, max: undefined });
   });
 });

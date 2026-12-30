@@ -15,6 +15,7 @@ import { needsDeleteConfirm } from '@/lib/draft/rooms';
 import type { RoomCatalog } from '@/lib/draft/style';
 import { focusField } from '@/lib/focus';
 import { useDraft } from '@/stores/draft';
+import { usePricingData } from '@/stores/pricing-data';
 import { RoomEditor, type RoomTypeOption } from '../RoomEditor/RoomEditor';
 import {
   type RoomFieldErrors,
@@ -72,7 +73,7 @@ export function RoomList({ errors = {} }: RoomListProps) {
       const index = current.findIndex((room) => room.clientId === clientId);
       const next = current[index + 1] ?? current[index - 1];
       pendingFocus.current = next ? roomDeleteDomId(next.clientId) : addId;
-      removeRoom(clientId);
+      removeRoom(clientId, usePricingData.getState().data?.options);
       setPendingDelete(null);
     },
     [addId, removeRoom],
